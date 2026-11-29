@@ -12,7 +12,16 @@ window.testRoute={query:{},path:'/connect/whatsapp'}
 window.useRoute=()=>window.testRoute
 window.useCompanyScope=(mode)=>{if(mode)throw Error('Workspace must inherit the parent company scope');return scope}
 window.confirm=()=>true
-window.FB={init(){},login(callback){callback({authResponse:{code:'test-code'}})}}
+window.FB={init(){},login(callback,options){
+  assert(options.extras.version==='v4'&&options.response_type==='code'&&options.override_default_response_type,'Use Meta v4 code flow')
+  const session=(origin,waba,phone)=>window.dispatchEvent(new MessageEvent('message',{origin,data:JSON.stringify({type:'WA_EMBEDDED_SIGNUP',event:'FINISH',data:{waba_id:waba,phone_number_id:phone}})}))
+  session('https://attacker.example','999','999')
+  callback({authResponse:{code:'test-code'}})
+  setTimeout(()=>{
+    window.dispatchEvent(new MessageEvent('message',{origin:'https://www.facebook.com',data:'invalid json'}))
+    session('https://www.facebook.com','100','200')
+  },10)
+}}
 let connected=false,failSend=false,embeddedConfigured=true,recordingUI=false
 let templates=[{id:'300',name:'order_ready',language:'en_US',status:'APPROVED',category:'UTILITY',components:[{type:'BODY',text:'Hello {{1}}, your order is ready.'}]}]
 templates.push({id:'302',name:'document_receipt',language:'en_US',status:'APPROVED',category:'UTILITY',parameter_format:'NAMED',components:[{type:'HEADER',format:'DOCUMENT'},{type:'BODY',text:'Hello {{customer_name}}, your receipt is ready.'},{type:'BUTTONS',buttons:[{type:'URL',text:'View receipt',url:'https://example.com/receipts/{{receipt_id}}'},{type:'COPY_CODE',example:'SAVE10'}]}]})
@@ -61,6 +70,8 @@ function set(element,value){assert(element,'Input missing');element.value=value;
 function inputIn(label){const el=[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(label));return el?.querySelector('input,select,textarea')}
 try{
   await click('Connect with Meta');await click('Finish connection')
+  const signup=requests.find(r=>r.url.endsWith('/exchange')&&r.body.code)
+  assert(signup.body.wabaId==='100'&&signup.body.phoneId==='200','Late trusted session IDs must accompany code exchange')
   assert(requests.some(r=>r.url.endsWith('/finish')&&r.body.wabaId==='100'),'Signup must finish with selected assets')
   await click('Manage templates');await click('Create template')
   set(inputIn('Name'),'order_followup');set(inputIn('Message body'),'Hello {{1}}, order {{2}} is ready.')

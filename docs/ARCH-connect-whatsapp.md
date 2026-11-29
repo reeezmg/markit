@@ -65,8 +65,13 @@ In the Meta App Dashboard:
    Embedded Signup configuration. Copy its **configuration ID**, distinct from the
    App ID, into `WHATSAPP_SIGNUP_CONFIG_ID`. Use Meta's currently supported signup
    configuration/variation. The browser launches configuration-based signup using
-   `response_type:code`, `override_default_response_type:true`, and `extras.setup`.
-   It does not depend on legacy v2/v3 session-message events.
+   `response_type:code`, `override_default_response_type:true`, and `extras.version:v4`.
+   A mounted `message` listener accepts `WA_EMBEDDED_SIGNUP` / `FINISH` events
+   only from `https://www.facebook.com` during an active attempt. Numeric WABA
+   and phone IDs are held in memory and sent with the code. The callback waits
+   up to 1.5 seconds for a late session event, then falls back to token grant
+   discovery. The listener is removed on unmount; session IDs are cleared after
+   each attempt.
 2. Configure the production Markit HTTPS domain, allowed JavaScript SDK domains,
    app domains and any OAuth URLs required by the chosen Meta configuration. Use
    the App Dashboard's generated configuration/settings for the deployed origin.
@@ -138,10 +143,12 @@ account ID and token access, rather than reporting only a generic rejection.
 HttpOnly, SameSite=Lax cookie. `exchange` trades the SDK authorization code on the
 server, or accepts an app-admin testing token. Token inspection must report validity,
 the configured app ID and both WhatsApp permissions. Embedded Signup discovers
-accounts from granular grants. Existing system-user tokens may omit these grants;
-an explicit `wabaId` selects an account whose `phone_numbers` edge must succeed
-with that token. The selected account is retained in the encrypted pending cookie;
-`finish` revalidates its phone numbers
+accounts from granular grants when session IDs are unavailable. Both signup
+codes and existing system-user tokens accept an explicit `wabaId`; it must match
+granular grants when present, and its `phone_numbers` edge must succeed with that
+token. Optional `phoneId` must belong to that account and narrows the selection.
+The selected account and optional phone are retained in the encrypted pending
+cookie; `finish` revalidates the phone numbers and enforces the selected phone
 before saving. The browser receives only account/phone metadata. Pending tokens
 remain in the encrypted cookie; permanent tokens are encrypted in PostgreSQL.
 Credential length is bounded to keep the pending cookie within browser limits.
@@ -166,7 +173,7 @@ admin or manager except the public signature/verification-protected webhook.
 |---|---|---|
 | `status` | GET | Configuration/schema readiness and public connection metadata |
 | `start` | POST | Start a company/user-bound signup attempt |
-| `exchange` | POST | `{state,code}` or `{state,accessToken,wabaId?}`; validate and discover assets; explicit account ID supports tokens without granular grants |
+| `exchange` | POST | `{state,code,wabaId?,phoneId?}` or `{state,accessToken,wabaId?,phoneId?}`; validate token, account grants and account/phone ownership; explicit account ID supports tokens without granular grants |
 | `finish` | POST | `{state,wabaId,phoneId}`; persist selected, revalidated connection |
 | `subscribe` | POST | Subscribe this app to the WABA; dashboard messages-field setup is still required |
 | `register` | POST | `{pin}`; Cloud API number registration, PIN never persisted |

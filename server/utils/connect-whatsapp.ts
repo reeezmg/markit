@@ -116,6 +116,7 @@ export async function discoverAssets(token: string, accountId?: string) {
   const grantedIds = [...new Set<string>((debug.granular_scopes || []).filter((s: any) => s.scope === 'whatsapp_business_management').flatMap((s: any) => s.target_ids || []))]
   // System-user tokens may omit granular grants. The authenticated phone_numbers
   // edge verifies access to an explicitly selected account; an ID alone is never proof.
+  if (accountId && grantedIds.length && !grantedIds.includes(accountId)) throw createError({ statusCode: 403, statusMessage: 'This WhatsApp Business Account was not granted to this token' })
   const ids = accountId ? [accountId] : grantedIds
   if (!ids.length) throw createError({ statusCode: 400, statusMessage: 'This token does not list business accounts. Enter its WhatsApp Business Account ID from WhatsApp Manager.' })
   const assets: any[] = []
@@ -142,17 +143,21 @@ export async function exchangeSignup(event: H3Event, context: { companyId: strin
     if (!token || token.length > 1800) throw createError({ statusCode: 400, statusMessage: 'Enter a valid access token (maximum 1800 characters)' })
   }
   if (typeof token !== 'string' || token.length > 1800) throw createError({ statusCode: 400, statusMessage: 'Meta returned an unsupported credential length' })
-  const accountId = body.code ? undefined : body.wabaId
-  const assets = await discoverAssets(token, accountId)
+  const accountId = body.wabaId
+  const phoneId = body.phoneId
+  if (phoneId !== undefined && (typeof phoneId !== 'string' || !/^\d{1,40}$/.test(phoneId) || !accountId)) throw createError({ statusCode: 400, statusMessage: 'Provide valid WhatsApp account and phone IDs' })
+  const discovered = await discoverAssets(token, accountId)
+  const assets = phoneId ? discovered.filter(asset => asset.phoneId === phoneId) : discovered
+  if (phoneId && !assets.length) throw createError({ statusCode: 403, statusMessage: 'This phone number does not belong to the authorized WhatsApp account' })
   if (!assets.length) throw createError({ statusCode: 400, statusMessage: 'No business phone numbers found. Add a number in Meta and reconnect.' })
   // Token stays in an authenticated encrypted HttpOnly cookie until asset selection.
-  setPending(event, { ...data, token, accountId })
+  setPending(event, { ...data, token, accountId, phoneId })
   return { assets }
 }
 export async function finishSignup(event: H3Event, context: { companyId: string; userId: string }, body: any) {
   const data = pending(event, context.companyId, context.userId, body.state)
   if (!data.token) throw createError({ statusCode: 409, statusMessage: 'Authorize the business first' })
-  const asset = (await discoverAssets(data.token, data.accountId)).find(a => a.wabaId === body.wabaId && a.phoneId === body.phoneId)
+  const asset = (await discoverAssets(data.token, data.accountId)).find(a => a.wabaId === body.wabaId && a.phoneId === body.phoneId && (!data.phoneId || a.phoneId === data.phoneId))
   if (!asset) throw createError({ statusCode: 403, statusMessage: 'Selected number was not granted to Markit' })
   const db = await pool.connect()
   try {

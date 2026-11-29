@@ -14,6 +14,65 @@ generator client {
     provider      = "prisma-client-js"
 }
 
+// Instagram Login: one professional account per company, encrypted server-only
+// token, explicit expiry and refresh time. Raw authenticated Connect APIs only.
+// Inbox reads Meta conversations on demand; replies persist an intent before I/O.
+// Prepared locally only. Never apply schema DDL from a request or test.
+model InstagramConnection {
+    id String @id
+    companyId String @unique @map("company_id")
+    company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    instagramId String @unique @map("instagram_id")
+    username String
+    token String
+    active Boolean @default(true)
+    expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+    refreshedAt DateTime @db.Timestamptz(3) @map("refreshed_at")
+    createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+    replies InstagramReply[]
+    webhookEvents InstagramWebhookEvent[]
+    @@deny('all', true)
+    @@map("connect_instagram_connections")
+}
+
+// PENDING/UNKNOWN attempts must never be resent automatically. A request ID is
+// bound to one connection, conversation, recipient and text. No receipt is inferred
+// from API acceptance. Disconnect clears the token but retains these audit records.
+model InstagramReply {
+    id String @id
+    connectionId String @map("connection_id")
+    connection InstagramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+    conversationId String @map("conversation_id")
+    recipientId String @map("recipient_id")
+    text String
+    status String
+    metaId String? @map("meta_id")
+    actorId String @map("actor_id")
+    createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+    @@index([connectionId, createdAt])
+    @@deny('all', true)
+    @@map("connect_instagram_replies")
+}
+
+// Signed Instagram messaging event metadata only, never message text or media.
+// Deduplicate by normalized account/type/message/time; unknown/inactive accounts
+// are ignored. Used for webhook diagnostics, not as a second inbox or send trigger.
+model InstagramWebhookEvent {
+    id String @id
+    connectionId String @map("connection_id")
+    connection InstagramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+    kind String
+    metaId String @map("meta_id")
+    occurredAt DateTime @db.Timestamptz(3) @map("occurred_at")
+    createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+    @@index([connectionId, createdAt])
+    @@deny('all', true)
+    @@map("connect_instagram_webhook_events")
+}
+
 // Connect / WhatsApp: raw server APIs only. Credentials are AES-GCM encrypted;
 // one WABA/phone belongs to one Markit company. Disconnect retains message history.
 // Local migration preparation only; never create these tables from request handlers.
@@ -462,6 +521,7 @@ model Company extends Base {
     whatsappNotificationOutbox WhatsAppNotificationOutbox[]
     whatsappInstallationAppointments WhatsAppInstallationAppointment[]
     whatsappConnection WhatsAppConnection?
+    instagramConnection InstagramConnection?
     recurringInvoices RecurringInvoice[]
     recurringInvoiceOccurrences RecurringInvoiceOccurrence[]
     retainerInvoices RetainerInvoice[]

@@ -2,10 +2,10 @@
 
 `layouts/default.vue` offers ERP, CRM, Storetools and Connect sections, narrowed by
 the company's Settings → Sidebar choices and existing plan/role/workflow gates.
-Connect is available only to administrators/managers when selected; its page is
-`/connect/whatsapp`. `pages/connect.vue` owns the form company selector and remounts its
+Connect is available only to administrators/managers when selected; its pages are
+`/connect/whatsapp` and `/connect/instagram`. `pages/connect.vue` owns the form company selector and remounts its
 workspace when that company changes. `/connect` redirects to WhatsApp while
-retaining query parameters. See `ARCH-connect-whatsapp.md` for onboarding and setup.
+retaining query parameters. See `ARCH-connect-whatsapp.md` and `ARCH-connect-instagram.md` for onboarding and setup.
 
 `pages/after-sales.vue` supplies the After-sales shell. When **Enable after-sales**
 on Company & Branches is on (off by default), the ERP and Storefront menus both expose

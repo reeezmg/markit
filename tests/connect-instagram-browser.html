@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Instagram Connect check</title></head><body><div id="app"></div><pre id="result">Running…</pre>
+<script type="module">
+import * as Vue from 'vue'
+import Workspace from '../components/Connect/InstagramWorkspace.vue'
+import UButton from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Button.vue'
+import UBadge from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Badge.vue'
+import heroicons from '../node_modules/@iconify-json/heroicons/icons.json'
+const {createApp,h,ref,nextTick}=Vue
+Object.assign(window,Vue)
+const scope={companyId:ref('branch-company'),busy:ref(false)},requests=[],navigations=[]
+let app,configured=false,schemaReady=false,connected=false,expired=false,canReply=true,sendStatus='ACCEPTED'
+const route={path:'/connect/instagram',query:{}}
+window.useRoute=()=>route
+window.useCompanyScope=mode=>{if(mode)throw Error('Must inherit parent company scope');return scope}
+window.navigateTo=async(to,options)=>{navigations.push({to,options})}
+window.confirm=()=>true
+window.$fetch=async(url,options={})=>{
+  requests.push({url,...structuredClone(options)})
+  if(options.headers['x-company-id']!=='branch-company')throw Error('Company context lost')
+  const action=url.split('/').pop()
+  if(action==='status')return {configured,schemaReady,webhook:{configured:true,lastReceivedAt:null},connection:connected?{active:true,username:'sample_shop',instagramId:'100',expiresAt:new Date(Date.now()+(expired?-1000:86400000)).toISOString(),refreshedAt:new Date().toISOString()}:null}
+  if(action==='start')return {url:'https://www.instagram.com/oauth/authorize?client_id=12345'}
+  if(action==='conversations')return {data:[{id:'thread-one',updatedAt:new Date().toISOString(),participants:[{id:'200',username:'customer'}]}],after:null}
+  if(action==='messages')return {data:[{id:'incoming',text:'Is this available?',createdAt:new Date().toISOString(),direction:'inbound'}],canReply,replyUntil:new Date(Date.now()+86400000).toISOString()}
+  if(action==='reply')return {status:sendStatus}
+  if(action==='disconnect'){connected=false;return {success:true}}
+  if(action==='refresh')return {success:true}
+  if(action==='subscribe')return {success:true}
+  throw Error('Unexpected action '+action)
+}
+function mount(){
+  app=createApp(Workspace)
+  app.config.errorHandler=error=>{document.querySelector('#result').textContent='FAILED: '+error.stack}
+  app.component('UButton',UButton);app.component('UBadge',UBadge)
+  app.component('Icon',{props:['name'],setup:p=>()=>{const icon=heroicons.icons[p.name.replace(/^i-heroicons-/,'')]||heroicons.icons['camera'];return h('svg',{viewBox:'0 0 24 24',width:'1em',height:'1em',innerHTML:icon.body})}})
+  app.component('UIcon',{props:['name'],setup:p=>()=>h(Vue.resolveComponent('Icon'),{name:p.name})})
+  app.component('NuxtLink',{props:{to:{},custom:Boolean,target:{}},setup:(p,{slots})=>()=>p.custom?slots.default?.({href:p.to,route,isActive:false,isExactActive:false,isExternal:true,navigate(){}}):h('a',{href:p.to,target:p.target},slots.default?.())})
+  app.mount('#app')
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const assert=(condition,message)=>{if(!condition)throw Error(message)}
+async function wait(check,message){for(let i=0;i<100;i++){await nextTick();if(check())return;await sleep(20)}throw Error(message)}
+const button=text=>[...document.querySelectorAll('#app button')].find(item=>text.startsWith('@')?item.textContent.trim().startsWith(text):item.textContent.trim()===text)
+async function click(text){await wait(()=>button(text)&&!button(text).disabled,'Button unavailable '+text);button(text).click();await sleep(30);await nextTick()}
+function setReply(value){const field=document.querySelector('textarea');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}))}
+const content=()=>document.querySelector('#app').textContent
+try{
+  mount();await wait(()=>button('Connect Instagram'),'Initial page missing')
+  assert(button('Connect Instagram').disabled,'Incomplete setup must disable login')
+  assert(content().includes('Instagram setup is in progress'),'Setup banner missing')
+  await click('Inbox');assert(content().includes('Connect Instagram to view'),'Honest disconnected inbox')
+  app.unmount();configured=true;schemaReady=true;mount()
+  await click('Connect Instagram')
+  assert(navigations.some(item=>item.options.external&&item.to.startsWith('https://www.instagram.com/')),'Launch official Instagram login')
+  app.unmount();connected=true;route.query={instagram:'connected',entryCompany:'branch-company'};mount()
+  await wait(()=>button('Open inbox'),'Connected page missing')
+  assert(content().includes('@sample_shop'),'Account username missing')
+  assert(navigations.some(item=>item.options.replace&&item.to.query?.entryCompany==='branch-company'&&!item.to.query.instagram),'Remove OAuth outcome while preserving company')
+  await click('Open inbox');await click('@customer')
+  assert(content().includes('Is this available?'),'Inbox message missing')
+  setReply('Yes, available.');await nextTick();await click('Send reply')
+  const sent=requests.find(item=>item.url.endsWith('/reply'))
+  assert(sent.body.recipientId==='200'&&sent.body.conversationId==='thread-one'&&sent.body.requestId,'Reply must bind selected conversation and request ID')
+  assert(button('Send reply').disabled,'One intent cannot be clicked twice')
+  assert(content().includes('Instagram accepted your reply.'),'API acceptance text missing')
+  await click('Start another message');sendStatus='UNKNOWN';setReply('Yes, available.');await nextTick();await click('Send reply')
+  assert(button('Send reply').disabled&&content().includes('has not confirmed'),'Unknown outcomes must not auto retry')
+  assert(requests.filter(item=>item.url.endsWith('/reply')).length===2,'No duplicate send')
+  canReply=false;await click('Refresh inbox');await click('Start another message')
+  assert(document.querySelector('textarea').disabled,'Closed window disables composer')
+  assert(document.documentElement.scrollWidth<=window.innerWidth,'Instagram page must fit viewport')
+  await click('Settings');await click('Enable messaging notifications')
+  assert(requests.some(item=>item.url.endsWith('/subscribe')&&item.method==='POST'),'Subscribe the selected company account')
+  await click('Disconnect Instagram')
+  assert(content().includes('Instagram disconnected.')&&!content().includes('@customer'),'Disconnect clears company inbox')
+  app.unmount();connected=true;expired=true;route.query={};mount()
+  await wait(()=>button('Open inbox'),'Expired account missing')
+  assert(button('Open inbox').disabled,'Expired authorization cannot open inbox')
+  assert(content().includes('Authorization expired'),'Expired state missing')
+  app.unmount();assert(scope.busy.value===false,'Unmount releases company selector')
+  document.querySelector('#result').textContent='ALL PASSED · Instagram setup, company scope, OAuth, inbox, replies, uncertainty, expiry and disconnect'
+}catch(error){document.querySelector('#result').textContent='FAILED: '+error.stack}
+</script></body></html>

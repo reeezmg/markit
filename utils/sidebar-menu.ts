@@ -1100,7 +1100,10 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
     return crmPages.filter(([page]) => !['reports','funnel','settings','campaigns'].includes(page) || crmManager(session.role || '')).map(([path,label,icon]) => ({id:'crm-'+(path||'overview'),label,icon,to:path==='clients'?'/client?from=crm':'/crm'+(path?'/'+path:''),exact:!path}))
   }
   if (section === 'connect') {
-    return [{ id: 'connect-whatsapp', label: 'WhatsApp Business', to: '/connect/whatsapp', icon: 'i-heroicons-chat-bubble-left-right' }]
+    return [
+      { id: 'connect-whatsapp', label: 'WhatsApp Business', to: '/connect/whatsapp', icon: 'i-heroicons-chat-bubble-left-right' },
+      { id: 'connect-instagram', label: 'Instagram', to: '/connect/instagram', icon: 'i-heroicons-camera' },
+    ]
   }
   if (section === 'storefront') {
     const ecomChildren = (allLinks.find((link) => link.id === 'ecom') as { children?: any[] } | undefined)?.children ?? []

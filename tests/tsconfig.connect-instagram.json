@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.connect-whatsapp.json",
+  "include": ["connect-whatsapp-globals.d.ts", "../server/utils/connect-instagram.ts", "../server/api/connect/instagram/*.ts", "../components/Connect/InstagramWorkspace.vue", "../pages/connect/instagram.vue"]
+}

@@ -102,6 +102,23 @@ deletion cascades to connections/messages. The prepared-only migration is
 `20261103120000_connect_whatsapp`; this work does not apply it. See
 `ARCH-connect-whatsapp.md` for setup, limitations and API semantics.
 
+## Instagram Connect (local preparation)
+
+`InstagramConnection` stores one company/professional-account association with a
+server-encrypted token, username, active flag, expiration and renewal timestamp.
+Company and Instagram account IDs are independently unique. `InstagramReply`
+records outbound request intent before external sending, binding its request ID to
+the connection, conversation, recipient, text and actor. PENDING/UNKNOWN are never
+automatically resent. Disconnect clears the token and retains reply audit rows;
+company deletion cascades. Both models deny generated access and use scoped raw
+Connect APIs. `InstagramWebhookEvent` stores deduplicated signed MESSAGE/ECHO/
+DELETED/SEEN metadata, with message ID, occurrence time and receipt timestamp;
+it does not retain text, media URLs, customer IDs or raw payloads. Its connection
+relation cascades on deletion. The inbox reads Meta conversations on demand.
+`20261129140000_connect_instagram` and its follow-up
+`20261129153000_instagram_webhooks` are prepared, not applied;
+separate explicit database authorization is required. See `ARCH-connect-instagram.md`.
+
 ## After-sales records
 
 Customer-product reference numbering (local preparation): `CustomerProductNumbering`

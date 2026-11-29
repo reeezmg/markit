@@ -378,6 +378,55 @@ enum AccountantJournalEntrySide {
   CREDIT
 }
 
+model InstagramConnection {
+  id            String                  @id()
+  companyId     String                  @unique() @map("company_id")
+  company       Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  instagramId   String                  @unique() @map("instagram_id")
+  username      String
+  token         String
+  active        Boolean                 @default(true)
+  expiresAt     DateTime                @map("expires_at") @db.Timestamptz(3)
+  refreshedAt   DateTime                @map("refreshed_at") @db.Timestamptz(3)
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+  replies       InstagramReply[]
+  webhookEvents InstagramWebhookEvent[]
+
+  @@map("connect_instagram_connections")
+}
+
+model InstagramReply {
+  id             String              @id()
+  connectionId   String              @map("connection_id")
+  connection     InstagramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  conversationId String              @map("conversation_id")
+  recipientId    String              @map("recipient_id")
+  text           String
+  status         String
+  metaId         String?             @map("meta_id")
+  actorId        String              @map("actor_id")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@index([connectionId, createdAt])
+  @@map("connect_instagram_replies")
+}
+
+model InstagramWebhookEvent {
+  id           String              @id()
+  connectionId String              @map("connection_id")
+  connection   InstagramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  metaId       String              @map("meta_id")
+  occurredAt   DateTime            @map("occurred_at") @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime            @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@index([connectionId, createdAt])
+  @@map("connect_instagram_webhook_events")
+}
+
 model WhatsAppConnection {
   id           String            @id()
   companyId    String            @unique() @map("company_id")
@@ -648,6 +697,7 @@ model Company {
   whatsappNotificationOutbox            WhatsAppNotificationOutbox[]
   whatsappInstallationAppointments      WhatsAppInstallationAppointment[]
   whatsappConnection                    WhatsAppConnection?
+  instagramConnection                   InstagramConnection?
   recurringInvoices                     RecurringInvoice[]
   recurringInvoiceOccurrences           RecurringInvoiceOccurrence[]
   retainerInvoices                      RetainerInvoice[]

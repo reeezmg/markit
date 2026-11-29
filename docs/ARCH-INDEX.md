@@ -33,6 +33,7 @@ delivery and Express-server documentation remains under `docs/`.
 | `ARCH-sidebar-navigation.md` | Company sidebar section/page selection, shared menus, role/plan gates, Settings and persistence |
 | `ARCH-pages-navigation.md` | Dashboard parent routes, page shells and settings navigation |
 | `ARCH-connect-whatsapp.md` | Connect sidebar, company WhatsApp Embedded Signup, templates, messaging, signed webhooks and operator setup |
+| `ARCH-connect-instagram.md` | Instagram Login, company inbox/replies, signed messaging webhooks, account subscriptions, token renewal and prepared database setup |
 | `ARCH-components.md` | All shared components: notifications, barcode/receipt, dashboard charts, store frontend, checkout, category form, finance, settings modals, template stubs |
 | `ARCH-composables.md` | All custom composables and lib/api utilities: cloud storage, Firebase, printing (WebUSB/Bluetooth/ESC/POS/TSPL/CPCL), notifications, Socket.io events, dashboard data, store products, coupons, utilities |
 | `ARCH-storetools-internals.md` | Plugins, middleware, services, Pinia stores, types, and utils in storetools root |
@@ -73,6 +74,7 @@ Marketplace, delivery and Express-server docs are owned by the repository-level 
 | Cart sync API | `ARCH-storetools-api.md` — cart/ routes |
 | WhatsApp template / webhook | `ARCH-storetools-api.md` — whatsapp/ routes |
 | Tech Provider / Connect / WhatsApp business onboarding / Embedded Signup | `ARCH-connect-whatsapp.md` |
+| Instagram / Instagram Login / Instagram inbox and replies | `ARCH-connect-instagram.md` |
 | Client WhatsApp automation / service reminders / notification permissions / delivery queue | `ARCH-connect-whatsapp.md` + `WHATSAPP-NOTIFICATIONS.md` |
 | TikTok Shop OAuth + products | `ARCH-storetools-api.md` — tiktok/ routes |
 | FCM push token save | `ARCH-storetools-api.md` — savefcmtoken.post.ts, savecaptoken.post.ts |

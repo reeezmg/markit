@@ -14,6 +14,19 @@ const api = <T = any>(action: string, method: any = 'GET', body?: any, query?: a
   method, body, query, headers: { 'x-company-id': companyId }, credentials: 'include', retry: 0,
 }) as Promise<T>
 let disposed = false, signupTimer: ReturnType<typeof setTimeout> | undefined, refreshTimer: ReturnType<typeof setInterval> | undefined
+type SignupSession = { wabaId: string; phoneId: string }
+let signupAttempt: { session?: SignupSession; received?: () => void } | undefined
+function receiveSignupSession(event: MessageEvent) {
+  if (event.origin !== 'https://www.facebook.com' || !signupAttempt) return
+  try {
+    const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
+    if (payload?.type !== 'WA_EMBEDDED_SIGNUP' || payload.event !== 'FINISH') return
+    const wabaId = payload.data?.waba_id, phoneId = payload.data?.phone_number_id
+    if (typeof wabaId !== 'string' || typeof phoneId !== 'string' || !/^\d{1,40}$/.test(wabaId) || !/^\d{1,40}$/.test(phoneId)) return
+    signupAttempt.session = { wabaId, phoneId }
+    signupAttempt.received?.()
+  } catch { /* Ignore unrelated or malformed window messages. */ }
+}
 watch(busy, value => { scope.busy.value = value })
 async function run(work: () => Promise<void>) {
   if (busy.value) return
@@ -41,18 +54,28 @@ async function loadSdk() {
 function beginSignup() {
   if (!state.value?.configured || !sdkReady.value || busy.value || !signupState.value) return
   error.value = ''; notice.value = ''; busy.value = true
-  signupTimer = setTimeout(() => { busy.value = false; error.value = 'Signup did not finish. Close the Meta popup and try again.' }, 180000)
+  const attempt: { session?: SignupSession; received?: () => void } = {}
+  signupAttempt = attempt
+  const attemptState = signupState.value
+  signupTimer = setTimeout(() => { signupAttempt = undefined; busy.value = false; error.value = 'Signup did not finish. Close the Meta popup and try again.' }, 180000)
   ;(window as any).FB.login(async (response: any) => {
+    if (disposed || signupAttempt !== attempt) return
     if (signupTimer) clearTimeout(signupTimer)
-    if (disposed) return
     try {
       if (!response.authResponse?.code) throw new Error('Signup was cancelled or the required permissions were not granted.')
-      const result = await api('exchange', 'POST', { code: response.authResponse.code, state: signupState.value })
+      // Meta may deliver the session message just after the login callback.
+      if (!attempt.session) await new Promise<void>(resolve => {
+        const timer = setTimeout(resolve, 1500)
+        attempt.received = () => { clearTimeout(timer); resolve() }
+      })
+      if (disposed || signupAttempt !== attempt) return
+      const result = await api('exchange', 'POST', { code: response.authResponse.code, state: attemptState, ...attempt.session })
+      if (disposed) return
       assets.value = result.assets; assetKey.value = result.assets.length === 1 ? result.assets[0].phoneId : ''
       notice.value = 'Business authorized. Choose the phone number to finish connecting.'
     } catch (e: any) { error.value = e?.data?.statusMessage || e.message }
-    finally { busy.value = false }
-  }, { config_id: state.value.configId, response_type: 'code', override_default_response_type: true, extras: { setup: {} } })
+    finally { if (signupAttempt === attempt) signupAttempt = undefined; busy.value = false }
+  }, { config_id: state.value.configId, response_type: 'code', override_default_response_type: true, extras: { version: 'v4' } })
 }
 async function manualConnect() {
   await prepareSignup()
@@ -153,6 +176,7 @@ watch(tab, () => run(async () => {
   if (tab.value === 'Settings') await loadSettings()
 }))
 onMounted(async () => {
+  window.addEventListener('message', receiveSignupSession)
   await run(async () => {
     await refreshStatus()
     if (state.value.configured && state.value.schemaReady) { await prepareSignup(); await loadSdk() }
@@ -163,7 +187,7 @@ onMounted(async () => {
     if (!busy.value && !assets.value.length && state.value?.configured && state.value?.schemaReady) prepareSignup().catch(() => { signupState.value = '' })
   }, 8 * 60 * 1000)
 })
-onBeforeUnmount(() => { disposed = true; scope.busy.value = false; if (signupTimer) clearTimeout(signupTimer); if (refreshTimer) clearInterval(refreshTimer); manualToken.value = '' })
+onBeforeUnmount(() => { disposed = true; window.removeEventListener('message', receiveSignupSession); signupAttempt?.received?.(); signupAttempt = undefined; scope.busy.value = false; if (signupTimer) clearTimeout(signupTimer); if (refreshTimer) clearInterval(refreshTimer); manualToken.value = '' })
 </script>
 
 <template>

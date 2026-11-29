@@ -7,6 +7,7 @@
         "test:document-designer": "tsx --test tests/document-designer.test.ts",
         "test:designer-audit": "node tests/run-designer-audit.mjs",
         "test:connect-whatsapp": "vue-tsc -p tests/tsconfig.connect-whatsapp.json && tsx --test --test-concurrency=1 tests/connect-whatsapp.test.ts && node tests/run-connect-whatsapp-browser.mjs",
+        "test:connect-instagram": "vue-tsc -p tests/tsconfig.connect-instagram.json && tsx --test --test-concurrency=1 tests/connect-instagram.test.ts tests/instagram-webhook.test.ts && node tests/run-connect-whatsapp-browser.mjs connect-instagram-browser.html",
         "dev": "nuxt dev",
         "dev:web": "nuxt dev --port 3000",
         "build": "nuxt build",

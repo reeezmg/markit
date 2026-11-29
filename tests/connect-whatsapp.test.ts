@@ -217,6 +217,14 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
   const state = (await request('start', 'POST', {}, { 'x-test-role': 'manager' })).data.state; assert.ok(state)
   assert.equal((await request('exchange', 'POST', { code: 'code', state: 'wrong' })).status, 403)
   mode = 'invalid-token'; assert.equal((await request('exchange', 'POST', { code: 'code', state })).status, 400); mode = 'ok'
+  assert.equal((await request('exchange', 'POST', { code: 'code', state, wabaId: '999', phoneId: '200' })).status, 403)
+  assert.equal((await request('exchange', 'POST', { code: 'code', state, wabaId: '100', phoneId: '../invalid' })).status, 400)
+  assert.equal((await request('exchange', 'POST', { code: 'code', state, wabaId: '100', phoneId: '201' })).status, 403)
+  mode = 'system-token'
+  const sessionAssets = await request('exchange', 'POST', { code: 'code', state, wabaId: '100', phoneId: '200' })
+  assert.equal(sessionAssets.status, 200); assert.equal(sessionAssets.data.assets[0].phoneId, '200')
+  assert.equal((await request('finish', 'POST', { state, wabaId: '100', phoneId: '201' })).status, 403)
+  mode = 'ok'
   const assets = await request('exchange', 'POST', { code: 'code', state }); assert.equal(assets.data.assets[0].phoneId, '200')
   assert.equal((await request('finish', 'POST', { state, wabaId: 'other', phoneId: '200' })).status, 403)
   const connected = await request('finish', 'POST', { state, wabaId: '100', phoneId: '200' })

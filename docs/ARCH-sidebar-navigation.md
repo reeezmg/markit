@@ -5,7 +5,9 @@ authorized `entryCompany` settings scope. Administrators and managers select ERP
 CRM, Storetools (the existing storefront tools) and Connect, plus individual pages
 within each section. `components/settings/SidebarPreferences.vue` provides search,
 section toggles, grouped page checkboxes, select/clear, Show all, Hide all and save.
-Other members can inspect settings but cannot save them.
+Other members can inspect settings but cannot save them. Connect includes separate
+WhatsApp Business and Instagram pages for administrators and managers. Both use
+the existing section/page preferences and company scope.
 
 `utils/sidebar-menu.ts` owns the menus previously declared in `layouts/default.vue`.
 Both Settings and the actual sidebar use this single source. Existing plan, role,

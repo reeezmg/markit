@@ -1,5 +1,52 @@
 {
   "models": {
+    "InstagramConnection": {
+      "purpose": "Company-owned Instagram professional account connection. Raw Connect APIs encrypt credentials and enforce unique company/account ownership; local migration is prepared only.",
+      "fields": {
+        "id": "Server-generated connection UUID.",
+        "companyId": "Unique authorized Markit company owning the connection.",
+        "company": "Owning company; deletion cascades to this connection.",
+        "instagramId": "Unique professional account user_id returned by Instagram, distinct from app-scoped id.",
+        "username": "Account username obtained from the authenticated Instagram profile.",
+        "token": "AES-GCM encrypted long-lived Instagram token; erased on disconnect.",
+        "active": "Whether this connection can access the inbox and send replies; expiry is checked separately.",
+        "expiresAt": "Expiration returned by token exchange or refresh.",
+        "refreshedAt": "Last token issue or refresh time; renewal requires at least 24 hours.",
+        "createdAt": "Connection creation timestamp.",
+        "updatedAt": "Last connection state or credential update timestamp.",
+        "replies": "Outbound send intents retained after disconnection.",
+        "webhookEvents": "Deduplicated signed messaging event metadata; contains no message text or media."
+      }
+    },
+    "InstagramReply": {
+      "purpose": "Outbound Instagram text reply intent committed before Meta I/O, with request deduplication and explicit uncertain outcomes.",
+      "fields": {
+        "id": "Client-generated request UUID; retries with the same payload return its existing status without resending.",
+        "connectionId": "Owning connection, binding the request to one company/account.",
+        "connection": "Owning Instagram connection; deletion cascades to audit rows.",
+        "conversationId": "Conversation verified through the connected account conversations edge.",
+        "recipientId": "Instagram-scoped customer ID in the verified conversation.",
+        "text": "Submitted text, limited to 1,000 UTF-8 bytes by the API.",
+        "status": "PENDING intent, ACCEPTED API response, FAILED rejection or UNKNOWN outcome; no automatic resend.",
+        "metaId": "Message ID returned on Meta acceptance; not proof of delivery.",
+        "actorId": "Authenticated administrator or manager who initiated the reply.",
+        "createdAt": "Send-intent persistence timestamp before external sending.",
+        "updatedAt": "Last reply outcome update timestamp."
+      }
+    },
+    "InstagramWebhookEvent": {
+      "purpose": "Signed Instagram messaging webhook metadata routed to one active company connection, persisted before acknowledgment and deduplicated by normalized event identity.",
+      "fields": {
+        "id": "SHA-256 of account, event kind, message ID and occurrence timestamp.",
+        "connectionId": "Active company connection resolved from the signed professional account ID.",
+        "connection": "Owning Instagram connection; deletion cascades to these metadata rows.",
+        "kind": "MESSAGE, ECHO, DELETED or SEEN; never triggers automatic sending.",
+        "metaId": "Underlying Instagram message ID; message content is not retained.",
+        "occurredAt": "Validated millisecond webhook occurrence timestamp.",
+        "createdAt": "First persisted receipt timestamp, unchanged on duplicate delivery.",
+        "updatedAt": "Metadata row update timestamp."
+      }
+    },
     "WhatsAppConnection": {
       "purpose": "Company-owned WhatsApp Cloud API connection managed by admin-only Connect endpoints; prepared local schema, not runtime DDL.",
       "fields": {
@@ -262,6 +309,7 @@
         "whatsappNotificationOutbox": "Durable deduplicated client notification queue and delivery status.",
         "whatsappInstallationAppointments": "Installation bookings for company customer products.",
         "whatsappConnection": "",
+        "instagramConnection": "",
         "recurringInvoices": "Recurring invoice profiles owned by this company.",
         "recurringInvoiceOccurrences": "Dated invoice drafts/issued child receipts owned by this company.",
         "retainerInvoices": "Retainer advance requests owned by this company.",
