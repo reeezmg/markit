@@ -4,8 +4,8 @@
 
 - Models: **206** (205 concrete)
 - Enums: **50**
-- Effective fields: **3079**
-- Fields with explanations: **2866**; new fields remain blank pending review
+- Effective fields: **3236**
+- Fields with explanations: **3023**; new fields remain blank pending review
 
 The complete machine-readable catalog, including every field attribute and relation mapping, is [`dbMeta.json`](./dbMeta.json).
 Edit model and field explanations in [`dbExplanations.json`](./dbExplanations.json), not in this generated catalog. A new model or field gets a blank explanation on regeneration. Existing wording is preserved.
@@ -15,62 +15,62 @@ Code references are direct source-text or ORM-accessor matches in Storetools, th
 
 | Enum | Values | Source |
 |---|---|---|
-| `UserRole` | `admin`, `user`, `manager`, `biller`, `accountant`, `investor` | `schema.zmodel:293` |
-| `CompanyType` | `seller`, `buyer`, `retail`, `service` | `schema.zmodel:302` |
-| `QuoteStatus` | `DRAFT`, `SENT`, `ACCEPTED`, `DECLINED`, `EXPIRED` | `schema.zmodel:309` |
-| `BillingMethod` | `FIXED_COST`, `HOURLY`, `TASK_BASED` | `schema.zmodel:317` |
-| `ProjectStatus` | `ACTIVE`, `COMPLETED`, `ON_HOLD`, `CANCELLED` | `schema.zmodel:323` |
-| `SalesOrderStatus` | `DRAFT`, `CONFIRMED`, `CLOSED`, `CANCELLED` | `schema.zmodel:330` |
-| `paymentType` | `CREDIT`, `CASH`, `CARD`, `UPI`, `BANK`, `CHEQUE`, `RETURN` | `schema.zmodel:337` |
-| `PaymentMode` | `CASH`, `CARD`, `BANK`, `UPI`, `CHEQUE` | `schema.zmodel:347` |
-| `PaymentStatus` | `PENDING`, `APPROVED`, `PAID`, `REJECTED`, `COMPLETED`, `FAILED` | `schema.zmodel:355` |
-| `OrderType` | `STANDARD`, `BOOKING`, `TRY_AT_HOME`, `BILL` | `schema.zmodel:364` |
-| `OrderStatus` | `PENDING`, `CONFIRMED`, `PACKED`, `DELIVERED`, `CANCELED`, `OUTOFSTOCK`, `BOOKED` | `schema.zmodel:371` |
-| `TaxType` | `FIXED`, `VARIABLE` | `schema.zmodel:381` |
-| `PayableStatus` | `PENDING`, `PARTIALLY_PAID`, `PAID`, `CANCELLED` | `schema.zmodel:386` |
-| `CouponType` | `PERCENTAGE`, `FLAT`, `GIFT` | `schema.zmodel:1570` |
-| `CouponTarget` | `ALL`, `CATEGORY`, `PRODUCT` | `schema.zmodel:1576` |
-| `CouponAudience` | `ALL`, `GENERATE`, `SPECIFIC`, `PRIVATE` | `schema.zmodel:1582` |
-| `EcommGalleryType` | `PHOTO`, `VIDEO`, `YOUTUBE` | `schema.zmodel:2295` |
-| `NotificationType` | `ORDER_RECEIVED`, `BILL_CREATED`, `PAYMENT_RECEIVED`, `EXPENSE_CREATED`, `INVENTORY_LOW`, `SHIPMENT_SENT`, `SYSTEM_ALERT` | `schema.zmodel:3277` |
-| `PartyType` | `CUSTOMER`, `SUPPLIER`, `EMPLOYEE`, `OWNER`, `OTHER` | `schema.zmodel:3376` |
-| `TransactionDirection` | `GIVEN`, `RECEIVED` | `schema.zmodel:3384` |
-| `TransactionStatus` | `PENDING`, `PAID` | `schema.zmodel:3389` |
-| `AccountLedgerAccountType` | `CASH`, `PRIMARY_BANK`, `BANK`, `INVESTMENT`, `CREDIT` | `schema.zmodel:3394` |
-| `AccountLedgerDirection` | `DEBIT`, `CREDIT` | `schema.zmodel:3402` |
-| `AccountLedgerSourceType` | `OPENING`, `BILL`, `EXPENSE`, `DISTRIBUTOR_PAYMENT`, `MONEY_TRANSACTION`, `ACCOUNT_TRANSFER`, `INVESTMENT`, `SALARY_PAYMENT`, `USER_CREDIT` | `schema.zmodel:3407` |
-| `InvestmentDirection` | `IN`, `OUT` | `schema.zmodel:3472` |
-| `InvestmentStatus` | `PENDING`, `COMPLETED` | `schema.zmodel:3477` |
-| `AccountType` | `CASH`, `BANK`, `INVESTMENT` | `schema.zmodel:3556` |
-| `PunchType` | `CHECK_IN`, `CHECK_OUT` | `schema.zmodel:3881` |
-| `AttendanceStatus` | `PRESENT`, `ABSENT`, `HALF_DAY`, `LEAVE`, `HOLIDAY` | `schema.zmodel:3886` |
-| `AdjustmentStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `schema.zmodel:3894` |
-| `LeaveType` | `CASUAL`, `SICK`, `EARNED`, `OTHER`, `COMP_OFF` | `schema.zmodel:3901` |
-| `LeaveStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `schema.zmodel:3909` |
-| `LeaveAllowancePeriod` | `WEEKLY`, `MONTHLY`, `YEARLY` | `schema.zmodel:3916` |
-| `SalaryPeriod` | `MONTHLY`, `WEEKLY`, `DAILY`, `HOURLY` | `schema.zmodel:4122` |
-| `OvertimeMode` | `NONE`, `HOURLY`, `DAILY` | `schema.zmodel:4129` |
-| `PayrollCycleStatus` | `DRAFT`, `CALCULATED`, `PAID` | `schema.zmodel:4135` |
-| `SalaryPaymentType` | `SALARY`, `CREDIT`, `ADVANCE` | `schema.zmodel:4141` |
-| `UserCreditTxnType` | `CREDIT`, `PAYMENT` | `schema.zmodel:4147` |
-| `UserCreditSourceType` | `MANUAL`, `BILL`, `PAYROLL` | `schema.zmodel:4152` |
-| `UserLedgerEntryType` | `OPENING`, `PAYROLL_ACCRUAL`, `SALARY_PAYMENT`, `USER_CREDIT_BILL`, `CREDIT_BILL_PAYMENT`, `ADJUSTMENT` | `schema.zmodel:4158` |
-| `UserLedgerDirection` | `DEBIT`, `CREDIT` | `schema.zmodel:4167` |
-| `UserLedgerSourceType` | `MANUAL`, `OPENING`, `PAYROLL_CYCLE`, `PAYROLL_LINE`, `SALARY_PAYMENT`, `BILL`, `PAYROLL`, `ADJUSTMENT` | `schema.zmodel:4172` |
-| `AdjustmentKind` | `ADDITION`, `DEDUCTION` | `schema.zmodel:4183` |
-| `PayrollAdjustmentStatus` | `PENDING`, `PROCESSED`, `CANCELLED` | `schema.zmodel:4188` |
-| `ClientCreditType` | `ISSUE`, `REDEEM`, `ADJUST`, `REFUND`, `EXPIRE` | `schema.zmodel:4358` |
-| `AccountantAccountingAccountCategory` | `ASSET`, `LIABILITY`, `EQUITY`, `INCOME`, `EXPENSE` | `schema.zmodel:4701` |
-| `AccountantAccountingAccountType` | `OTHER_ASSET`, `OTHER_CURRENT_ASSET`, `CASH`, `BANK`, `FIXED_ASSET`, `ACCOUNTS_RECEIVABLE`, `STOCK`, `PAYMENT_CLEARING_ACCOUNT`, `INTANGIBLE_ASSET`, `NON_CURRENT_ASSET`, `DEFERRED_TAX_ASSET`, `OTHER_CURRENT_LIABILITY`, `CREDIT_CARD`, `NON_CURRENT_LIABILITY`, `OTHER_LIABILITY`, `ACCOUNTS_PAYABLE`, `OVERSEAS_TAX_PAYABLE`, `DEFERRED_TAX_LIABILITY`, `EQUITY`, `INCOME`, `OTHER_INCOME`, `EXPENSE`, `COST_OF_GOODS_SOLD`, `OTHER_EXPENSE` | `schema.zmodel:4709` |
-| `AccountantManualJournalStatus` | `DRAFT`, `PUBLISHED` | `schema.zmodel:4736` |
-| `AccountantManualJournalType` | `BOTH`, `CASH`, `ACCRUAL` | `schema.zmodel:4741` |
-| `AccountantJournalEntrySide` | `DEBIT`, `CREDIT` | `schema.zmodel:4747` |
+| `UserRole` | `admin`, `user`, `manager`, `biller`, `accountant`, `investor` | `schema.zmodel:327` |
+| `CompanyType` | `seller`, `buyer`, `retail`, `service` | `schema.zmodel:336` |
+| `QuoteStatus` | `DRAFT`, `SENT`, `ACCEPTED`, `DECLINED`, `EXPIRED` | `schema.zmodel:343` |
+| `BillingMethod` | `FIXED_COST`, `HOURLY`, `TASK_BASED` | `schema.zmodel:351` |
+| `ProjectStatus` | `ACTIVE`, `COMPLETED`, `ON_HOLD`, `CANCELLED` | `schema.zmodel:357` |
+| `SalesOrderStatus` | `DRAFT`, `CONFIRMED`, `CLOSED`, `CANCELLED` | `schema.zmodel:364` |
+| `paymentType` | `CREDIT`, `CASH`, `CARD`, `UPI`, `BANK`, `CHEQUE`, `RETURN` | `schema.zmodel:371` |
+| `PaymentMode` | `CASH`, `CARD`, `BANK`, `UPI`, `CHEQUE` | `schema.zmodel:381` |
+| `PaymentStatus` | `PENDING`, `APPROVED`, `PAID`, `REJECTED`, `COMPLETED`, `FAILED` | `schema.zmodel:389` |
+| `OrderType` | `STANDARD`, `BOOKING`, `TRY_AT_HOME`, `BILL` | `schema.zmodel:398` |
+| `OrderStatus` | `PENDING`, `CONFIRMED`, `PACKED`, `DELIVERED`, `CANCELED`, `OUTOFSTOCK`, `BOOKED` | `schema.zmodel:405` |
+| `TaxType` | `FIXED`, `VARIABLE` | `schema.zmodel:415` |
+| `PayableStatus` | `PENDING`, `PARTIALLY_PAID`, `PAID`, `CANCELLED` | `schema.zmodel:420` |
+| `CouponType` | `PERCENTAGE`, `FLAT`, `GIFT` | `schema.zmodel:1695` |
+| `CouponTarget` | `ALL`, `CATEGORY`, `PRODUCT` | `schema.zmodel:1701` |
+| `CouponAudience` | `ALL`, `GENERATE`, `SPECIFIC`, `PRIVATE` | `schema.zmodel:1707` |
+| `EcommGalleryType` | `PHOTO`, `VIDEO`, `YOUTUBE` | `schema.zmodel:2455` |
+| `NotificationType` | `ORDER_RECEIVED`, `BILL_CREATED`, `PAYMENT_RECEIVED`, `EXPENSE_CREATED`, `INVENTORY_LOW`, `SHIPMENT_SENT`, `SYSTEM_ALERT` | `schema.zmodel:3515` |
+| `PartyType` | `CUSTOMER`, `SUPPLIER`, `EMPLOYEE`, `OWNER`, `OTHER` | `schema.zmodel:3631` |
+| `TransactionDirection` | `GIVEN`, `RECEIVED` | `schema.zmodel:3639` |
+| `TransactionStatus` | `PENDING`, `PAID` | `schema.zmodel:3644` |
+| `AccountLedgerAccountType` | `CASH`, `PRIMARY_BANK`, `BANK`, `INVESTMENT`, `CREDIT` | `schema.zmodel:3649` |
+| `AccountLedgerDirection` | `DEBIT`, `CREDIT` | `schema.zmodel:3657` |
+| `AccountLedgerSourceType` | `OPENING`, `BILL`, `EXPENSE`, `DISTRIBUTOR_PAYMENT`, `MONEY_TRANSACTION`, `ACCOUNT_TRANSFER`, `INVESTMENT`, `SALARY_PAYMENT`, `USER_CREDIT` | `schema.zmodel:3662` |
+| `InvestmentDirection` | `IN`, `OUT` | `schema.zmodel:3727` |
+| `InvestmentStatus` | `PENDING`, `COMPLETED` | `schema.zmodel:3732` |
+| `AccountType` | `CASH`, `BANK`, `INVESTMENT` | `schema.zmodel:3811` |
+| `PunchType` | `CHECK_IN`, `CHECK_OUT` | `schema.zmodel:4187` |
+| `AttendanceStatus` | `PRESENT`, `ABSENT`, `HALF_DAY`, `LEAVE`, `HOLIDAY` | `schema.zmodel:4192` |
+| `AdjustmentStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `schema.zmodel:4200` |
+| `LeaveType` | `CASUAL`, `SICK`, `EARNED`, `OTHER`, `COMP_OFF` | `schema.zmodel:4207` |
+| `LeaveStatus` | `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED` | `schema.zmodel:4215` |
+| `LeaveAllowancePeriod` | `WEEKLY`, `MONTHLY`, `YEARLY` | `schema.zmodel:4222` |
+| `SalaryPeriod` | `MONTHLY`, `WEEKLY`, `DAILY`, `HOURLY` | `schema.zmodel:4431` |
+| `OvertimeMode` | `NONE`, `HOURLY`, `DAILY` | `schema.zmodel:4438` |
+| `PayrollCycleStatus` | `DRAFT`, `CALCULATED`, `PAID` | `schema.zmodel:4444` |
+| `SalaryPaymentType` | `SALARY`, `CREDIT`, `ADVANCE` | `schema.zmodel:4450` |
+| `UserCreditTxnType` | `CREDIT`, `PAYMENT` | `schema.zmodel:4456` |
+| `UserCreditSourceType` | `MANUAL`, `BILL`, `PAYROLL` | `schema.zmodel:4461` |
+| `UserLedgerEntryType` | `OPENING`, `PAYROLL_ACCRUAL`, `SALARY_PAYMENT`, `USER_CREDIT_BILL`, `CREDIT_BILL_PAYMENT`, `ADJUSTMENT` | `schema.zmodel:4467` |
+| `UserLedgerDirection` | `DEBIT`, `CREDIT` | `schema.zmodel:4476` |
+| `UserLedgerSourceType` | `MANUAL`, `OPENING`, `PAYROLL_CYCLE`, `PAYROLL_LINE`, `SALARY_PAYMENT`, `BILL`, `PAYROLL`, `ADJUSTMENT` | `schema.zmodel:4481` |
+| `AdjustmentKind` | `ADDITION`, `DEDUCTION` | `schema.zmodel:4492` |
+| `PayrollAdjustmentStatus` | `PENDING`, `PROCESSED`, `CANCELLED` | `schema.zmodel:4497` |
+| `ClientCreditType` | `ISSUE`, `REDEEM`, `ADJUST`, `REFUND`, `EXPIRE` | `schema.zmodel:4673` |
+| `AccountantAccountingAccountCategory` | `ASSET`, `LIABILITY`, `EQUITY`, `INCOME`, `EXPENSE` | `schema.zmodel:5029` |
+| `AccountantAccountingAccountType` | `OTHER_ASSET`, `OTHER_CURRENT_ASSET`, `CASH`, `BANK`, `FIXED_ASSET`, `ACCOUNTS_RECEIVABLE`, `STOCK`, `PAYMENT_CLEARING_ACCOUNT`, `INTANGIBLE_ASSET`, `NON_CURRENT_ASSET`, `DEFERRED_TAX_ASSET`, `OTHER_CURRENT_LIABILITY`, `CREDIT_CARD`, `NON_CURRENT_LIABILITY`, `OTHER_LIABILITY`, `ACCOUNTS_PAYABLE`, `OVERSEAS_TAX_PAYABLE`, `DEFERRED_TAX_LIABILITY`, `EQUITY`, `INCOME`, `OTHER_INCOME`, `EXPENSE`, `COST_OF_GOODS_SOLD`, `OTHER_EXPENSE` | `schema.zmodel:5037` |
+| `AccountantManualJournalStatus` | `DRAFT`, `PUBLISHED` | `schema.zmodel:5064` |
+| `AccountantManualJournalType` | `BOTH`, `CASH`, `ACCRUAL` | `schema.zmodel:5069` |
+| `AccountantJournalEntrySide` | `DEBIT`, `CREDIT` | `schema.zmodel:5075` |
 
 ## Models
 
 ### WhatsAppConnection
 
-PostgreSQL table: `connect_whatsapp_connections`. Source: `schema.zmodel:8`.
+PostgreSQL table: `connect_whatsapp_connections`. Source: `schema.zmodel:20`.
 
 Purpose: Company-owned WhatsApp Cloud API connection managed by admin-only Connect endpoints; prepared local schema, not runtime DDL.
 
@@ -96,12 +96,12 @@ Declared constraints and policies:
 | `active` | scalar: Boolean | yes | default `true` |  | Whether the company may send messages and ingest new webhook events. |
 | `subscribed` | scalar: Boolean | yes | default `false` |  | Local confirmation that the app subscribed to this WABA; dashboard messages-field setup is separate. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Initial connection creation time. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Last connection metadata, authorization or subscription update time. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Last connection metadata, authorization or subscription update time. |
 | `messages` | relation: WhatsAppMessage[] | no |  |  | Historical outbound intents, receipt states and signed inbound text/media metadata. |
 
 ### WhatsAppMessage
 
-PostgreSQL table: `connect_whatsapp_messages`. Source: `schema.zmodel:28`.
+PostgreSQL table: `connect_whatsapp_messages`. Source: `schema.zmodel:40`.
 
 Purpose: Connection-owned message intent, Meta identifier and delivery state or signed inbound event; duplicates are suppressed by request/Meta IDs.
 
@@ -117,6 +117,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes |  |  | Outbound client request UUID for deduplication, or server-generated inbound UUID. |
 | `connectionId` | scalar: String | yes | column `connection_id` |  | Connection owning this message and its tenant boundary. |
 | `connection` | relation: WhatsAppConnection | yes |  | connectionId → WhatsAppConnection.id | Parent WhatsApp connection; deletion cascades to message history. |
@@ -133,7 +134,7 @@ Declared constraints and policies:
 
 ### WhatsAppNotificationSettings
 
-PostgreSQL table: `whatsapp_notification_settings`. Source: `schema.zmodel:53`.
+PostgreSQL table: `whatsapp_notification_settings`. Source: `schema.zmodel:68`.
 
 Purpose: Company notification master switch, template bindings and activation baseline; dedicated admin APIs only.
 
@@ -148,6 +149,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; dedicated APIs enforce tenant authorization. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company; deletion cascades to these records. |
 | `enabled` | scalar: Boolean | yes | default `false` |  | Master opt-in; disabled companies do not enqueue or send notifications. |
@@ -158,7 +160,7 @@ Declared constraints and policies:
 
 ### WhatsAppNotificationContact
 
-PostgreSQL table: `whatsapp_notification_contacts`. Source: `schema.zmodel:65`.
+PostgreSQL table: `whatsapp_notification_contacts`. Source: `schema.zmodel:83`.
 
 Purpose: Company/client permission record bound to an explicit WhatsApp recipient and saved client phone; signed STOP revokes permissions.
 
@@ -175,6 +177,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `id` | scalar: String | yes | default `uuid()` |  | Server-generated record UUID. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; dedicated APIs enforce tenant authorization. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company; deletion cascades to these records. |
@@ -189,7 +192,7 @@ Declared constraints and policies:
 
 ### WhatsAppNotificationSource
 
-PostgreSQL table: `whatsapp_notification_sources`. Source: `schema.zmodel:86`.
+PostgreSQL table: `whatsapp_notification_sources`. Source: `schema.zmodel:107`.
 
 Purpose: Last committed business snapshot observed by the company notification scanner; prevents historical and repeated event sends.
 
@@ -205,6 +208,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; dedicated APIs enforce tenant authorization. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company; deletion cascades to these records. |
 | `sourceType` | scalar: String | yes | column `source_type` |  | Business source family used to resolve fresh committed state. |
@@ -214,7 +219,7 @@ Declared constraints and policies:
 
 ### WhatsAppNotificationOutbox
 
-PostgreSQL table: `whatsapp_notification_outbox`. Source: `schema.zmodel:98`.
+PostgreSQL table: `whatsapp_notification_outbox`. Source: `schema.zmodel:123`.
 
 Purpose: Durable deduplicated customer notification with due/expiry times and an intent-before-send delivery lifecycle.
 
@@ -250,7 +255,7 @@ Declared constraints and policies:
 
 ### WhatsAppInstallationAppointment
 
-PostgreSQL table: `whatsapp_installation_appointments`. Source: `schema.zmodel:122`.
+PostgreSQL table: `whatsapp_installation_appointments`. Source: `schema.zmodel:147`.
 
 Purpose: Company-owned installation booking for an existing customer product; completion remains in after-sales product history.
 
@@ -279,7 +284,7 @@ Declared constraints and policies:
 
 ### CrmSettings
 
-PostgreSQL table: `crm_settings`. Source: `schema.zmodel:152`.
+PostgreSQL table: `crm_settings`. Source: `schema.zmodel:177`.
 
 Purpose: Versioned company sales CRM configuration: pipelines, sources, tags, scoring, saved contact segments and internal follow-up rules. Dedicated CRM migration is prepared only.
 
@@ -294,6 +299,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated CRM query and relationship is scoped to this company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation; company deletion cascades to its CRM records. |
 | `settings` | scalar: Json | yes |  |  | Validated JSON for stable pipeline/stage keys, sources, tags, custom field definitions, scoring weights, segments and internal follow-ups. |
@@ -303,7 +309,7 @@ Declared constraints and policies:
 
 ### CrmDeal
 
-PostgreSQL table: `crm_deals`. Source: `schema.zmodel:166`.
+PostgreSQL table: `crm_deals`. Source: `schema.zmodel:194`.
 
 Purpose: Company opportunity with configured pipeline/stage, saved outcome/probability and value in company currency. Won outcomes do not post invoices, payments or stock.
 
@@ -350,7 +356,7 @@ Declared constraints and policies:
 
 ### CrmActivity
 
-PostgreSQL table: `crm_activities`. Source: `schema.zmodel:203`.
+PostgreSQL table: `crm_activities`. Source: `schema.zmodel:231`.
 
 Purpose: Company tasks and logged calls, meetings, emails, WhatsApp conversations and notes. Internal reminders and completion-driven recurrence are idempotent; entries do not send messages.
 
@@ -396,7 +402,7 @@ Declared constraints and policies:
 
 ### CrmDocumentLink
 
-PostgreSQL table: `crm_document_links`. Source: `schema.zmodel:242`.
+PostgreSQL table: `crm_document_links`. Source: `schema.zmodel:270`.
 
 Purpose: Explicit company-checked quotation, invoice or ecommerce-order reference on a deal; linking preserves the source document.
 
@@ -412,6 +418,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Server-generated UUID identifying this CRM record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated CRM query and relationship is scoped to this company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation; company deletion cascades to its CRM records. |
@@ -424,7 +431,7 @@ Declared constraints and policies:
 
 ### CrmAudit
 
-PostgreSQL table: `crm_audit`. Source: `schema.zmodel:260`.
+PostgreSQL table: `crm_audit`. Source: `schema.zmodel:291`.
 
 Purpose: Append-only company CRM actor, action and before/after evidence retained after record archiving.
 
@@ -440,6 +447,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Server-generated UUID identifying this CRM record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated CRM query and relationship is scoped to this company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation; company deletion cascades to its CRM records. |
@@ -453,7 +461,7 @@ Declared constraints and policies:
 
 ### Base
 
-Abstract model; no physical table. Source: `schema.zmodel:287`.
+Abstract model; no physical table. Source: `schema.zmodel:321`.
 
 Purpose: Shared record fields and access policy inherited by concrete ZenStack models.
 
@@ -471,7 +479,7 @@ Declared constraints and policies:
 
 ### DistributorCompany
 
-PostgreSQL table: `distributor_companies`. Source: `schema.zmodel:393`.
+PostgreSQL table: `distributor_companies`. Source: `schema.zmodel:427`.
 
 Purpose: Associates a distributor with a company.
 
@@ -487,6 +495,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `expenses` | relation: Expense[] | no |  |  | Expenses assigned to this distributor within this company. |
 | `distributorId` | scalar: String | yes | column `distributor_id` |  | Distributor associated with this purchase or payment. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this DistributorCompany record; use it when scoping tenant data. |
@@ -502,11 +512,11 @@ Declared constraints and policies:
 
 ### Company
 
-PostgreSQL table: `companies`. Source: `schema.zmodel:411`. Extends `Base`.
+PostgreSQL table: `companies`. Source: `schema.zmodel:449`. Extends `Base`.
 
 Purpose: Defines a tenant store, its settings, numbering counters, and operational configuration.
 
-Code references (direct text/accessor matches): `storetools/server/api/accounts/expenses.get.ts`, `storetools/server/api/accounts/expenses.post.ts`, `storetools/server/api/accounts/next-number.get.ts`, `storetools/server/api/accounts/primaryledger.get.ts`, `storetools/server/api/bill/findBillCounter.post.ts`, `storetools/server/api/bill/findUniqueClient.get.ts`, `storetools/server/api/bill/startNewYear.post.ts`, `storetools/server/api/billEdit/findUniqueBill.get.ts`, `storetools/server/api/billSale/findManyBills.post.ts`, `storetools/server/api/branches/head-office.post.ts`, `storetools/server/api/branches/index.get.ts`, `storetools/server/api/branches/index.post.ts`, `storetools/server/api/category/stock-by-category.pdf.get.ts`, `storetools/server/api/clients/next-number.get.ts`, `storetools/server/api/counter/increment.post.ts`, `storetools/server/api/crm/[...path].ts`, `storetools/server/api/cron/after-sales.get.ts`, `storetools/server/api/cron/crm.get.ts`, `storetools/server/api/cron/whatsapp-notifications.get.ts`, `storetools/server/api/dashboard.get.ts`, `storetools/server/api/dimensions.get.ts`, `storetools/server/api/distributors/next-number.get.ts`, `storetools/server/api/downloads/distributor-credits.pdf.get.ts`, `storetools/server/api/downloads/distributor-payments.excel.get.ts`, `storetools/server/api/downloads/distributor-payments.pdf.get.ts`, `storetools/server/api/downloads/purchase-orders.excel.get.ts`, `storetools/server/api/downloads/purchase-orders.pdf.get.ts`, `storetools/server/api/downloads/purchase-return.pdf.get.ts`, `storetools/server/api/ecommerce-cms/storefront-source/index.post.ts`, `storetools/server/api/expenses/next-number.get.ts`, `storetools/server/api/options/distributors.ts`, `storetools/server/api/products/save-batch.post.ts`, `storetools/server/api/purchaseorder/save.post.ts`, `storetools/server/api/purchasereturn/create.post.ts`, `storetools/server/api/quote-share.post.ts`, `storetools/server/api/quotes/preferences.put.ts`, `storetools/server/api/quotes/[quoteId]/workflow.post.ts`, `storetools/server/api/report/generate-summary.pdf.get.ts`, `storetools/server/api/salary/adjustment.post.ts`, `storetools/server/api/salary/clear-cycle.post.ts`, `storetools/server/api/salary/config.post.ts`, `storetools/server/api/salary/final-settlement.post.ts`, `storetools/server/api/salary/pay-with-credit.post.ts`, `storetools/server/api/salary/payment/[id].delete.ts`, `storetools/server/api/salary/payment/[id].put.ts`, `storetools/server/api/salary/payroll/cycle/[id].delete.ts`, `storetools/server/api/salary/payroll/run.post.ts`, `storetools/server/api/salary/_payment.ts`, `storetools/server/api/sales-orders/preferences.put.ts`, `storetools/server/api/sales-orders/[orderId].delete.ts`, `storetools/server/api/settings/billing-preferences.put.ts`, `storetools/server/api/settings/customer-product-numbering.put.ts`, `storetools/server/api/settings/payment-terms.post.ts`, `storetools/server/api/settings/sales-workflow.put.ts`, `storetools/server/api/settings/sidebar-navigation.put.ts`, `storetools/server/api/shopifyRegister.post.ts`, `storetools/server/middleware/organization-access.ts`, `storetools/server/utils/accountant/account-settings.ts`, `storetools/server/utils/accountant/accounts.ts`, `storetools/server/utils/accountant/company-account-defaults.ts`, `storetools/server/utils/accountant/context.ts`, `storetools/server/utils/accountant/distributors.ts`, `storetools/server/utils/accountant/investor-import.ts`, `storetools/server/utils/accountant/investor-profits.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/accountant/loans.ts`, `storetools/server/utils/accountant/management.ts`, `storetools/server/utils/accountant/money.ts`, `storetools/server/utils/accountant/users.ts`, `storetools/server/utils/companyListHandler.ts`, `storetools/server/utils/companyRequestScope.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm-sales-rules.ts`, `storetools/server/utils/db.ts`, `storetools/server/utils/distributor-credit-write.ts`, `storetools/server/utils/distributor-form.ts`, `storetools/server/utils/distributor-payment-save.ts`, `storetools/server/utils/ecomm-order-create.ts`, `storetools/server/utils/erp-quotes.ts`, `storetools/server/utils/invoice-lists.ts`, `storetools/server/utils/invoice-programs.ts`, `storetools/server/utils/labelVariables.ts`, `storetools/server/utils/mediaCleanup.ts`, `storetools/server/utils/organizationAccess.ts`, `storetools/server/utils/organizationModelScope.ts`, `storetools/server/utils/purchase-order-source.ts`, `storetools/server/utils/quote-document.ts`, `storetools/server/utils/quote-invoice-email.ts`, `storetools/server/utils/quote-workflow.ts`, `storetools/server/utils/receiptData.ts`, `storetools/server/utils/recurring-expenses.ts`, `storetools/server/utils/recurring-invoices.ts`, `storetools/server/utils/report-accounting.ts`, `storetools/server/utils/report-daily-blocks.ts`, `storetools/server/utils/retainer-invoices.ts`, `storetools/server/utils/sales-orders.ts`, `storetools/server/utils/shipping/service.ts`, `storetools/server/utils/storefrontAgent.ts`, `storetools/server/utils/tiktokDB.ts`, `storetools/server/utils/whatsapp-notifications.ts`, `storetools/server/utils/whatsappAi.ts`, `server/dispatch/db.js`, `server/routes/checkout.js`, `server/routes/companyportal/orders.js`, `server/routes/companyportal/_sql.js`, `server/routes/delivery/orders.js`, `server/routes/history.js`, `server/routes/order.js`, `server/routes/pack.js`, `server/routes/product.js`, `server/routes/shop.js`, `server/utils/orderStatus.js`, `ecommerce-api/api/app/routes/checkout.py`, `ecommerce-api/api/app/routes/client.py`, `ecommerce-api/api/app/routes/orders.py`, `ecommerce-api/api/app/routes/store.py`, `ecommerce-api/api/app/tables.py`
+Code references (direct text/accessor matches): `storetools/server/api/accounts/expenses.get.ts`, `storetools/server/api/accounts/expenses.post.ts`, `storetools/server/api/accounts/next-number.get.ts`, `storetools/server/api/accounts/primaryledger.get.ts`, `storetools/server/api/bill/findBillCounter.post.ts`, `storetools/server/api/bill/findFirstItem.get.ts`, `storetools/server/api/bill/findUniqueClient.get.ts`, `storetools/server/api/bill/startNewYear.post.ts`, `storetools/server/api/billEdit/findUniqueBill.get.ts`, `storetools/server/api/billSale/findManyBills.post.ts`, `storetools/server/api/branches/head-office.post.ts`, `storetools/server/api/branches/index.get.ts`, `storetools/server/api/branches/index.post.ts`, `storetools/server/api/category/stock-by-category.pdf.get.ts`, `storetools/server/api/clients/next-number.get.ts`, `storetools/server/api/counter/increment.post.ts`, `storetools/server/api/crm/[...path].ts`, `storetools/server/api/cron/after-sales.get.ts`, `storetools/server/api/cron/crm.get.ts`, `storetools/server/api/cron/whatsapp-notifications.get.ts`, `storetools/server/api/dashboard.get.ts`, `storetools/server/api/dimensions.get.ts`, `storetools/server/api/distributors/next-number.get.ts`, `storetools/server/api/downloads/distributor-credits.pdf.get.ts`, `storetools/server/api/downloads/distributor-payments.excel.get.ts`, `storetools/server/api/downloads/distributor-payments.pdf.get.ts`, `storetools/server/api/downloads/purchase-orders.excel.get.ts`, `storetools/server/api/downloads/purchase-orders.pdf.get.ts`, `storetools/server/api/downloads/purchase-return.pdf.get.ts`, `storetools/server/api/ecommerce-cms/storefront-source/index.post.ts`, `storetools/server/api/expenses/next-number.get.ts`, `storetools/server/api/options/distributors.ts`, `storetools/server/api/products/save-batch.post.ts`, `storetools/server/api/purchaseorder/save.post.ts`, `storetools/server/api/purchasereturn/create.post.ts`, `storetools/server/api/quote-share.post.ts`, `storetools/server/api/quotes/preferences.put.ts`, `storetools/server/api/quotes/[quoteId]/workflow.post.ts`, `storetools/server/api/report/generate-summary.pdf.get.ts`, `storetools/server/api/salary/adjustment.post.ts`, `storetools/server/api/salary/clear-cycle.post.ts`, `storetools/server/api/salary/config.post.ts`, `storetools/server/api/salary/final-settlement.post.ts`, `storetools/server/api/salary/pay-with-credit.post.ts`, `storetools/server/api/salary/payment/[id].delete.ts`, `storetools/server/api/salary/payment/[id].put.ts`, `storetools/server/api/salary/payroll/cycle/[id].delete.ts`, `storetools/server/api/salary/payroll/run.post.ts`, `storetools/server/api/salary/_payment.ts`, `storetools/server/api/sales-orders/preferences.put.ts`, `storetools/server/api/sales-orders/[orderId].delete.ts`, `storetools/server/api/settings/billing-preferences.put.ts`, `storetools/server/api/settings/customer-product-numbering.put.ts`, `storetools/server/api/settings/payment-terms.post.ts`, `storetools/server/api/settings/sales-workflow.put.ts`, `storetools/server/api/settings/sidebar-navigation.put.ts`, `storetools/server/api/shopifyRegister.post.ts`, `storetools/server/middleware/organization-access.ts`, `storetools/server/utils/accountant/account-settings.ts`, `storetools/server/utils/accountant/accounts.ts`, `storetools/server/utils/accountant/company-account-defaults.ts`, `storetools/server/utils/accountant/context.ts`, `storetools/server/utils/accountant/distributors.ts`, `storetools/server/utils/accountant/investor-import.ts`, `storetools/server/utils/accountant/investor-profits.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/accountant/loans.ts`, `storetools/server/utils/accountant/management.ts`, `storetools/server/utils/accountant/money.ts`, `storetools/server/utils/accountant/users.ts`, `storetools/server/utils/add-company-user.ts`, `storetools/server/utils/companyListHandler.ts`, `storetools/server/utils/companyRequestScope.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm-sales-rules.ts`, `storetools/server/utils/db.ts`, `storetools/server/utils/distributor-credit-write.ts`, `storetools/server/utils/distributor-form.ts`, `storetools/server/utils/distributor-payment-save.ts`, `storetools/server/utils/ecomm-order-create.ts`, `storetools/server/utils/erp-quotes.ts`, `storetools/server/utils/invoice-lists.ts`, `storetools/server/utils/invoice-programs.ts`, `storetools/server/utils/labelVariables.ts`, `storetools/server/utils/mediaCleanup.ts`, `storetools/server/utils/organizationAccess.ts`, `storetools/server/utils/organizationModelScope.ts`, `storetools/server/utils/purchase-order-source.ts`, `storetools/server/utils/quote-document.ts`, `storetools/server/utils/quote-invoice-email.ts`, `storetools/server/utils/quote-workflow.ts`, `storetools/server/utils/receiptData.ts`, `storetools/server/utils/recurring-expenses.ts`, `storetools/server/utils/recurring-invoices.ts`, `storetools/server/utils/report-accounting.ts`, `storetools/server/utils/report-daily-blocks.ts`, `storetools/server/utils/retainer-invoices.ts`, `storetools/server/utils/sales-orders.ts`, `storetools/server/utils/shipping/service.ts`, `storetools/server/utils/storefrontAgent.ts`, `storetools/server/utils/tiktokDB.ts`, `storetools/server/utils/whatsapp-notifications.ts`, `storetools/server/utils/whatsappAi.ts`, `server/dispatch/db.js`, `server/routes/checkout.js`, `server/routes/companyportal/orders.js`, `server/routes/companyportal/_sql.js`, `server/routes/delivery/orders.js`, `server/routes/history.js`, `server/routes/order.js`, `server/routes/pack.js`, `server/routes/product.js`, `server/routes/shop.js`, `server/utils/orderStatus.js`, `ecommerce-api/api/app/routes/checkout.py`, `ecommerce-api/api/app/routes/client.py`, `ecommerce-api/api/app/routes/orders.py`, `ecommerce-api/api/app/routes/store.py`, `ecommerce-api/api/app/tables.py`
 
 Declared constraints and policies:
 
@@ -527,6 +537,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `crmSettings` | relation: CrmSettings | no |  |  | Company’s versioned dedicated sales CRM settings. |
 | `crmDeals` | relation: CrmDeal[] | no |  |  | Company opportunities and their sales outcomes. |
 | `crmTasks` | relation: CrmActivity[] | no |  |  | Company CRM activities: tasks, meetings and logged conversations. |
@@ -744,7 +756,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Productinput
 
-PostgreSQL table: `product_inputs`. Source: `schema.zmodel:650`. Extends `Base`.
+PostgreSQL table: `product_inputs`. Source: `schema.zmodel:692`. Extends `Base`.
 
 Purpose: Stores company-level product form input choices and toggles, including whether product dimensions can be entered.
 
@@ -765,6 +777,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `name` | scalar: Boolean | yes | default `true` |  | Human-readable name of this Productinput record. |
 | `brand` | scalar: Boolean | yes | default `true` |  | Whether or how the product form accepts a brand. |
 | `category` | scalar: Boolean | yes | default `true` |  | Category assigned to this Productinput record. |
@@ -776,7 +790,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Variantinput
 
-PostgreSQL table: `variant_inputs`. Source: `schema.zmodel:664`. Extends `Base`.
+PostgreSQL table: `variant_inputs`. Source: `schema.zmodel:710`. Extends `Base`.
 
 Purpose: Stores company-level variant form input choices and toggles, including size labels and dimensions.
 
@@ -797,6 +811,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `name` | scalar: Boolean | yes | default `true` |  | Human-readable name of this Variantinput record. |
 | `code` | scalar: Boolean | yes | default `true` |  | Short code identifying this Variantinput record. |
 | `sprice` | scalar: Boolean | yes | default `true` |  | Selling-price input configuration for a variant. |
@@ -815,7 +831,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ProductCustomField
 
-PostgreSQL table: `product_custom_fields`. Source: `schema.zmodel:693`. Extends `Base`.
+PostgreSQL table: `product_custom_fields`. Source: `schema.zmodel:743`. Extends `Base`.
 
 Purpose: Defines company-specific product metadata fields.
 
@@ -848,13 +864,13 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `active` | scalar: Boolean | yes | default `true` |  | Whether this ProductCustomField record is active. |
 | `sortOrder` | scalar: Int | yes | column `sort_order`; default `0` |  | Position used when ordering these records for display. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this ProductCustomField record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this ProductCustomField record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this ProductCustomField record was last updated. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this ProductCustomField record to Company through companyId. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this ProductCustomField record; use it when scoping tenant data. |
 
 ### CustomObject
 
-PostgreSQL table: `custom_objects`. Source: `schema.zmodel:716`.
+PostgreSQL table: `custom_objects`. Source: `schema.zmodel:766`.
 
 Purpose: Defines a company-owned virtual table for custom storefront data.
 
@@ -876,13 +892,13 @@ Declared constraints and policies:
 | `slug` | scalar: String | yes |  |  | Unique machine name within the company. |
 | `name` | scalar: String | yes |  |  | Display name of the virtual table. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Creation time. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Last definition update time. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Last definition update time. |
 | `fields` | relation: CustomField[] | no |  |  | Field definitions belonging to this object. |
 | `records` | relation: CustomRecord[] | no |  |  | Records belonging to this object. |
 
 ### CustomField
 
-PostgreSQL table: `custom_fields`. Source: `schema.zmodel:732`.
+PostgreSQL table: `custom_fields`. Source: `schema.zmodel:782`.
 
 Purpose: Defines one typed field on a company-owned custom object.
 
@@ -907,13 +923,13 @@ Declared constraints and policies:
 | `valueType` | scalar: String | yes | column `value_type` |  | Allowed field type: TEXT, NUMBER, BOOLEAN, DATE, TIMESTAMP, or REFERENCE. References use custom_relationships. |
 | `required` | scalar: Boolean | yes | default `false` |  | Required-field metadata for a future transactional write API; not yet database-enforced across records. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Creation time. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Last definition update time. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Last definition update time. |
 | `values` | relation: CustomValue[] | no |  |  | Typed values stored for this field. |
 | `relationships` | relation: CustomRelationship[] | no |  |  | Outgoing custom relationships using this field. |
 
 ### CustomRecord
 
-PostgreSQL table: `custom_records`. Source: `schema.zmodel:751`.
+PostgreSQL table: `custom_records`. Source: `schema.zmodel:801`.
 
 Purpose: Represents one virtual row within a company-owned custom object.
 
@@ -934,14 +950,14 @@ Declared constraints and policies:
 | `objectId` | scalar: String | yes | column `object_id` |  | Virtual table containing this record. |
 | `object` | relation: CustomObject | yes |  | companyId, objectId → CustomObject.companyId, id | Definition of this record's virtual table. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Creation time. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Last record update time. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Last record update time. |
 | `values` | relation: CustomValue[] | no |  |  | Typed values attached to this record. |
 | `outgoingRelationships` | relation: CustomRelationship[] | no |  | implicit → CustomRelationship.implicit | References originating at this record. |
 | `incomingRelationships` | relation: CustomRelationship[] | no |  | implicit → CustomRelationship.implicit | Custom-object references targeting this record. |
 
 ### CustomValue
 
-PostgreSQL table: `custom_values`. Source: `schema.zmodel:767`.
+PostgreSQL table: `custom_values`. Source: `schema.zmodel:817`.
 
 Purpose: Stores one typed field value for a custom record without JSONB.
 
@@ -960,6 +976,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company for record and field constraints. |
 | `objectId` | scalar: String | yes | column `object_id` |  | Object shared by the record and field. |
 | `recordId` | scalar: String | yes | column `record_id` |  | Record receiving this value. |
@@ -974,7 +992,7 @@ Declared constraints and policies:
 
 ### CustomRelationship
 
-PostgreSQL table: `custom_relationships`. Source: `schema.zmodel:791`.
+PostgreSQL table: `custom_relationships`. Source: `schema.zmodel:845`.
 
 Purpose: Links a custom record to another custom record or a core entity identifier.
 
@@ -990,6 +1008,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Stable relationship identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company for all custom-record foreign keys. |
 | `sourceObjectId` | scalar: String | yes | column `source_object_id` |  | Object containing the source record and relation field. |
@@ -1006,7 +1025,7 @@ Declared constraints and policies:
 
 ### GeneralPreference
 
-PostgreSQL table: `general_preferences`. Source: `schema.zmodel:822`. Extends `Base`.
+PostgreSQL table: `general_preferences`. Source: `schema.zmodel:879`. Extends `Base`.
 
 Purpose: Stores a named company preference, including storefront provider configuration.
 
@@ -1030,6 +1049,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `pageName` | scalar: String | yes | column `page_name` |  | Settings page or feature that owns this preference. |
 | `key` | scalar: String | yes | column `preference_key` |  | Stable key identifying this preference or field. |
 | `value` | scalar: Json | yes | column `preference_value` |  | Stored value of this named preference. sidebar-navigation/defaults stores versioned company section/page visibility with optimistic revision; missing preferences enable only ERP, with CRM, Storetools and Connect disabled. Explicit company choices override defaults; defaults-backup preserves the previous JSON. Dedicated admin/manager APIs own these writes; no schema change. |
@@ -1039,7 +1060,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Distributor
 
-PostgreSQL table: `distributors`. Source: `schema.zmodel:875`. Extends `Base`.
+PostgreSQL table: `distributors`. Source: `schema.zmodel:936`. Extends `Base`.
 
 Purpose: Stores supplier identity and company-specific contact details.
 
@@ -1064,6 +1085,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `accountantSettings` | relation: AccountantDistributorSettings[] | no |  |  |  |
 | `accountantSources` | relation: AccountantDistributorSource[] | no |  |  |  |
 | `accountantLines` | relation: AccountantManualJournalLine[] | no |  |  |  |
@@ -1081,7 +1104,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### PurchaseOrder
 
-PostgreSQL table: `purchase_orders`. Source: `schema.zmodel:901`.
+PostgreSQL table: `purchase_orders`. Source: `schema.zmodel:966`.
 
 Purpose: Records stock purchased from a distributor.
 
@@ -1098,7 +1121,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this PurchaseOrder record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PurchaseOrder record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this PurchaseOrder record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this PurchaseOrder record was last updated. |
 | `purchaseOrderNo` | scalar: Int | no | column `purchase_order_no` |  | Company-local number assigned to the purchase order. |
 | `products` | relation: Product[] | no |  |  | Links this PurchaseOrder record to Product. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this PurchaseOrder record to Company through companyId. |
@@ -1120,7 +1143,7 @@ Declared constraints and policies:
 
 ### DistributorPayment
 
-PostgreSQL table: `distributor_payments`. Source: `schema.zmodel:932`.
+PostgreSQL table: `distributor_payments`. Source: `schema.zmodel:997`.
 
 Purpose: Records payment made toward a distributor purchase or balance.
 
@@ -1135,6 +1158,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this DistributorPayment record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this DistributorPayment record was created. |
 | `paymentNo` | scalar: Int | no | column `payment_no` |  | Company-local number assigned to this distributor payment. |
@@ -1155,7 +1179,7 @@ Declared constraints and policies:
 
 ### DistributorPaymentAllocation
 
-PostgreSQL table: `distributor_payment_allocations`. Source: `schema.zmodel:955`.
+PostgreSQL table: `distributor_payment_allocations`. Source: `schema.zmodel:1023`.
 
 Purpose: Allocates one distributor payment across purchase orders; schema applied with Prisma db push on 2026-10-11.
 
@@ -1173,6 +1197,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique allocation identity. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company owning the payment and purchase order; validated by the raw payment API. |
 | `paymentId` | scalar: String | yes | column `payment_id` |  | Parent payment; deleting it cascades its allocations. |
@@ -1183,7 +1209,7 @@ Declared constraints and policies:
 
 ### DistributorCredit
 
-PostgreSQL table: `distributor_credits`. Source: `schema.zmodel:971`.
+PostgreSQL table: `distributor_credits`. Source: `schema.zmodel:1043`.
 
 Purpose: Records credit owed to a distributor.
 
@@ -1198,6 +1224,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this DistributorCredit record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this DistributorCredit record was created. |
 | `creditNo` | scalar: Int | no | column `credit_no` |  | Company-local number assigned to this distributor credit. |
@@ -1214,7 +1241,7 @@ Declared constraints and policies:
 
 ### PurchaseReturn
 
-PostgreSQL table: `purchase_returns`. Source: `schema.zmodel:990`.
+PostgreSQL table: `purchase_returns`. Source: `schema.zmodel:1065`.
 
 Purpose: Records stock returned to a distributor.
 
@@ -1231,7 +1258,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this PurchaseReturn record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PurchaseReturn record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this PurchaseReturn record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this PurchaseReturn record was last updated. |
 | `returnNo` | scalar: Int | no | column `return_no` |  | Company-local number assigned to the supplier return. |
 | `subTotalAmount` | scalar: Float | yes | column `subtotal_amount`; default `0` |  | Total amount before final adjustments. |
 | `taxAmount` | scalar: Float | yes | column `tax_amount`; default `0` |  | Tax component of this total. |
@@ -1247,7 +1274,7 @@ Declared constraints and policies:
 
 ### PurchaseReturnItem
 
-PostgreSQL table: `purchase_return_items`. Source: `schema.zmodel:1010`.
+PostgreSQL table: `purchase_return_items`. Source: `schema.zmodel:1085`.
 
 Purpose: Records items included in a distributor return.
 
@@ -1262,6 +1289,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this PurchaseReturnItem record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PurchaseReturnItem record was created. |
 | `itemId` | scalar: String | no | column `item_id` |  | Inventory item associated with this PurchaseReturnItem record. |
@@ -1281,11 +1309,11 @@ Declared constraints and policies:
 
 ### User
 
-PostgreSQL table: `users`. Source: `schema.zmodel:1032`. Extends `Base`.
+PostgreSQL table: `users`. Source: `schema.zmodel:1110`. Extends `Base`.
 
 Purpose: Stores staff identity and login credentials.
 
-Code references (direct text/accessor matches): `storetools/server/api/accountant/[...path].ts`, `storetools/server/api/ecommerce-cms/shipping/test.post.ts`, `storetools/server/api/getuser.get.ts`, `storetools/server/api/notifyfcm.post.ts`, `storetools/server/api/salary/clear-cycle.post.ts`, `storetools/server/api/salary/dues.get.ts`, `storetools/server/api/salary/payroll/run.post.ts`, `storetools/server/api/statement/_helpers.ts`, `storetools/server/middleware/company-request.ts`, `storetools/server/utils/accountant/company-account-defaults.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/after-sales.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm.ts`, `storetools/server/utils/db.ts`, `storetools/server/utils/mediaCleanup.ts`, `storetools/server/utils/shipping/legacy-carriers.ts`, `server/getTokens.js`, `server/routes/order.js`, `server/routes/shipping.js`, `ecommerce-api/api/app/routes/shipping/carriers/xpressbees.py`
+Code references (direct text/accessor matches): `storetools/server/api/accountant/[...path].ts`, `storetools/server/api/ecommerce-cms/shipping/test.post.ts`, `storetools/server/api/getuser.get.ts`, `storetools/server/api/notifyfcm.post.ts`, `storetools/server/api/salary/clear-cycle.post.ts`, `storetools/server/api/salary/dues.get.ts`, `storetools/server/api/salary/payroll/run.post.ts`, `storetools/server/api/statement/_helpers.ts`, `storetools/server/middleware/company-request.ts`, `storetools/server/utils/accountant/company-account-defaults.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/add-company-user.ts`, `storetools/server/utils/after-sales.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm.ts`, `storetools/server/utils/db.ts`, `storetools/server/utils/mediaCleanup.ts`, `storetools/server/utils/shipping/legacy-carriers.ts`, `server/getTokens.js`, `server/routes/order.js`, `server/routes/shipping.js`, `ecommerce-api/api/app/routes/shipping/carriers/xpressbees.py`
 
 Declared constraints and policies:
 
@@ -1305,6 +1333,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `email` | scalar: String | yes |  |  | Email address associated with this User record. |
 | `password` | scalar: String | yes |  |  | Stored password credential for authentication. |
 | `companies` | relation: CompanyUser[] | no |  |  | Links this User record to CompanyUser. |
@@ -1321,7 +1351,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Client
 
-PostgreSQL table: `clients`. Source: `schema.zmodel:1056`. Extends `Base`.
+PostgreSQL table: `clients`. Source: `schema.zmodel:1138`. Extends `Base`.
 
 Purpose: Stores buyer identity across company stores.
 
@@ -1343,6 +1373,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `recurringInvoices` | relation: RecurringInvoice[] | no |  |  | Recurring invoice profiles using this customer. |
 | `retainerInvoices` | relation: RetainerInvoice[] | no |  |  | Retainer advance requests for this customer. |
 | `email` | scalar: String | no |  |  | Email address associated with this Client record. |
@@ -1386,7 +1418,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartner
 
-PostgreSQL table: `delivery_partners`. Source: `schema.zmodel:1102`. Extends `Base`.
+PostgreSQL table: `delivery_partners`. Source: `schema.zmodel:1188`. Extends `Base`.
 
 Purpose: Stores delivery worker identity and verification details.
 
@@ -1408,6 +1440,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `partnerId` | scalar: Int | no | column `partner_id`; default `autoincrement()` |  | Public or operational identifier assigned to the delivery partner. |
 | `email` | scalar: String | no |  |  | Email address associated with this DeliveryPartner record. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this DeliveryPartner record. |
@@ -1447,7 +1481,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Trynbuy
 
-PostgreSQL table: `trynbuys`. Source: `schema.zmodel:1150`.
+PostgreSQL table: `trynbuys`. Source: `schema.zmodel:1240`.
 
 Purpose: Tracks a try-at-home customer order.
 
@@ -1466,7 +1500,7 @@ Declared constraints and policies:
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Trynbuy record. |
 | `orderNumber` | scalar: Int | yes | column `order_number`; default `autoincrement()` |  | Customer-visible order number. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Trynbuy record was created. |
-| `updatedAt` | scalar: DateTime | no | column `updated_at` |  | Time this Trynbuy record was last updated. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Time this Trynbuy record was last updated. |
 | `checkoutMethod` | scalar: String | yes | column `checkout_method` |  | Method selected to complete the try-at-home purchase. |
 | `subtotal` | scalar: Float | yes | column `subtotal` |  | Total before final taxes, fees, or adjustments. |
 | `productDiscount` | scalar: Float | no | column `product_discount` |  | Discount applied to products in the order. |
@@ -1512,7 +1546,7 @@ Declared constraints and policies:
 
 ### DispatchAttempt
 
-PostgreSQL table: `dispatch_attempts`. Source: `schema.zmodel:1225`. Extends `Base`.
+PostgreSQL table: `dispatch_attempts`. Source: `schema.zmodel:1315`. Extends `Base`.
 
 Purpose: Records an attempt to assign a delivery job.
 
@@ -1537,6 +1571,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `trynbuy` | relation: Trynbuy | yes |  | trynbuyId → Trynbuy.id | Links this DispatchAttempt record to Trynbuy through trynbuyId. |
 | `trynbuyId` | scalar: String | yes | column `trynbuy_id` |  | Try-at-home order associated with this DispatchAttempt record. |
 | `deliveryPartner` | relation: DeliveryPartner | yes |  | deliveryPartnerId → DeliveryPartner.id | Links this DispatchAttempt record to DeliveryPartner through deliveryPartnerId. |
@@ -1549,7 +1584,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DispatchAssignment
 
-PostgreSQL table: `dispatch_assignments`. Source: `schema.zmodel:1243`. Extends `Base`.
+PostgreSQL table: `dispatch_assignments`. Source: `schema.zmodel:1336`. Extends `Base`.
 
 Purpose: Links a delivery job to its assigned partner.
 
@@ -1573,6 +1608,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `trynbuy` | relation: Trynbuy | yes |  | trynbuyId → Trynbuy.id | Links this DispatchAssignment record to Trynbuy through trynbuyId. |
 | `trynbuyId` | scalar: String | yes | column `trynbuy_id` |  | Try-at-home order associated with this DispatchAssignment record. |
 | `deliveryPartner` | relation: DeliveryPartner | yes |  | deliveryPartnerId → DeliveryPartner.id | Links this DispatchAssignment record to DeliveryPartner through deliveryPartnerId. |
@@ -1582,7 +1619,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartnerEarnings
 
-PostgreSQL table: `delivery_partner_earnings`. Source: `schema.zmodel:1258`. Extends `Base`.
+PostgreSQL table: `delivery_partner_earnings`. Source: `schema.zmodel:1355`. Extends `Base`.
 
 Purpose: Records a partner's earnings for completed work.
 
@@ -1604,6 +1641,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `deliveryFees` | scalar: String | no | column `deliverFees` |  | Delivery fees included in this settlement. |
 | `waitingFees` | scalar: String | no | column `waitingFees` |  | Waiting fees included in partner earnings. |
 | `tips` | scalar: String | no |  |  | Tips credited to the delivery partner. |
@@ -1619,7 +1658,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### MarkitBill
 
-PostgreSQL table: `markit_bills`. Source: `schema.zmodel:1283`. Extends `Base`.
+PostgreSQL table: `markit_bills`. Source: `schema.zmodel:1384`. Extends `Base`.
 
 Purpose: Stores billing data for a marketplace try-at-home order.
 
@@ -1644,7 +1683,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this MarkitBill record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this MarkitBill record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this MarkitBill record was last updated. |
 | `trynbuy` | relation: Trynbuy | yes |  | trynbuyId → Trynbuy.id | Links this MarkitBill record to Trynbuy through trynbuyId. |
 | `trynbuyId` | scalar: String | yes | column `trynbuy_id` |  | Try-at-home order associated with this MarkitBill record. |
 | `clientId` | scalar: String | no | column `client_id` |  | Customer associated with this MarkitBill record. |
@@ -1673,7 +1712,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### OrderStatusEvent
 
-PostgreSQL table: `order_status_events`. Source: `schema.zmodel:1324`. Extends `Base`.
+PostgreSQL table: `order_status_events`. Source: `schema.zmodel:1425`. Extends `Base`.
 
 Purpose: Records a timestamped marketplace order status change.
 
@@ -1698,6 +1737,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this OrderStatusEvent record was created. |
 | `step` | scalar: String | yes |  |  | Order-flow step recorded by this event. |
 | `action` | scalar: String | yes |  |  | Action recorded by this event. |
@@ -1711,7 +1751,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartnerWalletTransaction
 
-PostgreSQL table: `delivery_partner_wallet_transactions`. Source: `schema.zmodel:1346`. Extends `Base`.
+PostgreSQL table: `delivery_partner_wallet_transactions`. Source: `schema.zmodel:1450`. Extends `Base`.
 
 Purpose: Records credit or debit activity in a delivery partner wallet.
 
@@ -1736,6 +1776,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this DeliveryPartnerWalletTransaction record was created. |
 | `amount` | scalar: Float | yes |  |  | Amount recorded for this DeliveryPartnerWalletTransaction record. |
 | `direction` | scalar: String | yes |  |  | Whether this wallet entry credits or debits the partner. |
@@ -1750,7 +1791,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartnerPayout
 
-PostgreSQL table: `delivery_partner_payouts`. Source: `schema.zmodel:1369`. Extends `Base`.
+PostgreSQL table: `delivery_partner_payouts`. Source: `schema.zmodel:1476`. Extends `Base`.
 
 Purpose: Records a payout to a delivery partner.
 
@@ -1773,6 +1814,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this DeliveryPartnerPayout record was created. |
 | `amount` | scalar: Float | yes |  |  | Amount recorded for this DeliveryPartnerPayout record. |
 | `status` | scalar: String | yes | default `"PENDING"` |  | Current workflow state of this DeliveryPartnerPayout record. |
@@ -1782,7 +1824,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartnerBonus
 
-PostgreSQL table: `delivery_partner_bonuses`. Source: `schema.zmodel:1383`. Extends `Base`.
+PostgreSQL table: `delivery_partner_bonuses`. Source: `schema.zmodel:1493`. Extends `Base`.
 
 Purpose: Records an additional delivery partner earning.
 
@@ -1820,7 +1862,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryPartnerPenalty
 
-PostgreSQL table: `delivery_partner_penalties`. Source: `schema.zmodel:1404`. Extends `Base`.
+PostgreSQL table: `delivery_partner_penalties`. Source: `schema.zmodel:1514`. Extends `Base`.
 
 Purpose: Records a deduction from a delivery partner's earnings.
 
@@ -1858,7 +1900,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### CompanyPenalty
 
-PostgreSQL table: `company_penalties`. Source: `schema.zmodel:1425`. Extends `Base`.
+PostgreSQL table: `company_penalties`. Source: `schema.zmodel:1535`. Extends `Base`.
 
 Purpose: Records a penalty charged to a company.
 
@@ -1896,7 +1938,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DeliveryNotification
 
-PostgreSQL table: `delivery_notifications`. Source: `schema.zmodel:1448`. Extends `Base`.
+PostgreSQL table: `delivery_notifications`. Source: `schema.zmodel:1558`. Extends `Base`.
 
 Purpose: Stores a notification addressed to a delivery partner.
 
@@ -1926,7 +1968,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### TrynbuyCartItem
 
-PostgreSQL table: `trynbuy_cart_items`. Source: `schema.zmodel:1461`.
+PostgreSQL table: `trynbuy_cart_items`. Source: `schema.zmodel:1571`.
 
 Purpose: Stores one product selection in a try-at-home cart.
 
@@ -1943,6 +1985,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this TrynbuyCartItem record. |
 | `trynbuy` | relation: Trynbuy | yes |  | trynbuyId → Trynbuy.id | Links this TrynbuyCartItem record to Trynbuy through trynbuyId. |
 | `trynbuyId` | scalar: String | yes | column `trynbuy_id` |  | Try-at-home order associated with this TrynbuyCartItem record. |
@@ -1955,7 +1999,7 @@ Declared constraints and policies:
 
 ### TrynbuyReturnedItem
 
-PostgreSQL table: `trynbuy_returned_items`. Source: `schema.zmodel:1478`.
+PostgreSQL table: `trynbuy_returned_items`. Source: `schema.zmodel:1592`.
 
 Purpose: Stores an item returned after a try-at-home order.
 
@@ -1972,6 +2016,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this TrynbuyReturnedItem record. |
 | `trynbuy` | relation: Trynbuy | yes |  | trynbuyId → Trynbuy.id | Links this TrynbuyReturnedItem record to Trynbuy through trynbuyId. |
 | `trynbuyId` | scalar: String | yes | column `trynbuy_id` |  | Try-at-home order associated with this TrynbuyReturnedItem record. |
@@ -1984,7 +2030,7 @@ Declared constraints and policies:
 
 ### Coupon
 
-PostgreSQL table: `coupons`. Source: `schema.zmodel:1495`.
+PostgreSQL table: `coupons`. Source: `schema.zmodel:1613`.
 
 Purpose: Defines a company coupon and its eligibility rules.
 
@@ -2021,12 +2067,12 @@ Declared constraints and policies:
 | `company` | relation: Company | no |  | companyId → Company.id | Links this Coupon record to Company through companyId. |
 | `companyId` | scalar: String | no | column `company_id` |  | Company that owns this Coupon record; use it when scoping tenant data. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Coupon record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Coupon record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Coupon record was last updated. |
 | `isMarkit` | scalar: Boolean | yes | column `is_markit`; default `false` |  | Marks a marketplace-managed record. |
 
 ### CouponUsage
 
-PostgreSQL table: `coupon_usages`. Source: `schema.zmodel:1536`.
+PostgreSQL table: `coupon_usages`. Source: `schema.zmodel:1654`.
 
 Purpose: Records redemption of a coupon.
 
@@ -2042,6 +2088,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this CouponUsage record. |
 | `coupon` | relation: Coupon | yes |  | couponId → Coupon.id | Links this CouponUsage record to Coupon through couponId. |
 | `couponId` | scalar: String | yes | column `coupon_id` |  | Coupon associated with this CouponUsage record. |
@@ -2053,7 +2101,7 @@ Declared constraints and policies:
 
 ### CouponClient
 
-PostgreSQL table: `coupon_clients`. Source: `schema.zmodel:1553`.
+PostgreSQL table: `coupon_clients`. Source: `schema.zmodel:1675`.
 
 Purpose: Limits or associates a coupon with a customer.
 
@@ -2068,6 +2116,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this CouponClient record. |
 | `coupon` | relation: Coupon | yes |  | couponId → Coupon.id | Links this CouponClient record to Coupon through couponId. |
 | `couponId` | scalar: String | yes | column `coupon_id` |  | Coupon associated with this CouponClient record. |
@@ -2079,7 +2128,7 @@ Declared constraints and policies:
 
 ### Pipeline
 
-PostgreSQL table: `pipelines`. Source: `schema.zmodel:1591`. Extends `Base`.
+PostgreSQL table: `pipelines`. Source: `schema.zmodel:1716`. Extends `Base`.
 
 Purpose: Defines a stage in a company's CRM pipeline.
 
@@ -2100,6 +2149,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Pipeline record to Company through companyId. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this Pipeline record; use it when scoping tenant data. |
 | `newClients` | scalar: String[] | no |  |  | Customers in the new stage of the CRM pipeline. |
@@ -2110,7 +2161,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Category
 
-PostgreSQL table: `categories`. Source: `schema.zmodel:1604`.
+PostgreSQL table: `categories`. Source: `schema.zmodel:1733`.
 
 Purpose: Classifies products and stores category-level tax settings.
 
@@ -2128,7 +2179,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Category record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Category record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Category record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Category record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Category record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this Category record. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this Category record. |
@@ -2152,7 +2203,7 @@ Declared constraints and policies:
 
 ### Subcategory
 
-PostgreSQL table: `subcategories`. Source: `schema.zmodel:1634`.
+PostgreSQL table: `subcategories`. Source: `schema.zmodel:1763`.
 
 Purpose: Subdivides a product category.
 
@@ -2170,7 +2221,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Subcategory record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Subcategory record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Subcategory record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Subcategory record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Subcategory record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this Subcategory record. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this Subcategory record. |
@@ -2192,7 +2243,7 @@ Declared constraints and policies:
 
 ### Brand
 
-PostgreSQL table: `brands`. Source: `schema.zmodel:1664`.
+PostgreSQL table: `brands`. Source: `schema.zmodel:1793`.
 
 Purpose: Stores a product brand for a company.
 
@@ -2210,7 +2261,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Brand record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Brand record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Brand record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Brand record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Brand record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this Brand record. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this Brand record. |
@@ -2225,7 +2276,7 @@ Declared constraints and policies:
 
 ### Collection
 
-PostgreSQL table: `collections`. Source: `schema.zmodel:1686`.
+PostgreSQL table: `collections`. Source: `schema.zmodel:1815`.
 
 Purpose: Groups products for storefront browsing.
 
@@ -2243,7 +2294,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Collection record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Collection record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Collection record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Collection record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Collection record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this Collection record. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this Collection record. |
@@ -2257,7 +2308,7 @@ Declared constraints and policies:
 
 ### Product
 
-PostgreSQL table: `products`. Source: `schema.zmodel:1707`.
+PostgreSQL table: `products`. Source: `schema.zmodel:1836`.
 
 Purpose: Stores a product identity and its catalog classification.
 
@@ -2283,7 +2334,7 @@ Declared constraints and policies:
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Product record. |
 | `productNo` | scalar: Int | no | column `product_no` |  | Company-local sequential product reference, separate from its UUID; preserved on same-company edits and PO links. The catalog-number migration backfills existing records and allocates destination numbers on company transfers. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Product record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Product record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Product record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of the product. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this Product record. |
 | `rating` | scalar: Float | no |  |  | Numerical customer rating. |
@@ -2312,7 +2363,7 @@ Declared constraints and policies:
 
 ### ServiceConfiguration
 
-PostgreSQL table: `service_configurations`. Source: `schema.zmodel:1759`.
+PostgreSQL table: `service_configurations`. Source: `schema.zmodel:1888`.
 
 Purpose: Company-owned reusable warranty, guarantee or maintenance configuration; dedicated staff APIs own edits and availability.
 
@@ -2336,13 +2387,13 @@ Declared constraints and policies:
 | `revision` | scalar: Int | yes | default `1` |  | Saved configuration version; agreement snapshots retain their agreed revision until explicitly amended. |
 | `rules` | scalar: Json | yes |  |  | Validated date rules, coverage/instructions, manual custom fields, prices and reminder settings. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time the application last changed this record. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time the application last changed this record. |
 | `versions` | relation: ServiceConfigurationRevision[] | no |  |  | Immutable revisions saved when this configuration is created or edited. |
 | `links` | relation: ProductServiceLink[] | no |  |  | Catalog product assignments for this configuration. |
 
 ### ServiceConfigurationRevision
 
-PostgreSQL table: `service_configuration_revisions`. Source: `schema.zmodel:1776`.
+PostgreSQL table: `service_configuration_revisions`. Source: `schema.zmodel:1905`.
 
 Purpose: Immutable name, kind and rules snapshot for each saved configuration revision.
 
@@ -2359,6 +2410,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `configurationId` | scalar: String | yes | column `configuration_id` |  | Identity of the reusable configuration associated with this revision, link or agreement. |
@@ -2370,7 +2422,7 @@ Declared constraints and policies:
 
 ### ProductServiceLink
 
-PostgreSQL table: `product_service_links`. Source: `schema.zmodel:1791`.
+PostgreSQL table: `product_service_links`. Source: `schema.zmodel:1923`.
 
 Purpose: Company-scoped many-to-many assignment of reusable configurations to a product across all variants.
 
@@ -2387,6 +2439,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `productId` | scalar: String | yes | column `product_id` |  | Catalog product identity; customer-product provenance remains a scalar reference after catalog deletion. |
@@ -2396,7 +2450,7 @@ Declared constraints and policies:
 
 ### CustomerProduct
 
-PostgreSQL table: `customer_products`. Source: `schema.zmodel:1804`.
+PostgreSQL table: `customer_products`. Source: `schema.zmodel:1940`.
 
 Purpose: One physical unit owned by a customer, with sale provenance and optional manufacturer serial number; retained after catalog deletion.
 
@@ -2416,6 +2470,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer identity associated with this physical product. |
@@ -2440,7 +2495,7 @@ Declared constraints and policies:
 
 ### CustomerProductNumbering
 
-PostgreSQL table: `customer_product_numbering`. Source: `schema.zmodel:1845`.
+PostgreSQL table: `customer_product_numbering`. Source: `schema.zmodel:1984`.
 
 Purpose: Company-scoped prefix and transactional sequential counter for customer-owned physical-unit references; all sales channels share it.
 
@@ -2455,14 +2510,15 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company and counter identity. |
 | `prefix` | scalar: String | yes | default `"PR"` |  | Prefix for future references; defaults to PR. Changing it never rewrites issued references or resets the counter. |
 | `lastNumber` | scalar: BigInt | yes | column `last_number`; default `0` |  | Last allocated number as a bigint; allocation locks this row and commits or rolls back with unit registration. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this prefix or counter was last changed. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this prefix or counter was last changed. |
 
 ### CustomerServiceAgreement
 
-PostgreSQL table: `customer_service_agreements`. Source: `schema.zmodel:1854`.
+PostgreSQL table: `customer_service_agreements`. Source: `schema.zmodel:1996`.
 
 Purpose: Agreed configuration revision and rules snapshot for one customer unit, including coverage or maintenance dates and visit count.
 
@@ -2479,6 +2535,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `customerProductId` | scalar: String | yes | column `customer_product_id` |  | Customer physical unit associated with this agreement or reading. |
@@ -2498,7 +2556,7 @@ Declared constraints and policies:
 
 ### MaintenanceOccurrence
 
-PostgreSQL table: `maintenance_occurrences`. Source: `schema.zmodel:1879`.
+PostgreSQL table: `maintenance_occurrences`. Source: `schema.zmodel:2025`.
 
 Purpose: A dated maintenance obligation; unique agreement/date pairs prevent duplicate due work.
 
@@ -2515,6 +2573,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `agreementId` | scalar: String | yes | column `agreement_id` |  | Agreement whose coverage or maintenance obligation this record concerns. |
@@ -2525,7 +2585,7 @@ Declared constraints and policies:
 
 ### ServiceJob
 
-PostgreSQL table: `service_jobs`. Source: `schema.zmodel:1893`.
+PostgreSQL table: `service_jobs`. Source: `schema.zmodel:2043`.
 
 Purpose: Staff-managed guarantee/warranty claim or maintenance visit, retaining its own agreed terms, answers, charges and optional issued invoice.
 
@@ -2559,11 +2619,11 @@ Declared constraints and policies:
 | `tax` | scalar: Float | yes | default `0` |  | Legacy single charge tax percentage, used only when details.charges is absent. |
 | `billId` | scalar: String | no | column `bill_id` |  | Original sale bill for a customer product, or the explicitly issued invoice linked to a service job. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time the application last changed this record. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time the application last changed this record. |
 
 ### ServiceCharge
 
-PostgreSQL table: `service_charges`. Source: `schema.zmodel:1922`.
+PostgreSQL table: `service_charges`. Source: `schema.zmodel:2072`.
 
 Purpose: Company-owned reusable non-stock service charge defaults; jobs copy billing lines so later edits or archiving preserve existing work.
 
@@ -2588,11 +2648,11 @@ Declared constraints and policies:
 | `unit` | scalar: String | yes | default `"Service"` |  | Default unit label, such as Hour or Service. |
 | `archived` | scalar: Boolean | yes | default `false` |  | Prevents new catalog selection while preserving previously saved job lines. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time the charge definition was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time the charge definition was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time the charge definition was last updated. |
 
 ### ServiceReading
 
-PostgreSQL table: `service_readings`. Source: `schema.zmodel:1938`.
+PostgreSQL table: `service_readings`. Source: `schema.zmodel:2088`.
 
 Purpose: Dated staff-entered custom readings for a customer product and selected agreement; evidence is manually assessed.
 
@@ -2608,6 +2668,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `customerProductId` | scalar: String | yes | column `customer_product_id` |  | Customer physical unit associated with this agreement or reading. |
@@ -2618,7 +2680,7 @@ Declared constraints and policies:
 
 ### ServiceAudit
 
-PostgreSQL table: `service_audit`. Source: `schema.zmodel:1951`.
+PostgreSQL table: `service_audit`. Source: `schema.zmodel:2105`.
 
 Purpose: Append-only before/after evidence and reason for after-sales registration, configuration, agreement and service changes.
 
@@ -2634,6 +2696,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `resourceId` | scalar: String | yes | column `resource_id` |  | Customer product, configuration, agreement or service-job identity described by this audit event. |
@@ -2646,7 +2709,7 @@ Declared constraints and policies:
 
 ### ServiceReminder
 
-PostgreSQL table: `service_reminders`. Source: `schema.zmodel:1966`.
+PostgreSQL table: `service_reminders`. Source: `schema.zmodel:2123`.
 
 Purpose: Receipt deduplicating an internal maintenance reminder for one occurrence and lead-day offset.
 
@@ -2662,6 +2725,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this after-sales record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every dedicated API scopes reads and writes to this authorized company. |
 | `occurrenceId` | scalar: String | yes | column `occurrence_id` |  | Maintenance occurrence associated with a booking or reminder; cancelled jobs release their booking slot. |
@@ -2670,7 +2734,7 @@ Declared constraints and policies:
 
 ### Variant
 
-PostgreSQL table: `variants`. Source: `schema.zmodel:1977`.
+PostgreSQL table: `variants`. Source: `schema.zmodel:2137`.
 
 Purpose: Stores a sellable product variation with prices and display data.
 
@@ -2693,7 +2757,7 @@ Declared constraints and policies:
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Variant record. |
 | `variantNo` | scalar: Int | no | column `variant_no` |  | Company-local sequential variant reference, independent of product numbers and the seller-entered code; preserved on same-company edits. Defined by the catalog-number migration. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Variant record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Variant record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Variant record was last updated. |
 | `name` | scalar: String | yes |  |  | Display name of this sellable variation. |
 | `code` | scalar: String | no |  |  | Company-specific variant code. |
 | `unit` | scalar: String | no | default `"Nos"` |  | Unit in which this variant is sold. |
@@ -2729,7 +2793,7 @@ Declared constraints and policies:
 
 ### Item
 
-PostgreSQL table: `items`. Source: `schema.zmodel:2032`.
+PostgreSQL table: `items`. Source: `schema.zmodel:2192`.
 
 Purpose: Stores the stock-bearing size or option for a variant.
 
@@ -2749,7 +2813,7 @@ Declared constraints and policies:
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this Item record. |
 | `barcode` | scalar: String | no |  |  | Barcode used to scan this specific stock option. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Item record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Item record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Item record was last updated. |
 | `variant` | relation: Variant | yes |  | variantId → Variant.id | Links this Item record to Variant through variantId. |
 | `variantId` | scalar: String | yes | column `variant_id` |  | Sellable variant whose stock is held in this row. |
 | `size` | scalar: String | no |  |  | Option value, such as a size or shade, for this stock row. |
@@ -2771,7 +2835,7 @@ Declared constraints and policies:
 
 ### ShippingBox
 
-PostgreSQL table: `shipping_boxes`. Source: `schema.zmodel:2065`.
+PostgreSQL table: `shipping_boxes`. Source: `schema.zmodel:2225`.
 
 Purpose: Defines reusable shipping parcel dimensions.
 
@@ -2790,7 +2854,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this ShippingBox record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this ShippingBox record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this ShippingBox record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this ShippingBox record was last updated. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this ShippingBox record. |
 | `type` | scalar: String | yes | default `"box"` |  | Whether these dimensions describe a shipping box or an individual product. |
 | `weight` | scalar: Float | no |  |  | Weight in kilograms, representing box tare weight or product weight by type. |
@@ -2806,7 +2870,7 @@ Declared constraints and policies:
 
 ### Bill
 
-PostgreSQL table: `bills`. Source: `schema.zmodel:2090`. Extends `Base`.
+PostgreSQL table: `bills`. Source: `schema.zmodel:2250`. Extends `Base`.
 
 Purpose: Records a sale and its financial totals.
 
@@ -2833,7 +2897,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `retainerEvents` | relation: RetainerEvent[] | no |  |  | Advance applications and removals affecting this invoice. |
 | `paidAt` | scalar: DateTime | no | column `paid_at` |  | First observed PAID insertion or transition, set by a database trigger; immutable thereafter. Existing paid records remain null without historical evidence. |
 | `createdAt` | scalar: DateTime | yes | column `created_at` |  | Time this Bill record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Bill record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Bill record was last updated. |
 | `invoiceNumber` | scalar: Int | no | column `invoice_number` |  | Company-local invoice number shown on the bill. |
 | `subtotal` | scalar: Float | no |  |  | Total before final taxes, fees, or adjustments. |
 | `originalSubtotal` | scalar: Float | no | column `original_subtotal` |  | Subtotal before later edits or returns. |
@@ -2902,7 +2966,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommFaq
 
-PostgreSQL table: `ecomm_faqs`. Source: `schema.zmodel:2182`.
+PostgreSQL table: `ecomm_faqs`. Source: `schema.zmodel:2342`.
 
 Purpose: Stores a company storefront FAQ.
 
@@ -2931,7 +2995,7 @@ Declared constraints and policies:
 
 ### EcommFeedback
 
-PostgreSQL table: `ecomm_feedback`. Source: `schema.zmodel:2199`.
+PostgreSQL table: `ecomm_feedback`. Source: `schema.zmodel:2359`.
 
 Purpose: Stores a customer testimonial or feedback entry.
 
@@ -2969,7 +3033,7 @@ Declared constraints and policies:
 
 ### EcommProductReview
 
-PostgreSQL table: `ecomm_product_reviews`. Source: `schema.zmodel:2225`. Extends `Base`.
+PostgreSQL table: `ecomm_product_reviews`. Source: `schema.zmodel:2385`. Extends `Base`.
 
 Purpose: Stores a customer's review of a purchased product variant.
 
@@ -2995,7 +3059,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommProductReview record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommProductReview record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommProductReview record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommProductReview record; use it when scoping tenant data. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer associated with this EcommProductReview record. |
 | `orderId` | scalar: String | yes | column `order_id` |  | Order establishing the reviewer's purchase. |
@@ -3009,7 +3073,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommContactMessage
 
-PostgreSQL table: `ecomm_contact_messages`. Source: `schema.zmodel:2249`.
+PostgreSQL table: `ecomm_contact_messages`. Source: `schema.zmodel:2409`.
 
 Purpose: Stores a contact-form enquiry to the company.
 
@@ -3041,7 +3105,7 @@ Declared constraints and policies:
 
 ### EcommBlog
 
-PostgreSQL table: `ecomm_blogs`. Source: `schema.zmodel:2269`.
+PostgreSQL table: `ecomm_blogs`. Source: `schema.zmodel:2429`.
 
 Purpose: Stores a storefront blog post.
 
@@ -3077,7 +3141,7 @@ Declared constraints and policies:
 
 ### EcommGallery
 
-PostgreSQL table: `ecomm_gallery`. Source: `schema.zmodel:2307`.
+PostgreSQL table: `ecomm_gallery`. Source: `schema.zmodel:2467`.
 
 Purpose: Stores a published photo or video for the storefront.
 
@@ -3109,7 +3173,7 @@ Declared constraints and policies:
 
 ### EcommCheckout
 
-PostgreSQL table: `ecomm_checkouts`. Source: `schema.zmodel:2327`. Extends `Base`.
+PostgreSQL table: `ecomm_checkouts`. Source: `schema.zmodel:2487`. Extends `Base`.
 
 Purpose: Records a storefront checkout and its payment state.
 
@@ -3135,7 +3199,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `paidAt` | scalar: DateTime | no | column `paid_at` |  | First observed PAID insertion or transition, set by a database trigger; immutable thereafter. Existing paid records remain null without historical evidence. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommCheckout record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommCheckout record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommCheckout record was last updated. |
 | `status` | scalar: String | yes | default `"CREATED"` |  | Current workflow state of this EcommCheckout record. |
 | `paymentStatus` | scalar: String | yes | column `payment_status`; default `"PENDING"` |  | Payment state of this checkout, separate from order status. |
 | `paymentMethod` | scalar: String | no | column `payment_method` |  | Method selected for payment, such as COD or online. |
@@ -3161,7 +3225,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommOrder
 
-PostgreSQL table: `ecomm_orders`. Source: `schema.zmodel:2366`. Extends `Base`.
+PostgreSQL table: `ecomm_orders`. Source: `schema.zmodel:2526`. Extends `Base`.
 
 Purpose: Stores the customer-facing order and purchase-time item snapshot.
 
@@ -3188,7 +3252,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `paidAt` | scalar: DateTime | no | column `paid_at` |  | First observed PAID insertion or transition, set by a database trigger; immutable thereafter. Existing paid records remain null without historical evidence. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommOrder record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommOrder record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommOrder record was last updated. |
 | `orderNumber` | scalar: Int | no | column `order_number` |  | Customer-visible order number. |
 | `status` | scalar: String | yes | default `"PLACED"` |  | Customer-facing progress state of the order. |
 | `paymentStatus` | scalar: String | yes | column `payment_status`; default `"PENDING"` |  | Payment state recorded on the order. |
@@ -3218,7 +3282,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommCart
 
-PostgreSQL table: `ecomm_carts`. Source: `schema.zmodel:2408`. Extends `Base`.
+PostgreSQL table: `ecomm_carts`. Source: `schema.zmodel:2568`. Extends `Base`.
 
 Purpose: Stores a customer's persistent company-scoped cart.
 
@@ -3244,7 +3308,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommCart record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommCart record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommCart record was last updated. |
 | `items` | scalar: Json | yes | default `"[]"` |  | JSON cart lines saved for this customer and company; they do not reserve stock. |
 | `meta` | scalar: Json | yes | default `"{}"` |  | Additional cart metadata stored alongside the item list. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommCart record to Company through companyId. |
@@ -3254,7 +3318,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommOrderStatusHistory
 
-PostgreSQL table: `ecomm_order_status_history`. Source: `schema.zmodel:2427`. Extends `Base`.
+PostgreSQL table: `ecomm_order_status_history`. Source: `schema.zmodel:2587`. Extends `Base`.
 
 Purpose: Records the status timeline of a storefront order.
 
@@ -3278,6 +3342,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommOrderStatusHistory record was created. |
 | `status` | scalar: String | yes |  |  | Status recorded at this point in the order timeline. |
 | `rawStatus` | scalar: String | no | column `raw_status` |  | Unnormalized status received from the source system. |
@@ -3291,7 +3356,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommPickupRequest
 
-PostgreSQL table: `ecomm_pickup_requests`. Source: `schema.zmodel:2453`. Extends `Base`.
+PostgreSQL table: `ecomm_pickup_requests`. Source: `schema.zmodel:2616`. Extends `Base`.
 
 Purpose: Records a customer pickup request.
 
@@ -3316,7 +3381,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommPickupRequest record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommPickupRequest record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommPickupRequest record was last updated. |
 | `location` | scalar: String | yes |  |  | Pickup location requested for these orders. |
 | `carrier` | scalar: String | yes |  |  | Shipping carrier selected for this request. |
 | `pickupDate` | scalar: String | no | column `pickup_date` |  | Requested pickup calendar date. |
@@ -3334,7 +3399,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommWishlist
 
-PostgreSQL table: `ecomm_wishlists`. Source: `schema.zmodel:2479`. Extends `Base`.
+PostgreSQL table: `ecomm_wishlists`. Source: `schema.zmodel:2642`. Extends `Base`.
 
 Purpose: Stores a customer's persistent company-scoped wishlist.
 
@@ -3360,7 +3425,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommWishlist record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommWishlist record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommWishlist record was last updated. |
 | `variantIds` | scalar: String[] | no | column `variant_ids`; default `[]` |  | Variant identifiers selected by the customer. |
 | `items` | scalar: Json | yes | default `"[]"` |  | Saved item snapshots used to render the wishlist quickly. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommWishlist record to Company through companyId. |
@@ -3370,7 +3435,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommPaymentIntent
 
-PostgreSQL table: `ecomm_payment_intents`. Source: `schema.zmodel:2507`.
+PostgreSQL table: `ecomm_payment_intents`. Source: `schema.zmodel:2670`.
 
 Purpose: Stores pending payment attempts created by the trusted ecommerce checkout/payment API.
 
@@ -3403,7 +3468,7 @@ Declared constraints and policies:
 
 ### EcommPaymentVerification
 
-PostgreSQL table: `ecomm_payment_verifications`. Source: `schema.zmodel:2529`. Extends `Base`.
+PostgreSQL table: `ecomm_payment_verifications`. Source: `schema.zmodel:2692`. Extends `Base`.
 
 Purpose: Stores a verified gateway-payment proof used during settlement.
 
@@ -3428,6 +3493,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommPaymentVerification record was created. |
 | `gateway` | scalar: String | yes |  |  | Payment gateway that supplied the verified payment. |
 | `refs` | scalar: String[] | no | default `[]` |  | Gateway references used to identify the verified transaction. |
@@ -3442,7 +3508,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommOrderRequest
 
-PostgreSQL table: `ecomm_order_requests`. Source: `schema.zmodel:2555`. Extends `Base`.
+PostgreSQL table: `ecomm_order_requests`. Source: `schema.zmodel:2721`. Extends `Base`.
 
 Purpose: Records a cancellation, return, or exchange request against an order.
 
@@ -3467,7 +3533,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommOrderRequest record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommOrderRequest record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommOrderRequest record was last updated. |
 | `type` | scalar: String | yes |  |  | Whether the customer requested cancellation, return, or exchange. |
 | `status` | scalar: String | yes | default `"PENDING"` |  | Current workflow state of this EcommOrderRequest record. |
 | `reason` | scalar: String | no |  |  | Customer's stated reason for the request. |
@@ -3484,7 +3550,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### EcommPickupLocation
 
-PostgreSQL table: `ecomm_pickup_locations`. Source: `schema.zmodel:2582`. Extends `Base`.
+PostgreSQL table: `ecomm_pickup_locations`. Source: `schema.zmodel:2748`. Extends `Base`.
 
 Purpose: Defines a pickup point offered by a company.
 
@@ -3509,7 +3575,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommPickupLocation record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommPickupLocation record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommPickupLocation record was last updated. |
 | `name` | scalar: String | yes |  |  | carrier-registered warehouse name |
 | `contactName` | scalar: String | no | column `contact_name` |  | Person to contact at the pickup location. |
 | `phone` | scalar: String | no |  |  | Phone number associated with this EcommPickupLocation record. |
@@ -3533,7 +3599,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Entry
 
-PostgreSQL table: `entries`. Source: `schema.zmodel:2614`. Extends `Base`.
+PostgreSQL table: `entries`. Source: `schema.zmodel:2780`. Extends `Base`.
 
 Purpose: Stores a line item on a bill.
 
@@ -3558,6 +3624,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `name` | scalar: String | no |  |  | Human-readable name of this Entry record. |
 | `barcode` | scalar: String | no |  |  | Barcode used to identify or scan this item. |
 | `qty` | scalar: Float | no |  |  | Quantity represented by this Entry record. |
@@ -3587,7 +3655,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### DocumentStatusHistory
 
-PostgreSQL table: `document_status_history`. Source: `schema.zmodel:2653`.
+PostgreSQL table: `document_status_history`. Source: `schema.zmodel:2823`.
 
 Purpose: Database-trigger audit of bill, ecommerce order and checkout status/payment-status changes; survives document deletion and is read only through a tenant-scoped API.
 
@@ -3603,6 +3671,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique audit event identifier. |
 | `sequence` | scalar: BigInt | yes | default `autoincrement()` |  | Monotonic sequence for ordering changes with equal timestamps; gaps are allowed. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company owning the changed document; used for read authorization. |
@@ -3617,7 +3687,7 @@ Declared constraints and policies:
 
 ### BillHistory
 
-PostgreSQL table: `bill_history`. Source: `schema.zmodel:2671`. Extends `Base`.
+PostgreSQL table: `bill_history`. Source: `schema.zmodel:2845`. Extends `Base`.
 
 Purpose: Records a historical change to a bill.
 
@@ -3639,6 +3709,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `data` | scalar: Json | yes |  |  | Snapshot or change data stored for this bill revision. |
 | `changedAt` | scalar: DateTime | yes | column `changed_at`; default `now()` |  | Time this bill revision was recorded. |
 | `operation` | scalar: String | yes |  |  | Operation chosen for this BillHistory record. |
@@ -3648,7 +3720,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Account
 
-PostgreSQL table: `accounts`. Source: `schema.zmodel:2684`. Extends `Base`.
+PostgreSQL table: `accounts`. Source: `schema.zmodel:2862`. Extends `Base`.
 
 Purpose: Stores an account associated with a company.
 
@@ -3670,6 +3742,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `accountNumber` | scalar: Int | no | column `account_number` |  | Company-local account number. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Account record. |
 | `phone` | scalar: String | yes |  |  | Phone number associated with this Account record. |
@@ -3680,7 +3754,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### TokenEntry
 
-PostgreSQL table: `token_entries`. Source: `schema.zmodel:2698`. Extends `Base`.
+PostgreSQL table: `token_entries`. Source: `schema.zmodel:2880`. Extends `Base`.
 
 Purpose: Records an account token or accounting entry.
 
@@ -3702,6 +3776,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at` |  | Time this TokenEntry record was created. |
 | `tokenNo` | scalar: String | yes | column `token_no` |  | Number of the token used for this entry. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this TokenEntry record to Company through companyId. |
@@ -3722,7 +3797,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ExpenseCategory
 
-PostgreSQL table: `expense_categories`. Source: `schema.zmodel:2721`. Extends `Base`.
+PostgreSQL table: `expense_categories`. Source: `schema.zmodel:2906`. Extends `Base`.
 
 Purpose: Classifies company expenses.
 
@@ -3748,14 +3823,14 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `name` | scalar: String | yes |  |  | Human-readable name of this ExpenseCategory record. |
 | `status` | scalar: Boolean | yes | default `true` |  | Current workflow state of this ExpenseCategory record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this ExpenseCategory record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this ExpenseCategory record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this ExpenseCategory record was last updated. |
 | `expenses` | relation: Expense[] | no |  |  | Links this ExpenseCategory record to Expense. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this ExpenseCategory record to Company through companyId. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this ExpenseCategory record; use it when scoping tenant data. |
 
 ### Expense
 
-PostgreSQL table: `expenses`. Source: `schema.zmodel:2735`. Extends `Base`.
+PostgreSQL table: `expenses`. Source: `schema.zmodel:2920`. Extends `Base`.
 
 Purpose: Records a company expense.
 
@@ -3798,7 +3873,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `taxAmount` | scalar: Float | no | column `tax_amount` |  | Tax component of this total. |
 | `totalAmount` | scalar: Float | yes | column `total_amount` |  | Final total amount recorded for this transaction. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Expense record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Expense record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Expense record was last updated. |
 | `expensecategory` | relation: ExpenseCategory | yes |  | expensecategoryId → ExpenseCategory.id | Links this Expense record to ExpenseCategory through expensecategoryId. |
 | `expensecategoryId` | scalar: String | yes | column `expense_category_id` |  | Expense category assigned to this expense. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Expense record to Company through companyId. |
@@ -3809,7 +3884,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### RecurringInvoice
 
-PostgreSQL table: `recurring_invoices`. Source: `schema.zmodel:2774`.
+PostgreSQL table: `recurring_invoices`. Source: `schema.zmodel:2959`.
 
 Purpose: Company/customer recurring invoice profile. Draft occurrences have no posting; issued occurrences use the normal Bill source transaction.
 
@@ -3846,12 +3921,12 @@ Declared constraints and policies:
 | `createdBy` | scalar: String | yes | column `created_by` |  | Authenticated actor who created this source. |
 | `lastError` | scalar: String | no | column `last_error` |  | Safe generation failure message; the failed date stays due. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this source was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this source was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this source was last updated. |
 | `occurrences` | relation: RecurringInvoiceOccurrence[] | no |  |  | Unique dated drafts or issued invoices created by this profile. |
 
 ### RecurringInvoiceOccurrence
 
-PostgreSQL table: `recurring_invoice_occurrences`. Source: `schema.zmodel:2803`.
+PostgreSQL table: `recurring_invoice_occurrences`. Source: `schema.zmodel:2988`.
 
 Purpose: Durable profile/date generation receipt with a frozen invoice template and optional unique normal Bill reference.
 
@@ -3868,6 +3943,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique source identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every operation authorizes this tenant. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Company owning this source. |
@@ -3882,7 +3958,7 @@ Declared constraints and policies:
 
 ### RetainerInvoice
 
-PostgreSQL table: `retainer_invoices`. Source: `schema.zmodel:2827`.
+PostgreSQL table: `retainer_invoices`. Source: `schema.zmodel:3015`.
 
 Purpose: Numbered advance request. Creation posts no revenue, tax, stock or receivable; collected credit is held in a frozen liability account.
 
@@ -3918,12 +3994,12 @@ Declared constraints and policies:
 | `revision` | scalar: String | yes |  |  | Optimistic concurrency token changed by source updates. |
 | `createdBy` | scalar: String | yes | column `created_by` |  | Authenticated actor who created this source. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this source was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this source was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this source was last updated. |
 | `events` | relation: RetainerEvent[] | no |  |  | Immutable collections, invoice applications, refunds and application removals. |
 
 ### RetainerEvent
 
-PostgreSQL table: `retainer_events`. Source: `schema.zmodel:2855`.
+PostgreSQL table: `retainer_events`. Source: `schema.zmodel:3043`.
 
 Purpose: Append-only dated retainer movement linked to a balanced system journal; financial application receipts also participate in normal invoice balances.
 
@@ -3940,6 +4016,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique source identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; every operation authorizes this tenant. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Company owning this source. |
@@ -3966,7 +4043,7 @@ Declared constraints and policies:
 
 ### RecurringExpense
 
-PostgreSQL table: `recurring_expenses`. Source: `schema.zmodel:2885`.
+PostgreSQL table: `recurring_expenses`. Source: `schema.zmodel:3076`.
 
 Purpose: Company-owned fixed monthly expense schedule processed by scoped APIs and the authenticated Vercel cron.
 
@@ -3998,12 +4075,12 @@ Declared constraints and policies:
 | `active` | scalar: Boolean | yes | default `true` |  | Whether the daily processor may generate due occurrences. |
 | `lastError` | scalar: String | no | column `last_error` |  | Safe user-facing generation error; cleared by successful generation or schedule edit. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Schedule creation time. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Last schedule edit or processing time. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Last schedule edit or processing time. |
 | `occurrences` | relation: RecurringExpenseOccurrence[] | no |  |  | Durable schedule/date receipts preventing duplicate generated expenses. |
 
 ### RecurringExpenseOccurrence
 
-PostgreSQL table: `recurring_expense_occurrences`. Source: `schema.zmodel:2910`.
+PostgreSQL table: `recurring_expense_occurrences`. Source: `schema.zmodel:3101`.
 
 Purpose: Unique schedule/date receipt committed atomically with a pending expense and retained after expense deletion.
 
@@ -4019,6 +4096,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique occurrence identifier. |
 | `scheduleId` | scalar: String | yes | column `schedule_id` |  | Owning recurring expense schedule. |
 | `schedule` | relation: RecurringExpense | yes |  | scheduleId → RecurringExpense.id | Schedule that generated this occurrence. |
@@ -4029,7 +4107,7 @@ Declared constraints and policies:
 
 ### Payment
 
-PostgreSQL table: `payments`. Source: `schema.zmodel:2924`. Extends `Base`.
+PostgreSQL table: `payments`. Source: `schema.zmodel:3118`. Extends `Base`.
 
 Purpose: Records a payment associated with a sale or account.
 
@@ -4059,7 +4137,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `currency` | scalar: String | yes | default `"INR"` |  | Currency of the recorded amount. |
 | `status` | scalar: String | yes | default `"Completed"` |  | Current workflow state of this Payment record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Payment record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Payment record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Payment record was last updated. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Payment record to Company through companyId. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this Payment record; use it when scoping tenant data. |
 | `paymentNumber` | scalar: Int | no | column `payment_number` |  | Company-local number assigned to a received payment. |
@@ -4077,7 +4155,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Address
 
-PostgreSQL table: `addresses`. Source: `schema.zmodel:2955`. Extends `Base`.
+PostgreSQL table: `addresses`. Source: `schema.zmodel:3149`. Extends `Base`.
 
 Purpose: Stores a person or company address.
 
@@ -4137,7 +4215,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Conversation
 
-PostgreSQL table: `conversations`. Source: `schema.zmodel:3000`. Extends `Base`.
+PostgreSQL table: `conversations`. Source: `schema.zmodel:3194`. Extends `Base`.
 
 Purpose: Groups messages exchanged in a conversation.
 
@@ -4160,14 +4238,14 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Conversation record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Conversation record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Conversation record was last updated. |
 | `messages` | relation: Message[] | no |  |  | Links this Conversation record to Message. |
 | `users` | relation: UserConversation[] | no |  |  | Links this Conversation record to UserConversation. |
 | `clients` | relation: ClientConversation[] | no |  |  | Links this Conversation record to ClientConversation. |
 
 ### Message
 
-PostgreSQL table: `messages`. Source: `schema.zmodel:3011`. Extends `Base`.
+PostgreSQL table: `messages`. Source: `schema.zmodel:3205`. Extends `Base`.
 
 Purpose: Stores one message in a conversation.
 
@@ -4190,7 +4268,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Message record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Message record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Message record was last updated. |
 | `conversationId` | scalar: String | yes | column `conversation_id` |  | Conversation associated with this Message record. |
 | `conversation` | relation: Conversation | yes |  | conversationId → Conversation.id | Links this Message record to Conversation through conversationId. |
 | `senderId` | scalar: String | yes | column `sender_id` |  | Identifier of the message sender. |
@@ -4202,11 +4280,11 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### CompanyUser
 
-PostgreSQL table: `company_users`. Source: `schema.zmodel:3027`.
+PostgreSQL table: `company_users`. Source: `schema.zmodel:3221`.
 
 Purpose: Links a staff user to a company with role and employment state.
 
-Code references (direct text/accessor matches): `storetools/server/api/accounts/company-users.get.ts`, `storetools/server/api/accounts/expense-parties.get.ts`, `storetools/server/api/accounts/expenses.get.ts`, `storetools/server/api/attendance/import.post.ts`, `storetools/server/api/bill/findManyAccount.get.ts`, `storetools/server/api/branches/head-office.post.ts`, `storetools/server/api/branches/index.post.ts`, `storetools/server/api/downloads/user-expenses.excel.get.ts`, `storetools/server/api/downloads/user-expenses.pdf.get.ts`, `storetools/server/api/downloads/user-sales.excel.get.ts`, `storetools/server/api/downloads/user-sales.pdf.get.ts`, `storetools/server/api/ecommerce-cms/customers/[id]/activities/[activityId].put.ts`, `storetools/server/api/ecommerce-cms/customers/[id]/activities.post.ts`, `storetools/server/api/getuser.get.ts`, `storetools/server/api/notifyfcm.post.ts`, `storetools/server/api/report/expenses.get.ts`, `storetools/server/api/salary/adjustment.post.ts`, `storetools/server/api/salary/config.get.ts`, `storetools/server/api/salary/config.post.ts`, `storetools/server/api/salary/dues.get.ts`, `storetools/server/api/salary/final-settlement.post.ts`, `storetools/server/api/salary/pay-with-credit.post.ts`, `storetools/server/api/salary/payment/[id].put.ts`, `storetools/server/api/salary/payroll/cycle/[id].get.ts`, `storetools/server/api/salary/_payment.ts`, `storetools/server/api/statement/_helpers.ts`, `storetools/server/api/user/report.get.ts`, `storetools/server/api/users/credit-bills.get.ts`, `storetools/server/api/users/credit-ledger/[id].put.ts`, `storetools/server/api/users/credit-ledger.get.ts`, `storetools/server/api/users/credit-ledger.post.ts`, `storetools/server/api/users/leaves/[id].put.ts`, `storetools/server/api/users/leaves.post.ts`, `storetools/server/api/users/ledger.get.ts`, `storetools/server/middleware/company-request.ts`, `storetools/server/middleware/organization-access.ts`, `storetools/server/utils/accountant/investor-import.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/accountant/money.ts`, `storetools/server/utils/after-sales.ts`, `storetools/server/utils/attendance-write.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm-access.ts`, `storetools/server/utils/crm-reminders.ts`, `storetools/server/utils/crm-sales-rules.ts`, `storetools/server/utils/crm-workflows.ts`, `storetools/server/utils/crm.ts`, `storetools/server/utils/ecommMarketing.ts`, `storetools/server/utils/expense-party.ts`, `storetools/server/utils/invoice-programs.ts`, `storetools/server/utils/organizationAccess.ts`, `storetools/server/utils/organizationModelScope.ts`, `storetools/server/utils/quote-workflow.ts`, `storetools/server/utils/report-daily.ts`, `storetools/server/utils/sidebar-navigation.ts`, `storetools/server/utils/whatsapp-notification-sources.ts`, `storetools/server/utils/whatsappAi.ts`, `server/getTokens.js`
+Code references (direct text/accessor matches): `storetools/server/api/accounts/company-users.get.ts`, `storetools/server/api/accounts/expense-parties.get.ts`, `storetools/server/api/accounts/expenses.get.ts`, `storetools/server/api/attendance/import.post.ts`, `storetools/server/api/bill/findManyAccount.get.ts`, `storetools/server/api/branches/head-office.post.ts`, `storetools/server/api/branches/index.post.ts`, `storetools/server/api/downloads/user-expenses.excel.get.ts`, `storetools/server/api/downloads/user-expenses.pdf.get.ts`, `storetools/server/api/downloads/user-sales.excel.get.ts`, `storetools/server/api/downloads/user-sales.pdf.get.ts`, `storetools/server/api/ecommerce-cms/customers/[id]/activities/[activityId].put.ts`, `storetools/server/api/ecommerce-cms/customers/[id]/activities.post.ts`, `storetools/server/api/getuser.get.ts`, `storetools/server/api/notifyfcm.post.ts`, `storetools/server/api/report/expenses.get.ts`, `storetools/server/api/salary/adjustment.post.ts`, `storetools/server/api/salary/config.get.ts`, `storetools/server/api/salary/config.post.ts`, `storetools/server/api/salary/dues.get.ts`, `storetools/server/api/salary/final-settlement.post.ts`, `storetools/server/api/salary/pay-with-credit.post.ts`, `storetools/server/api/salary/payment/[id].put.ts`, `storetools/server/api/salary/payroll/cycle/[id].get.ts`, `storetools/server/api/salary/_payment.ts`, `storetools/server/api/statement/_helpers.ts`, `storetools/server/api/user/report.get.ts`, `storetools/server/api/users/credit-bills.get.ts`, `storetools/server/api/users/credit-ledger/[id].put.ts`, `storetools/server/api/users/credit-ledger.get.ts`, `storetools/server/api/users/credit-ledger.post.ts`, `storetools/server/api/users/leaves/[id].put.ts`, `storetools/server/api/users/leaves.post.ts`, `storetools/server/api/users/ledger.get.ts`, `storetools/server/middleware/company-request.ts`, `storetools/server/middleware/organization-access.ts`, `storetools/server/utils/accountant/investor-import.ts`, `storetools/server/utils/accountant/investors.ts`, `storetools/server/utils/accountant/money.ts`, `storetools/server/utils/add-company-user.ts`, `storetools/server/utils/after-sales.ts`, `storetools/server/utils/attendance-write.ts`, `storetools/server/utils/companyTransfer.ts`, `storetools/server/utils/crm-access.ts`, `storetools/server/utils/crm-reminders.ts`, `storetools/server/utils/crm-sales-rules.ts`, `storetools/server/utils/crm-workflows.ts`, `storetools/server/utils/crm.ts`, `storetools/server/utils/ecommMarketing.ts`, `storetools/server/utils/expense-party.ts`, `storetools/server/utils/invoice-programs.ts`, `storetools/server/utils/organizationAccess.ts`, `storetools/server/utils/organizationModelScope.ts`, `storetools/server/utils/quote-workflow.ts`, `storetools/server/utils/report-daily.ts`, `storetools/server/utils/sidebar-navigation.ts`, `storetools/server/utils/whatsapp-notification-sources.ts`, `storetools/server/utils/whatsappAi.ts`, `server/getTokens.js`
 
 Declared constraints and policies:
 
@@ -4219,6 +4297,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this CompanyUser record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this CompanyUser record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this CompanyUser record. |
@@ -4251,7 +4331,7 @@ Declared constraints and policies:
 
 ### CompanyClient
 
-PostgreSQL table: `company_clients`. Source: `schema.zmodel:3064`.
+PostgreSQL table: `company_clients`. Source: `schema.zmodel:3262`.
 
 Purpose: Links a customer to a company with company-specific identity and CRM state.
 
@@ -4268,6 +4348,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `crmData` | scalar: Json | yes | column `crm_data`; default `"{}"` |  | Raw CRM API JSON for company-only owner, qualification, lifecycle, source, tags, custom values, job title, notes and CRM timestamps; never duplicates shared identity or consent. Ignored by generated operations. |
 | `crmVersion` | scalar: Int | yes | column `crm_version`; default `0` |  | Raw CRM API optimistic version; defaults to zero for existing memberships and prevents stale updates. Ignored by generated operations. |
 | `crmDeals` | relation: CrmDeal[] | no |  |  | Opportunities that directly reference this existing company/client membership. |
@@ -4288,7 +4370,7 @@ Declared constraints and policies:
 
 ### EcommMarketingVerification
 
-PostgreSQL table: `ecomm_marketing_verifications`. Source: `schema.zmodel:3097`.
+PostgreSQL table: `ecomm_marketing_verifications`. Source: `schema.zmodel:3299`.
 
 Purpose: Records verification of a marketing contact or consent.
 
@@ -4304,6 +4386,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommMarketingVerification record; use it when scoping tenant data. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer associated with this EcommMarketingVerification record. |
 | `email` | scalar: String | yes |  |  | Email address associated with this EcommMarketingVerification record. |
@@ -4315,7 +4399,7 @@ Declared constraints and policies:
 
 ### EcommMarketingCampaign
 
-PostgreSQL table: `ecomm_marketing_campaigns`. Source: `schema.zmodel:3111`.
+PostgreSQL table: `ecomm_marketing_campaigns`. Source: `schema.zmodel:3317`.
 
 Purpose: Defines a company marketing campaign.
 
@@ -4340,12 +4424,12 @@ Declared constraints and policies:
 | `status` | scalar: String | yes | default `"DRAFT"` |  | Current workflow state of this EcommMarketingCampaign record. |
 | `scheduledAt` | scalar: DateTime | no | column `scheduled_at` |  | Time the campaign is scheduled to run. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this EcommMarketingCampaign record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommMarketingCampaign record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommMarketingCampaign record was last updated. |
 | `jobs` | relation: EcommMarketingJob[] | no |  |  | Links this EcommMarketingCampaign record to EcommMarketingJob. |
 
 ### EcommMarketingAutomation
 
-PostgreSQL table: `ecomm_marketing_automations`. Source: `schema.zmodel:3128`.
+PostgreSQL table: `ecomm_marketing_automations`. Source: `schema.zmodel:3334`.
 
 Purpose: Defines an automated marketing rule.
 
@@ -4361,6 +4445,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommMarketingAutomation record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommMarketingAutomation record to Company through companyId. |
 | `kind` | scalar: String | yes |  |  | Trigger or automation type. |
@@ -4368,11 +4453,11 @@ Declared constraints and policies:
 | `delayHours` | scalar: Int | yes | column `delay_hours` |  | Hours to wait before sending the automated message. |
 | `subject` | scalar: String | yes |  |  | Subject line shown for this EcommMarketingAutomation record. |
 | `body` | scalar: String | yes |  |  | Message or document body stored in this EcommMarketingAutomation record. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this EcommMarketingAutomation record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this EcommMarketingAutomation record was last updated. |
 
 ### EcommMarketingJob
 
-PostgreSQL table: `ecomm_marketing_jobs`. Source: `schema.zmodel:3142`.
+PostgreSQL table: `ecomm_marketing_jobs`. Source: `schema.zmodel:3351`.
 
 Purpose: Queues or records delivery of a marketing message.
 
@@ -4388,6 +4473,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EcommMarketingJob record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommMarketingJob record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommMarketingJob record to Company through companyId. |
@@ -4410,7 +4496,7 @@ Declared constraints and policies:
 
 ### EcommCrmActivity
 
-PostgreSQL table: `ecomm_crm_activities`. Source: `schema.zmodel:3167`.
+PostgreSQL table: `ecomm_crm_activities`. Source: `schema.zmodel:3379`.
 
 Purpose: Records an activity on a company customer relationship.
 
@@ -4425,6 +4511,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EcommCrmActivity record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommCrmActivity record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommCrmActivity record to Company through companyId. |
@@ -4439,7 +4526,7 @@ Declared constraints and policies:
 
 ### EcommMarketingAudit
 
-PostgreSQL table: `ecomm_marketing_audit`. Source: `schema.zmodel:3183`.
+PostgreSQL table: `ecomm_marketing_audit`. Source: `schema.zmodel:3398`.
 
 Purpose: Records changes or events in marketing operations.
 
@@ -4454,6 +4541,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EcommMarketingAudit record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this EcommMarketingAudit record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this EcommMarketingAudit record to Company through companyId. |
@@ -4464,7 +4552,7 @@ Declared constraints and policies:
 
 ### UserConversation
 
-PostgreSQL table: `user_conversations`. Source: `schema.zmodel:3195`.
+PostgreSQL table: `user_conversations`. Source: `schema.zmodel:3413`.
 
 Purpose: Links a staff user to a conversation.
 
@@ -4480,6 +4568,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this UserConversation record. |
 | `conversationId` | scalar: String | yes | column `conversation_id` |  | Conversation associated with this UserConversation record. |
 | `user` | relation: User | yes |  | userId → User.id | Links this UserConversation record to User through userId. |
@@ -4487,7 +4577,7 @@ Declared constraints and policies:
 
 ### ClientConversation
 
-PostgreSQL table: `client_conversations`. Source: `schema.zmodel:3206`.
+PostgreSQL table: `client_conversations`. Source: `schema.zmodel:3428`.
 
 Purpose: Links a customer to a conversation.
 
@@ -4503,6 +4593,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer associated with this ClientConversation record. |
 | `conversationId` | scalar: String | yes | column `conversation_id` |  | Conversation associated with this ClientConversation record. |
 | `client` | relation: Client | yes |  | clientId → Client.id | Links this ClientConversation record to Client through clientId. |
@@ -4510,7 +4602,7 @@ Declared constraints and policies:
 
 ### UserClient
 
-PostgreSQL table: `user_clients`. Source: `schema.zmodel:3217`.
+PostgreSQL table: `user_clients`. Source: `schema.zmodel:3443`.
 
 Purpose: Links a staff user to a customer.
 
@@ -4526,6 +4618,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer associated with this UserClient record. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this UserClient record. |
 | `client` | relation: Client | yes |  | clientId → Client.id | Links this UserClient record to Client through clientId. |
@@ -4533,7 +4627,7 @@ Declared constraints and policies:
 
 ### VariantSizeBarcode
 
-PostgreSQL table: `variant_size_barcodes`. Source: `schema.zmodel:3229`.
+PostgreSQL table: `variant_size_barcodes`. Source: `schema.zmodel:3459`.
 
 Purpose: Maps a barcode to a variant and option value.
 
@@ -4550,6 +4644,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: Int | yes | default `autoincrement()` |  | Primary key identifying this VariantSizeBarcode record. |
 | `variantId` | scalar: String | yes | column `variant_id` |  | Product variant associated with this VariantSizeBarcode record. |
 | `size` | scalar: String | no |  |  | Size or option value of this item. |
@@ -4558,7 +4654,7 @@ Declared constraints and policies:
 
 ### EmailOtp
 
-PostgreSQL table: `email_otp`. Source: `schema.zmodel:3242`. Extends `Base`.
+PostgreSQL table: `email_otp`. Source: `schema.zmodel:3476`. Extends `Base`.
 
 Purpose: Stores a short-lived email one-time code.
 
@@ -4581,13 +4677,15 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `email` | scalar: String | yes |  |  | Email address associated with this EmailOtp record. |
 | `otp` | scalar: String | yes |  |  | One-time verification code. |
 | `expiresAt` | scalar: DateTime | yes |  |  | Time after which this EmailOtp record or token is no longer valid. |
 
 ### Notification
 
-PostgreSQL table: `notifications`. Source: `schema.zmodel:3255`.
+PostgreSQL table: `notifications`. Source: `schema.zmodel:3493`.
 
 Purpose: Stores a user-facing notification.
 
@@ -4617,11 +4715,11 @@ Declared constraints and policies:
 | `actionPath` | scalar: String | no |  |  | Application path opened when the notification is selected. |
 | `metadata` | scalar: Json | no |  |  | Additional structured context attached to the notification. |
 | `createdAt` | scalar: DateTime | yes | default `now()` |  | Time this Notification record was created. |
-| `updatedAt` | scalar: DateTime | yes |  |  | Time this Notification record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | default `now()` |  | Time this Notification record was last updated. |
 
 ### PushToken
 
-PostgreSQL table: `push_token`. Source: `schema.zmodel:3287`. Extends `Base`.
+PostgreSQL table: `push_token`. Source: `schema.zmodel:3525`. Extends `Base`.
 
 Purpose: Stores a push-notification token for a user.
 
@@ -4643,6 +4741,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this PushToken record. |
 | `token` | scalar: String | yes |  |  | Token used to identify this device or verification request. |
 | `userAgent` | scalar: String | yes | column `user_agent` |  | Device or browser user-agent string. |
@@ -4651,7 +4750,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### CapPushToken
 
-PostgreSQL table: `cap_push_token`. Source: `schema.zmodel:3298`. Extends `Base`.
+PostgreSQL table: `cap_push_token`. Source: `schema.zmodel:3539`. Extends `Base`.
 
 Purpose: Stores a Capacitor push-notification token.
 
@@ -4673,6 +4772,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this CapPushToken record. |
 | `token` | scalar: String | yes |  |  | Token used to identify this device or verification request. |
 | `userAgent` | scalar: String | yes | column `user_agent` |  | Device or browser user-agent string. |
@@ -4681,7 +4781,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Cart
 
-PostgreSQL table: `cart`. Source: `schema.zmodel:3309`. Extends `Base`.
+PostgreSQL table: `cart`. Source: `schema.zmodel:3553`. Extends `Base`.
 
 Purpose: Stores a customer's marketplace cart.
 
@@ -4705,12 +4805,12 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `items` | scalar: Json | no |  |  | Products and quantities saved in the marketplace cart. |
 | `createdAt` | scalar: DateTime | yes | default `now()` |  | Time this Cart record was created. |
-| `updatedAt` | scalar: DateTime | yes |  |  | Time this Cart record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | default `now()` |  | Time this Cart record was last updated. |
 | `clientCompany` | relation: CartCompanyClient | no |  |  | One-to-one relationship with CartCompanyClient |
 
 ### CartCompanyClient
 
-PostgreSQL table: `cart_company_client`. Source: `schema.zmodel:3321`.
+PostgreSQL table: `cart_company_client`. Source: `schema.zmodel:3565`.
 
 Purpose: Links marketplace cart state to a company customer.
 
@@ -4726,6 +4826,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `clientId` | scalar: String | yes |  |  | Customer associated with this CartCompanyClient record. |
 | `companyId` | scalar: String | yes |  |  | Company that owns this CartCompanyClient record; use it when scoping tenant data. |
 | `cartId` | scalar: String | yes |  |  | Marketplace cart linked to this company-customer pair. |
@@ -4735,7 +4837,7 @@ Declared constraints and policies:
 
 ### Like
 
-PostgreSQL table: `likes`. Source: `schema.zmodel:3337`. Extends `Base`.
+PostgreSQL table: `likes`. Source: `schema.zmodel:3585`. Extends `Base`.
 
 Purpose: Stores a customer's liked item.
 
@@ -4760,12 +4862,12 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `variantIds` | scalar: String[] | no | default `[]` |  | Variants liked by the customer. |
 | `createdAt` | scalar: DateTime | yes | default `now()` |  | Time this Like record was created. |
-| `updatedAt` | scalar: DateTime | yes |  |  | Time this Like record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | default `now()` |  | Time this Like record was last updated. |
 | `clientCompany` | relation: LikeCompanyClient | no |  |  | Many-to-one relationship with LikeCompanyClient |
 
 ### LikeCompanyClient
 
-PostgreSQL table: `like_company_client`. Source: `schema.zmodel:3350`.
+PostgreSQL table: `like_company_client`. Source: `schema.zmodel:3598`.
 
 Purpose: Links a liked item to a company customer.
 
@@ -4781,6 +4883,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `clientId` | scalar: String | yes |  |  | Customer associated with this LikeCompanyClient record. |
 | `companyId` | scalar: String | yes |  |  | Company that owns this LikeCompanyClient record; use it when scoping tenant data. |
 | `likeId` | scalar: String | yes |  |  | Liked-item record linked to this company-customer pair. |
@@ -4790,7 +4894,7 @@ Declared constraints and policies:
 
 ### SaveErrorRequest
 
-PostgreSQL table: `save_error_requests`. Source: `schema.zmodel:3366`. Extends `Base`.
+PostgreSQL table: `save_error_requests`. Source: `schema.zmodel:3618`. Extends `Base`.
 
 Purpose: Records an application error report.
 
@@ -4812,6 +4916,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this SaveErrorRequest record was created. |
 | `requestData` | scalar: Json | yes | column `request_data` |  | Request details retained to investigate the reported error. |
 | `errorMessage` | scalar: String | yes | column `error_message` |  | Error text recorded when the operation failed. |
@@ -4820,7 +4925,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### MoneyTransaction
 
-PostgreSQL table: `money_transactions`. Source: `schema.zmodel:3419`.
+PostgreSQL table: `money_transactions`. Source: `schema.zmodel:3674`.
 
 Purpose: Records a financial transaction between accounts.
 
@@ -4839,7 +4944,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `cuid()` |  | Primary key identifying this MoneyTransaction record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this MoneyTransaction record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this MoneyTransaction record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this MoneyTransaction record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this MoneyTransaction record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this MoneyTransaction record to Company through companyId. |
 | `partyType` | enum: PartyType | yes | column `party_type` |  | partyType state of this MoneyTransaction record; see PartyType enum for allowed values. |
@@ -4853,7 +4958,7 @@ Declared constraints and policies:
 
 ### AccountLedgerEntry
 
-PostgreSQL table: `account_ledger_entries`. Source: `schema.zmodel:3446`.
+PostgreSQL table: `account_ledger_entries`. Source: `schema.zmodel:3701`.
 
 Purpose: Stores a ledger posting for an account.
 
@@ -4889,7 +4994,7 @@ Declared constraints and policies:
 
 ### Investment
 
-PostgreSQL table: `investments`. Source: `schema.zmodel:3482`.
+PostgreSQL table: `investments`. Source: `schema.zmodel:3737`.
 
 Purpose: Records money invested into or withdrawn from a company.
 
@@ -4909,7 +5014,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `cuid()` |  | Primary key identifying this Investment record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Investment record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Investment record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Investment record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this Investment record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Investment record to Company through companyId. |
 | `userId` | scalar: String | yes |  |  | Staff user who recorded or made this investment movement. |
@@ -4922,7 +5027,7 @@ Declared constraints and policies:
 
 ### CashAccount
 
-PostgreSQL table: `cash_accounts`. Source: `schema.zmodel:3512`.
+PostgreSQL table: `cash_accounts`. Source: `schema.zmodel:3767`.
 
 Purpose: Defines a company cash account.
 
@@ -4944,11 +5049,11 @@ Declared constraints and policies:
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this CashAccount record to Company through companyId. |
 | `name` | scalar: String | yes | default `"Cash"` |  | Human-readable name of this CashAccount record. |
 | `createdAt` | scalar: DateTime | yes | default `now()` |  | Time this CashAccount record was created. |
-| `updatedAt` | scalar: DateTime | yes |  |  | Time this CashAccount record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | default `now()` |  | Time this CashAccount record was last updated. |
 
 ### BankAccount
 
-PostgreSQL table: `bank_accounts`. Source: `schema.zmodel:3529`.
+PostgreSQL table: `bank_accounts`. Source: `schema.zmodel:3784`.
 
 Purpose: Defines a company bank account.
 
@@ -4978,11 +5083,11 @@ Declared constraints and policies:
 | `openingBalanceDate` | scalar: DateTime | no | column `opening_balance_date` |  | Date from which the bank account opening balance applies. |
 | `statementBatches` | relation: StatementBatch[] | no |  |  | Links this BankAccount record to StatementBatch. |
 | `createdAt` | scalar: DateTime | yes | default `now()` |  | Time this BankAccount record was created. |
-| `updatedAt` | scalar: DateTime | yes |  |  | Time this BankAccount record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | default `now()` |  | Time this BankAccount record was last updated. |
 
 ### AccountTransfer
 
-PostgreSQL table: `account_transfers`. Source: `schema.zmodel:3562`.
+PostgreSQL table: `account_transfers`. Source: `schema.zmodel:3817`.
 
 Purpose: Records a transfer between company accounts.
 
@@ -4999,6 +5104,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `cuid()` |  | Primary key identifying this AccountTransfer record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this AccountTransfer record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this AccountTransfer record to Company through companyId. |
@@ -5012,7 +5118,7 @@ Declared constraints and policies:
 
 ### AiChat
 
-PostgreSQL table: `ai_chats`. Source: `schema.zmodel:3588`. Extends `Base`.
+PostgreSQL table: `ai_chats`. Source: `schema.zmodel:3846`. Extends `Base`.
 
 Purpose: Groups messages in an AI chat session.
 
@@ -5049,11 +5155,11 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | `user` | relation: User | no |  | userId → User.id | Links this AiChat record to User through userId. |
 | `aiMessages` | relation: AiChatMessage[] | no |  |  | Links this AiChat record to AiChatMessage. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this AiChat record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this AiChat record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this AiChat record was last updated. |
 
 ### AiChatMessage
 
-PostgreSQL table: `ai_chat_messages`. Source: `schema.zmodel:3610`. Extends `Base`.
+PostgreSQL table: `ai_chat_messages`. Source: `schema.zmodel:3868`. Extends `Base`.
 
 Purpose: Stores a message in an AI chat.
 
@@ -5076,6 +5182,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `chatId` | scalar: String | yes | column `chat_id` |  | AI chat associated with this AiChatMessage record. |
 | `chat` | relation: AiChat | yes |  | chatId → AiChat.id | Links this AiChatMessage record to AiChat through chatId. |
 | `role` | scalar: String | yes |  |  | Whether this chat message was sent by the user or assistant. |
@@ -5086,7 +5193,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### AiMemory
 
-PostgreSQL table: `ai_memories`. Source: `schema.zmodel:3624`. Extends `Base`.
+PostgreSQL table: `ai_memories`. Source: `schema.zmodel:3885`. Extends `Base`.
 
 Purpose: Stores persistent context for an AI assistant.
 
@@ -5109,6 +5216,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this AiMemory record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this AiMemory record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this AiMemory record. |
@@ -5119,7 +5227,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### StatementBatch
 
-PostgreSQL table: `statement_batches`. Source: `schema.zmodel:3638`. Extends `Base`.
+PostgreSQL table: `statement_batches`. Source: `schema.zmodel:3902`. Extends `Base`.
 
 Purpose: Groups imported bank statement rows.
 
@@ -5142,6 +5250,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this StatementBatch record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this StatementBatch record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this StatementBatch record. |
@@ -5156,7 +5265,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### StatementRow
 
-PostgreSQL table: `statement_rows`. Source: `schema.zmodel:3656`. Extends `Base`.
+PostgreSQL table: `statement_rows`. Source: `schema.zmodel:3923`. Extends `Base`.
 
 Purpose: Stores one imported bank statement transaction.
 
@@ -5179,6 +5288,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `batchId` | scalar: String | yes | column `batch_id` |  | Statement import batch containing this row. |
 | `batch` | relation: StatementBatch | yes |  | batchId → StatementBatch.id | Links this StatementRow record to StatementBatch through batchId. |
 | `sno` | scalar: Int | yes | column `s_no` |  | Line number in the imported statement. |
@@ -5196,7 +5307,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### StatementMapping
 
-PostgreSQL table: `statement_mappings`. Source: `schema.zmodel:3677`. Extends `Base`.
+PostgreSQL table: `statement_mappings`. Source: `schema.zmodel:3948`. Extends `Base`.
 
 Purpose: Maps imported statement columns to accounting fields.
 
@@ -5219,6 +5330,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this StatementMapping record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this StatementMapping record to Company through companyId. |
 | `remarks` | scalar: String | yes |  |  | Remarks recorded for this StatementMapping record. |
@@ -5230,7 +5342,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Quote
 
-PostgreSQL table: `quotes`. Source: `schema.zmodel:3692`. Extends `Base`.
+PostgreSQL table: `quotes`. Source: `schema.zmodel:3966`. Extends `Base`.
 
 Purpose: Records a sales quotation sent to a customer.
 
@@ -5253,6 +5365,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `quoteNumber` | scalar: String | yes | column `quote_number` |  | Company-local number assigned to the quote. |
 | `referenceNumber` | scalar: String | no | column `reference_number` |  | External or customer-visible reference number. |
 | `quoteDate` | scalar: DateTime | yes | column `quote_date` |  | Date on which the quote was issued. |
@@ -5281,7 +5395,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### QuoteItem
 
-PostgreSQL table: `quote_items`. Source: `schema.zmodel:3730`. Extends `Base`.
+PostgreSQL table: `quote_items`. Source: `schema.zmodel:4008`. Extends `Base`.
 
 Purpose: Stores one line on a quotation.
 
@@ -5304,6 +5418,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `serialNo` | scalar: Int | yes | column `serial_no` |  | Line number within the parent document. |
 | `name` | scalar: String | no |  |  | Human-readable name of this QuoteItem record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this QuoteItem record. |
@@ -5318,7 +5434,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### QuoteCustomFieldValue
 
-PostgreSQL table: `quote_custom_field_values`. Source: `schema.zmodel:3749`. Extends `Base`.
+PostgreSQL table: `quote_custom_field_values`. Source: `schema.zmodel:4031`. Extends `Base`.
 
 Purpose: Stores a custom value attached to a quotation.
 
@@ -5341,6 +5457,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `values` | scalar: Json | yes | column `field_values` |  | Custom quote field values stored for the parent quote. |
 | `quote` | relation: Quote | yes |  | quoteId → Quote.id | Links this QuoteCustomFieldValue record to Quote through quoteId. |
 | `quoteId` | scalar: String | yes | column `quote_id` |  | Quote containing this line or value. |
@@ -5349,7 +5467,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Project
 
-PostgreSQL table: `projects`. Source: `schema.zmodel:3762`. Extends `Base`.
+PostgreSQL table: `projects`. Source: `schema.zmodel:4048`. Extends `Base`.
 
 Purpose: Defines a company project.
 
@@ -5372,6 +5490,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Project record. |
 | `code` | scalar: String | no |  |  | Short code identifying this Project record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this Project record. |
@@ -5397,7 +5517,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ProjectUser
 
-PostgreSQL table: `project_users`. Source: `schema.zmodel:3792`. Extends `Base`.
+PostgreSQL table: `project_users`. Source: `schema.zmodel:4082`. Extends `Base`.
 
 Purpose: Assigns a staff user to a project.
 
@@ -5420,6 +5540,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `project` | relation: Project | yes |  | projectId → Project.id | Links this ProjectUser record to Project through projectId. |
 | `projectId` | scalar: String | yes | column `project_id` |  | Project associated with this ProjectUser record. |
 | `user` | relation: CompanyUser | yes |  | companyId, userId → CompanyUser.companyId, userId | Links this ProjectUser record to CompanyUser through companyId, userId. |
@@ -5429,7 +5551,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ProjectTask
 
-PostgreSQL table: `project_tasks`. Source: `schema.zmodel:3805`. Extends `Base`.
+PostgreSQL table: `project_tasks`. Source: `schema.zmodel:4099`. Extends `Base`.
 
 Purpose: Stores a task within a project.
 
@@ -5452,6 +5574,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this ProjectTask record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this ProjectTask record. |
 | `billable` | scalar: Boolean | yes | default `true` |  | Whether time or work for this task may be billed. |
@@ -5460,7 +5584,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### SalesOrder
 
-PostgreSQL table: `sales_orders`. Source: `schema.zmodel:3818`. Extends `Base`.
+PostgreSQL table: `sales_orders`. Source: `schema.zmodel:4116`. Extends `Base`.
 
 Purpose: Records a confirmed sales order.
 
@@ -5483,6 +5607,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `orderNumber` | scalar: String | yes | column `order_number` |  | Customer-visible order number. |
 | `referenceNumber` | scalar: String | no | column `reference_number` |  | External or customer-visible reference number. |
 | `orderDate` | scalar: DateTime | yes | column `order_date` |  | Date on which the sales order was placed. |
@@ -5513,7 +5639,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### SalesOrderItem
 
-PostgreSQL table: `sales_order_items`. Source: `schema.zmodel:3857`. Extends `Base`.
+PostgreSQL table: `sales_order_items`. Source: `schema.zmodel:4159`. Extends `Base`.
 
 Purpose: Stores a line item on a sales order.
 
@@ -5536,6 +5662,8 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `serialNo` | scalar: Int | yes | column `serial_no` |  | Line number within the parent document. |
 | `name` | scalar: String | no |  |  | Human-readable name of this SalesOrderItem record. |
 | `description` | scalar: String | no |  |  | Descriptive text for this SalesOrderItem record. |
@@ -5550,7 +5678,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Shift
 
-PostgreSQL table: `shifts`. Source: `schema.zmodel:3922`. Extends `Base`.
+PostgreSQL table: `shifts`. Source: `schema.zmodel:4228`. Extends `Base`.
 
 Purpose: Defines a reusable staff shift and payroll policy.
 
@@ -5575,7 +5703,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Shift record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Shift record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Shift record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this Shift record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Shift record to Company through companyId. |
 | `name` | scalar: String | yes |  |  | Human-readable name of this Shift record. |
@@ -5613,7 +5741,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### CompanyHoliday
 
-PostgreSQL table: `company_holidays`. Source: `schema.zmodel:3970`. Extends `Base`.
+PostgreSQL table: `company_holidays`. Source: `schema.zmodel:4276`. Extends `Base`.
 
 Purpose: Defines a company holiday.
 
@@ -5639,7 +5767,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this CompanyHoliday record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this CompanyHoliday record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this CompanyHoliday record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this CompanyHoliday record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this CompanyHoliday record to Company through companyId. |
 | `date` | scalar: DateTime | yes |  |  | Calendar date associated with this CompanyHoliday record. |
@@ -5647,7 +5775,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ShiftAssignment
 
-PostgreSQL table: `shift_assignments`. Source: `schema.zmodel:3988`. Extends `Base`.
+PostgreSQL table: `shift_assignments`. Source: `schema.zmodel:4294`. Extends `Base`.
 
 Purpose: Assigns a staff user to a shift for a date range.
 
@@ -5673,7 +5801,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this ShiftAssignment record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this ShiftAssignment record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this ShiftAssignment record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this ShiftAssignment record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this ShiftAssignment record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this ShiftAssignment record. |
@@ -5685,7 +5813,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### Attendance
 
-PostgreSQL table: `attendances`. Source: `schema.zmodel:4011`. Extends `Base`.
+PostgreSQL table: `attendances`. Source: `schema.zmodel:4317`. Extends `Base`.
 
 Purpose: Stores a staff member's attendance for a workday.
 
@@ -5711,7 +5839,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this Attendance record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this Attendance record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this Attendance record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this Attendance record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this Attendance record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this Attendance record. |
@@ -5726,7 +5854,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### AttendanceLog
 
-PostgreSQL table: `attendance_logs`. Source: `schema.zmodel:4038`. Extends `Base`.
+PostgreSQL table: `attendance_logs`. Source: `schema.zmodel:4344`. Extends `Base`.
 
 Purpose: Stores an attendance clock event.
 
@@ -5751,6 +5879,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this AttendanceLog record was created. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this AttendanceLog record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this AttendanceLog record to Company through companyId. |
@@ -5765,7 +5894,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### AttendanceAdjustment
 
-PostgreSQL table: `attendance_adjustments`. Source: `schema.zmodel:4062`. Extends `Base`.
+PostgreSQL table: `attendance_adjustments`. Source: `schema.zmodel:4371`. Extends `Base`.
 
 Purpose: Records a manual attendance correction.
 
@@ -5791,7 +5920,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this AttendanceAdjustment record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this AttendanceAdjustment record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this AttendanceAdjustment record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this AttendanceAdjustment record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this AttendanceAdjustment record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this AttendanceAdjustment record. |
@@ -5807,7 +5936,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### LeaveApplication
 
-PostgreSQL table: `leave_applications`. Source: `schema.zmodel:4088`. Extends `Base`.
+PostgreSQL table: `leave_applications`. Source: `schema.zmodel:4397`. Extends `Base`.
 
 Purpose: Records an employee leave request.
 
@@ -5835,7 +5964,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this LeaveApplication record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this LeaveApplication record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this LeaveApplication record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this LeaveApplication record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this LeaveApplication record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this LeaveApplication record. |
@@ -5852,7 +5981,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### SalaryConfig
 
-PostgreSQL table: `salary_configs`. Source: `schema.zmodel:4194`. Extends `Base`.
+PostgreSQL table: `salary_configs`. Source: `schema.zmodel:4503`. Extends `Base`.
 
 Purpose: Stores salary and commission terms for a staff member.
 
@@ -5878,7 +6007,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this SalaryConfig record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this SalaryConfig record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this SalaryConfig record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this SalaryConfig record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this SalaryConfig record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this SalaryConfig record. |
@@ -5891,7 +6020,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### PayrollAdjustment
 
-PostgreSQL table: `payroll_adjustments`. Source: `schema.zmodel:4218`. Extends `Base`.
+PostgreSQL table: `payroll_adjustments`. Source: `schema.zmodel:4527`. Extends `Base`.
 
 Purpose: Stores a manual addition or deduction in payroll.
 
@@ -5917,7 +6046,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PayrollAdjustment record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this PayrollAdjustment record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this PayrollAdjustment record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this PayrollAdjustment record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this PayrollAdjustment record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this PayrollAdjustment record. |
@@ -5933,7 +6062,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### PayrollCycle
 
-PostgreSQL table: `payroll_cycles`. Source: `schema.zmodel:4244`. Extends `Base`.
+PostgreSQL table: `payroll_cycles`. Source: `schema.zmodel:4553`. Extends `Base`.
 
 Purpose: Groups a company's payroll calculation for a period.
 
@@ -5959,7 +6088,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PayrollCycle record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this PayrollCycle record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this PayrollCycle record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this PayrollCycle record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this PayrollCycle record to Company through companyId. |
 | `name` | scalar: String | no |  |  | Human-readable name of this PayrollCycle record. |
@@ -5976,7 +6105,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### PayrollCycleLine
 
-PostgreSQL table: `payroll_cycle_lines`. Source: `schema.zmodel:4271`. Extends `Base`.
+PostgreSQL table: `payroll_cycle_lines`. Source: `schema.zmodel:4580`. Extends `Base`.
 
 Purpose: Stores the calculated pay for one staff member in a payroll cycle.
 
@@ -6001,6 +6130,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this PayrollCycleLine record was created. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this PayrollCycleLine record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this PayrollCycleLine record to Company through companyId. |
@@ -6026,7 +6156,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### SalaryPayment
 
-PostgreSQL table: `salary_payments`. Source: `schema.zmodel:4306`. Extends `Base`.
+PostgreSQL table: `salary_payments`. Source: `schema.zmodel:4618`. Extends `Base`.
 
 Purpose: Records a disbursement of salary.
 
@@ -6051,6 +6181,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this SalaryPayment record was created. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this SalaryPayment record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this SalaryPayment record to Company through companyId. |
@@ -6068,7 +6199,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### UserCreditTransaction
 
-PostgreSQL table: `user_credit_transactions`. Source: `schema.zmodel:4332`. Extends `Base`.
+PostgreSQL table: `user_credit_transactions`. Source: `schema.zmodel:4647`. Extends `Base`.
 
 Purpose: Legacy staff credit record retained for historical compatibility.
 
@@ -6094,7 +6225,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this UserCreditTransaction record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this UserCreditTransaction record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this UserCreditTransaction record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this UserCreditTransaction record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this UserCreditTransaction record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this UserCreditTransaction record. |
@@ -6110,7 +6241,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### ClientCredit
 
-PostgreSQL table: `client_credits`. Source: `schema.zmodel:4368`. Extends `Base`.
+PostgreSQL table: `client_credits`. Source: `schema.zmodel:4683`. Extends `Base`.
 
 Purpose: Records credit extended to a customer.
 
@@ -6134,7 +6265,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this ClientCredit record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this ClientCredit record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this ClientCredit record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this ClientCredit record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this ClientCredit record to Company through companyId. |
 | `clientId` | scalar: String | yes | column `client_id` |  | Customer associated with this ClientCredit record. |
@@ -6148,7 +6279,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### UserLedgerEntry
 
-PostgreSQL table: `user_ledger_entries`. Source: `schema.zmodel:4390`. Extends `Base`.
+PostgreSQL table: `user_ledger_entries`. Source: `schema.zmodel:4705`. Extends `Base`.
 
 Purpose: Stores a complete staff ledger debit or credit.
 
@@ -6175,7 +6306,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this UserLedgerEntry record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this UserLedgerEntry record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this UserLedgerEntry record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this UserLedgerEntry record was last updated. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this UserLedgerEntry record; use it when scoping tenant data. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this UserLedgerEntry record to Company through companyId. |
 | `userId` | scalar: String | yes | column `user_id` |  | Staff or user associated with this UserLedgerEntry record. |
@@ -6190,7 +6321,7 @@ Inherited attributes (declarations; consult ZenStack policy composition):
 
 ### StorefrontPage
 
-PostgreSQL table: `storefront_pages`. Source: `schema.zmodel:4417`.
+PostgreSQL table: `storefront_pages`. Source: `schema.zmodel:4732`.
 
 Purpose: Stores a configurable page for a company's storefront.
 
@@ -6210,7 +6341,7 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this StorefrontPage record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this StorefrontPage record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this StorefrontPage record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this StorefrontPage record was last updated. |
 | `slug` | scalar: String | yes |  |  | URL-friendly identifier used to retrieve this content. |
 | `config` | scalar: Json | yes | default `"{}"` |  | Structured page configuration used by the storefront renderer. |
 | `published` | scalar: Boolean | yes | default `false` |  | Whether this page is visible on the storefront. |
@@ -6219,7 +6350,7 @@ Declared constraints and policies:
 
 ### AiUsageEvent
 
-PostgreSQL table: `ai_usage_events`. Source: `schema.zmodel:4438`.
+PostgreSQL table: `ai_usage_events`. Source: `schema.zmodel:4753`.
 
 Purpose: Records AI feature usage for metering or audit.
 
@@ -6254,7 +6385,7 @@ Declared constraints and policies:
 
 ### StorefrontMemory
 
-PostgreSQL table: `storefront_memory`. Source: `schema.zmodel:4467`.
+PostgreSQL table: `storefront_memory`. Source: `schema.zmodel:4782`.
 
 Purpose: Stores persistent context for a storefront coding agent.
 
@@ -6271,14 +6402,14 @@ Declared constraints and policies:
 |---|---|---:|---|---|---|
 | `id` | scalar: String | yes | default `uuid()` |  | Primary key identifying this StorefrontMemory record. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this StorefrontMemory record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this StorefrontMemory record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this StorefrontMemory record was last updated. |
 | `content` | scalar: Json | yes | default `"{}"` |  | Main content stored in this StorefrontMemory record. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Links this StorefrontMemory record to Company through companyId. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this StorefrontMemory record; use it when scoping tenant data. |
 
 ### StorefrontAgentSession
 
-PostgreSQL table: `storefront_agent_sessions`. Source: `schema.zmodel:4490`.
+PostgreSQL table: `storefront_agent_sessions`. Source: `schema.zmodel:4805`.
 
 Purpose: Tracks a storefront coding-agent session.
 
@@ -6327,7 +6458,7 @@ Declared constraints and policies:
 
 ### StorefrontSource
 
-PostgreSQL table: `storefront_sources`. Source: `schema.zmodel:4530`.
+PostgreSQL table: `storefront_sources`. Source: `schema.zmodel:4845`.
 
 Purpose: Company-owned repository and hosting provider assignment with durable provisioning and deployment state.
 
@@ -6370,7 +6501,7 @@ Declared constraints and policies:
 
 ### AiProviderCredential
 
-PostgreSQL table: `ai_provider_credentials`. Source: `schema.zmodel:4563`.
+PostgreSQL table: `ai_provider_credentials`. Source: `schema.zmodel:4878`.
 
 Purpose: Stores company-specific AI provider credentials.
 
@@ -6400,7 +6531,7 @@ Declared constraints and policies:
 
 ### StorefrontDesignProfile
 
-PostgreSQL table: `storefront_design_profiles`. Source: `schema.zmodel:4581`.
+PostgreSQL table: `storefront_design_profiles`. Source: `schema.zmodel:4896`.
 
 Purpose: Stores reusable storefront brand and design settings.
 
@@ -6430,7 +6561,7 @@ Declared constraints and policies:
 
 ### EditSession
 
-PostgreSQL table: `edit_session`. Source: `schema.zmodel:4615`.
+PostgreSQL table: `edit_session`. Source: `schema.zmodel:4930`.
 
 Purpose: Groups a storefront editing session.
 
@@ -6446,6 +6577,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EditSession record. |
 | `sellerId` | scalar: String | yes | column `seller_id` |  | Seller who owns this storefront edit session. |
 | `repoUrl` | scalar: String | yes | column `repo_url` |  | Git repository URL being edited. |
@@ -6463,7 +6595,7 @@ Declared constraints and policies:
 
 ### EditEnvironment
 
-PostgreSQL table: `edit_environment`. Source: `schema.zmodel:4637`.
+PostgreSQL table: `edit_environment`. Source: `schema.zmodel:4955`.
 
 Purpose: Tracks an editing runtime environment.
 
@@ -6477,6 +6609,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `computeProvider` | scalar: String | yes | column `compute_provider`; default `"gcp"` |  | Runtime adapter: gcp for existing pool slots, aws for company-bound Fargate tasks. |
 | `taskArn` | scalar: String | no | column `task_arn` |  | Current ECS task ARN, retained through task shutdown and cleared after reconciliation. |
 | `taskToken` | scalar: String | no | column `task_token` |  | Idempotent ECS launch token and input to per-task sandbox authentication. |
@@ -6499,7 +6633,7 @@ Declared constraints and policies:
 
 ### EditTurn
 
-PostgreSQL table: `edit_turn`. Source: `schema.zmodel:4662`.
+PostgreSQL table: `edit_turn`. Source: `schema.zmodel:4984`.
 
 Purpose: Records one agent editing turn.
 
@@ -6514,6 +6648,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EditTurn record. |
 | `session` | relation: EditSession | yes |  | sessionId → EditSession.id | Links this EditTurn record to EditSession through sessionId. |
 | `sessionId` | scalar: String | yes | column `session_id` |  | Editing or agent session associated with this EditTurn record. |
@@ -6529,7 +6664,7 @@ Declared constraints and policies:
 
 ### EditSessionMessage
 
-PostgreSQL table: `edit_session_message`. Source: `schema.zmodel:4683`.
+PostgreSQL table: `edit_session_message`. Source: `schema.zmodel:5008`.
 
 Purpose: Stores a message associated with an editing session.
 
@@ -6544,6 +6679,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `dbgenerated("gen_random_uuid()")` |  | Primary key identifying this EditSessionMessage record. |
 | `session` | relation: EditSession | yes |  | sessionId → EditSession.id | Links this EditSessionMessage record to EditSession through sessionId. |
 | `sessionId` | scalar: String | yes | column `session_id` |  | Editing or agent session associated with this EditSessionMessage record. |
@@ -6556,7 +6692,7 @@ Declared constraints and policies:
 
 ### AccountantAccountingAccount
 
-PostgreSQL table: `accountant_v2_accounting_accounts`. Source: `schema.zmodel:4752`.
+PostgreSQL table: `accountant_v2_accounting_accounts`. Source: `schema.zmodel:5080`.
 
 Purpose: Independent Accountant books: categorized chart, parent hierarchy, bank metadata, status and dashboard flag. Stored separately from the existing finance system.
 
@@ -6599,12 +6735,12 @@ Declared constraints and policies:
 | `routingNumber` | scalar: String | no | column `routing_number` |  |  |
 | `isPrimary` | scalar: Boolean | yes | column `is_primary`; default `false` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantManualJournal
 
-PostgreSQL table: `accountant_v2_manual_journals`. Source: `schema.zmodel:4795`.
+PostgreSQL table: `accountant_v2_manual_journals`. Source: `schema.zmodel:5123`.
 
 Purpose: Independent Accountant books: draft/published journal header, source identity, reversal, creator and approval records. Stored separately from the existing finance system.
 
@@ -6647,13 +6783,13 @@ Declared constraints and policies:
 | `sourceType` | scalar: String | no | column `source_type` |  |  |
 | `sourceId` | scalar: String | no | column `source_id` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 | `lines` | relation: AccountantManualJournalLine[] | no |  |  |  |
 
 ### AccountantManualJournalLine
 
-PostgreSQL table: `accountant_v2_manual_journal_lines`. Source: `schema.zmodel:4832`.
+PostgreSQL table: `accountant_v2_manual_journal_lines`. Source: `schema.zmodel:5160`.
 
 Purpose: Independent Accountant books: debit/credit amounts linked to journal and account. Stored separately from the existing finance system.
 
@@ -6688,12 +6824,12 @@ Declared constraints and policies:
 | `partyId` | scalar: String | no | column `party_id` |  |  |
 | `projectId` | scalar: String | no | column `project_id` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantJournalTemplate
 
-PostgreSQL table: `accountant_v2_journal_templates`. Source: `schema.zmodel:4860`.
+PostgreSQL table: `accountant_v2_journal_templates`. Source: `schema.zmodel:5188`.
 
 Purpose: Independent Accountant books: reusable JSON lines with amount/percentage mode. Stored separately from the existing finance system.
 
@@ -6723,12 +6859,12 @@ Declared constraints and policies:
 | `lines` | scalar: Json | yes |  |  |  |
 | `isActive` | scalar: Boolean | yes | column `is_active`; default `true` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantRecurringJournalProfile
 
-PostgreSQL table: `accountant_v2_recurring_journal_profiles`. Source: `schema.zmodel:4883`.
+PostgreSQL table: `accountant_v2_recurring_journal_profiles`. Source: `schema.zmodel:5211`.
 
 Purpose: Independent Accountant books: schedule, next run and child posting status. Stored separately from the existing finance system.
 
@@ -6764,12 +6900,12 @@ Declared constraints and policies:
 | `exchangeRate` | scalar: Decimal | yes | column `exchange_rate`; default `1` |  |  |
 | `lines` | scalar: Json | yes |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantAccountingBudget
 
-PostgreSQL table: `accountant_v2_accounting_budgets`. Source: `schema.zmodel:4912`.
+PostgreSQL table: `accountant_v2_accounting_budgets`. Source: `schema.zmodel:5240`.
 
 Purpose: Independent Accountant books: fiscal-year JSON account allocations. Stored separately from the existing finance system.
 
@@ -6796,12 +6932,12 @@ Declared constraints and policies:
 | `allocations` | scalar: Json | yes |  |  |  |
 | `notes` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantTransactionLock
 
-PostgreSQL table: `accountant_v2_transaction_locks`. Source: `schema.zmodel:4932`.
+PostgreSQL table: `accountant_v2_transaction_locks`. Source: `schema.zmodel:5260`.
 
 Purpose: Independent Accountant books: cutoff, module, lock/unlock actor and reason. Stored separately from the existing finance system.
 
@@ -6829,12 +6965,12 @@ Declared constraints and policies:
 | `unlockedAt` | scalar: DateTime | no | column `unlocked_at` |  |  |
 | `unlockReason` | scalar: String | no | column `unlock_reason` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantAccountOpeningBalance
 
-PostgreSQL table: `accountant_v2_account_opening_balances`. Source: `schema.zmodel:4953`.
+PostgreSQL table: `accountant_v2_account_opening_balances`. Source: `schema.zmodel:5281`.
 
 Purpose: Independent Accountant books: one opening record per company/account linked to the shared opening journal. Stored separately from the existing finance system.
 
@@ -6863,12 +6999,12 @@ Declared constraints and policies:
 | `journalId` | scalar: String | no | column `journal_id` |  |  |
 | `notes` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantFixedAssetCategory
 
-PostgreSQL table: `accountant_v2_fixed_asset_categories`. Source: `schema.zmodel:4975`.
+PostgreSQL table: `accountant_v2_fixed_asset_categories`. Source: `schema.zmodel:5303`.
 
 Purpose: Independent Accountant books: depreciation policy and asset/expense/accumulated accounts. Stored separately from the existing finance system.
 
@@ -6897,12 +7033,12 @@ Declared constraints and policies:
 | `salvagePercentage` | scalar: Decimal | yes | column `salvage_percentage`; default `0` |  |  |
 | `isActive` | scalar: Boolean | yes | column `is_active`; default `true` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantFixedAsset
 
-PostgreSQL table: `accountant_v2_fixed_assets`. Source: `schema.zmodel:4997`.
+PostgreSQL table: `accountant_v2_fixed_assets`. Source: `schema.zmodel:5325`.
 
 Purpose: Independent Accountant books: acquisition metadata, carrying value, depreciation/disposal status. Stored separately from the existing finance system.
 
@@ -6940,12 +7076,12 @@ Declared constraints and policies:
 | `bookValue` | scalar: Decimal | yes | column `book_value` |  |  |
 | `lastDepreciationDate` | scalar: DateTime | no | column `last_depreciation_date` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantAssetDepreciation
 
-PostgreSQL table: `accountant_v2_asset_depreciations`. Source: `schema.zmodel:5028`.
+PostgreSQL table: `accountant_v2_asset_depreciations`. Source: `schema.zmodel:5356`.
 
 Purpose: Independent Accountant books: dated journal-linked depreciation history. Stored separately from the existing finance system.
 
@@ -6962,6 +7098,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `cuid()` |  | Primary key of this new Accountant record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this independent accounting record; every API operation scopes by it. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning Company relation. |
@@ -6977,7 +7114,7 @@ Declared constraints and policies:
 
 ### AccountantAssetDisposal
 
-PostgreSQL table: `accountant_v2_asset_disposals`. Source: `schema.zmodel:5048`.
+PostgreSQL table: `accountant_v2_asset_disposals`. Source: `schema.zmodel:5379`.
 
 Purpose: Independent Accountant books: disposal proceeds, gain/loss and journal link. Stored separately from the existing finance system.
 
@@ -6993,6 +7130,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `cuid()` |  | Primary key of this new Accountant record. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns this independent accounting record; every API operation scopes by it. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning Company relation. |
@@ -7010,7 +7148,7 @@ Declared constraints and policies:
 
 ### AccountantCurrencyAdjustment
 
-PostgreSQL table: `accountant_v2_currency_adjustments`. Source: `schema.zmodel:5069`.
+PostgreSQL table: `accountant_v2_currency_adjustments`. Source: `schema.zmodel:5403`.
 
 Purpose: Independent Accountant books: foreign/base balances, rate, adjustment status and journal. Stored separately from the existing finance system.
 
@@ -7045,12 +7183,12 @@ Declared constraints and policies:
 | `journalId` | scalar: String | no | column `journal_id` |  |  |
 | `notes` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantPreference
 
-PostgreSQL table: `accountant_v2_accountant_preferences`. Source: `schema.zmodel:5097`.
+PostgreSQL table: `accountant_v2_accountant_preferences`. Source: `schema.zmodel:5431`.
 
 Purpose: Independent Accountant books: one company preference record, fiscal start, approvals and gain/loss settings. Stored separately from the existing finance system.
 
@@ -7077,12 +7215,12 @@ Declared constraints and policies:
 | `unrealizedLossAccountId` | scalar: String | no | column `unrealized_loss_account_id` |  |  |
 | `journalCustomFields` | scalar: Json | yes | column `journal_custom_fields`; default `"[]"` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantClient
 
-PostgreSQL table: `accountant_v2_accountant_clients`. Source: `schema.zmodel:5117`.
+PostgreSQL table: `accountant_v2_accountant_clients`. Source: `schema.zmodel:5451`.
 
 Purpose: Independent Accountant books: new-book contact engagement metadata. Stored separately from the existing finance system.
 
@@ -7109,12 +7247,12 @@ Declared constraints and policies:
 | `fiscalYearEndMonth` | scalar: Int | yes | column `fiscal_year_end_month`; default `3` |  |  |
 | `notes` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantAccountTransfer
 
-PostgreSQL table: `accountant_v2_account_transfers`. Source: `schema.zmodel:5137`.
+PostgreSQL table: `accountant_v2_account_transfers`. Source: `schema.zmodel:5471`.
 
 Purpose: Independent Accountant books: movement between new cash/bank/card/clearing accounts. Stored separately from the existing finance system.
 
@@ -7146,12 +7284,12 @@ Declared constraints and policies:
 | `referenceNumber` | scalar: String | no | column `reference_number` |  |  |
 | `description` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantDistributorSettings
 
-PostgreSQL table: `accountant_v2_distributor_settings`. Source: `schema.zmodel:5163`.
+PostgreSQL table: `accountant_v2_distributor_settings`. Source: `schema.zmodel:5497`.
 
 Purpose: Company-specific distributor connection to the new Accountant books and vendor contact.
 
@@ -7180,7 +7318,7 @@ Declared constraints and policies:
 
 ### AccountantDistributorMapping
 
-PostgreSQL table: `accountant_v2_distributor_mappings`. Source: `schema.zmodel:5179`.
+PostgreSQL table: `accountant_v2_distributor_mappings`. Source: `schema.zmodel:5513`.
 
 Purpose: Selects the general-ledger account used for one distributor posting role.
 
@@ -7196,6 +7334,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company owning the mapping. |
 | `distributorId` | scalar: String | yes | column `distributor_id` |  | Distributor whose default is configured. |
 | `settings` | relation: AccountantDistributorSettings | yes |  | companyId, distributorId → AccountantDistributorSettings.companyId, distributorId | Parent company/distributor connection. |
@@ -7205,7 +7345,7 @@ Declared constraints and policies:
 
 ### AccountantDistributorSource
 
-PostgreSQL table: `accountant_v2_distributor_sources`. Source: `schema.zmodel:5191`.
+PostgreSQL table: `accountant_v2_distributor_sources`. Source: `schema.zmodel:5529`.
 
 Purpose: Idempotent snapshot and revision of a distributor source posting; retained after deletion for reversal history.
 
@@ -7222,6 +7362,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company whose source was posted. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company. |
 | `distributorId` | scalar: String | yes | column `distributor_id` |  | Distributor retained for subledger reconciliation. |
@@ -7235,7 +7377,7 @@ Declared constraints and policies:
 
 ### AccountantInvestor
 
-PostgreSQL table: `accountant_v2_investors`. Source: `schema.zmodel:5213`.
+PostgreSQL table: `accountant_v2_investors`. Source: `schema.zmodel:5555`.
 
 Purpose: Company investor profile linked to a company user and existing capital, profit-payable and loan chart account mappings; creation can atomically include its initial agreement.
 
@@ -7253,6 +7395,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Investor identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
@@ -7267,7 +7410,7 @@ Declared constraints and policies:
 
 ### AccountantInvestorTerm
 
-PostgreSQL table: `accountant_v2_investor_terms`. Source: `schema.zmodel:5242`.
+PostgreSQL table: `accountant_v2_investor_terms`. Source: `schema.zmodel:5587`.
 
 Purpose: Internal effective-dated ownership/profit snapshot generated from profile percentages or individually priced share transactions. Historical agreement rows are preserved.
 
@@ -7283,6 +7426,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Agreement identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company; part of the investor foreign key. |
 | `investorId` | scalar: String | yes | column `investor_id` |  | Investor within this company. |
@@ -7293,7 +7437,7 @@ Declared constraints and policies:
 
 ### AccountantInvestorEvent
 
-PostgreSQL table: `accountant_v2_investor_events`. Source: `schema.zmodel:5261`.
+PostgreSQL table: `accountant_v2_investor_events`. Source: `schema.zmodel:5609`.
 
 Purpose: Immutable investor cash/allocation movement, noncash share trade or retained pending legacy snapshot. Confirmed share payments link to their original trade.
 
@@ -7312,6 +7456,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Movement identifier. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company. |
 | `investorId` | scalar: String | yes | column `investor_id` |  | Investor within this company. |
@@ -7328,7 +7473,7 @@ Declared constraints and policies:
 
 ### AccountantLoan
 
-PostgreSQL table: `accountant_v2_loans`. Source: `schema.zmodel:5297`.
+PostgreSQL table: `accountant_v2_loans`. Source: `schema.zmodel:5648`.
 
 Purpose: Company-owned investor borrowing agreement recorded and opened on save, with frozen terms, account mappings and repayment schedule.
 
@@ -7358,11 +7503,11 @@ Declared constraints and policies:
 | `schedule` | scalar: Json | yes |  |  | Validated dated principal/interest rows whose principal totals the borrowing amount. |
 | `events` | relation: AccountantLoanEvent[] | no |  |  | Immutable source accounting and cash-payment history. |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time the loan agreement was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time the draft or lifecycle state last changed. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time the draft or lifecycle state last changed. |
 
 ### AccountantLoanEvent
 
-PostgreSQL table: `accountant_v2_loan_events`. Source: `schema.zmodel:5318`.
+PostgreSQL table: `accountant_v2_loan_events`. Source: `schema.zmodel:5669`.
 
 Purpose: Immutable loan source event linked to a balanced system journal; scheduled principal is distinct from actual repayment.
 
@@ -7379,6 +7524,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `id` | scalar: String | yes | default `uuid()` |  | Unique source event UUID. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Tenant owning the event and loan. |
 | `loanId` | scalar: String | yes | column `loan_id` |  | Agreement receiving this event. |
@@ -7395,7 +7541,7 @@ Declared constraints and policies:
 
 ### AccountantContact
 
-PostgreSQL table: `accountant_v2_accountant_contact`. Source: `schema.zmodel:5338`.
+PostgreSQL table: `accountant_v2_accountant_contact`. Source: `schema.zmodel:5692`.
 
 Purpose: Independent Accountant books: independent client/vendor/other directory. Stored separately from the existing finance system.
 
@@ -7421,12 +7567,12 @@ Declared constraints and policies:
 | `phone` | scalar: String | no |  |  |  |
 | `isActive` | scalar: Boolean | yes | default `true` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantProject
 
-PostgreSQL table: `accountant_v2_accountant_project`. Source: `schema.zmodel:5356`.
+PostgreSQL table: `accountant_v2_accountant_project`. Source: `schema.zmodel:5710`.
 
 Purpose: Independent Accountant books: independent journal project directory. Stored separately from the existing finance system.
 
@@ -7448,12 +7594,12 @@ Declared constraints and policies:
 | `name` | scalar: String | yes |  |  |  |
 | `description` | scalar: String | no |  |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantAudit
 
-PostgreSQL table: `accountant_v2_accountant_audit`. Source: `schema.zmodel:5370`.
+PostgreSQL table: `accountant_v2_accountant_audit`. Source: `schema.zmodel:5724`.
 
 Purpose: Independent Accountant books: API actor, action, resource and metadata. Stored separately from the existing finance system.
 
@@ -7478,12 +7624,12 @@ Declared constraints and policies:
 | `resourceId` | scalar: String | yes |  |  |  |
 | `after` | scalar: Json | yes | default `"{}"` |  |  |
 | `createdAt` | scalar: DateTime | yes | column `created_at`; default `now()` |  | Time this record was created. |
-| `updatedAt` | scalar: DateTime | yes | column `updated_at` |  | Time this record was last updated. |
+| `updatedAt` | scalar: DateTime | yes | column `updated_at`; default `now()` |  | Time this record was last updated. |
 | `deletedAt` | scalar: DateTime | no | column `deleted_at` |  | Soft-delete timestamp; null means the record is visible. |
 
 ### AccountantEcommerceSettings
 
-PostgreSQL table: `accountant_v2_ecommerce_settings`. Source: `schema.zmodel:5387`.
+PostgreSQL table: `accountant_v2_ecommerce_settings`. Source: `schema.zmodel:5741`.
 
 Purpose: Opt-in company ecommerce posting connection for new orders; account roles, activation time and exclusion baseline prevent accidental historical posting.
 
@@ -7498,6 +7644,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company identifier and primary key. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Company owning this accounting configuration. |
 | `enabled` | scalar: Boolean | yes | default `false` |  | Whether new ecommerce source writes post journals. |
@@ -7506,7 +7654,7 @@ Declared constraints and policies:
 
 ### AccountantErpSettings
 
-PostgreSQL table: `accountant_v2_erp_settings`. Source: `schema.zmodel:5397`.
+PostgreSQL table: `accountant_v2_erp_settings`. Source: `schema.zmodel:5755`.
 
 Purpose: Company-level ERP posting activation and default account-role selections.
 
@@ -7521,6 +7669,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
 | `enabled` | scalar: Boolean | yes | default `false` |  | Automatic ERP posting enabled. |
@@ -7529,7 +7679,7 @@ Declared constraints and policies:
 
 ### AccountantErpSource
 
-PostgreSQL table: `accountant_v2_erp_sources`. Source: `schema.zmodel:5406`.
+PostgreSQL table: `accountant_v2_erp_sources`. Source: `schema.zmodel:5768`.
 
 Purpose: ERP source posting snapshots and excluded history baseline; supports idempotent reversals and replacement journals.
 
@@ -7545,6 +7695,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Owning company. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
 | `sourceKey` | scalar: String | yes | column `source_key` |  | bill:<id> or expense:<id>. |
@@ -7555,7 +7707,7 @@ Declared constraints and policies:
 
 ### AccountantStockControl
 
-PostgreSQL table: `accountant_v2_stock_control`. Source: `schema.zmodel:5420`.
+PostgreSQL table: `accountant_v2_stock_control`. Source: `schema.zmodel:5786`.
 
 Purpose: Opt-in company inventory control that reconciles posted Stock to current product quantities and purchase costs.
 
@@ -7570,6 +7722,7 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company that owns the inventory control and source snapshot. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
 | `stockAccountId` | scalar: String | yes | column `stock_account_id` |  | Default Stock account for products without a posted purchase Stock mapping. |
@@ -7583,7 +7736,7 @@ Declared constraints and policies:
 
 ### AccountantUserSettings
 
-PostgreSQL table: `accountant_v2_user_settings`. Source: `schema.zmodel:5435`.
+PostgreSQL table: `accountant_v2_user_settings`. Source: `schema.zmodel:5804`.
 
 Purpose: Company account choices and activation for new salary and staff-credit postings.
 
@@ -7598,6 +7751,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company owning the staff accounting configuration. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
 | `enabled` | scalar: Boolean | yes | default `false` |  | Enables deferred source posting for staff ledger changes. |
@@ -7606,7 +7761,7 @@ Declared constraints and policies:
 
 ### AccountantUserSource
 
-PostgreSQL table: `accountant_v2_user_sources`. Source: `schema.zmodel:5444`.
+PostgreSQL table: `accountant_v2_user_sources`. Source: `schema.zmodel:5817`.
 
 Purpose: Stable staff source identity, frozen account choices and current double-entry journal, including excluded historical baselines.
 
@@ -7623,6 +7778,8 @@ Declared constraints and policies:
 
 | Field | Kind/type | Required | Column/default | Relation | Meaning |
 |---|---|---:|---|---|---|
+| `createdAt` | scalar: DateTime | no | column `created_at`; default `now()` |  | Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row. |
+| `updatedAt` | scalar: DateTime | no | column `updated_at`; default `now()` |  | Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date. |
 | `companyId` | scalar: String | yes | column `company_id` |  | Company owning the staff source. |
 | `company` | relation: Company | yes |  | companyId → Company.id | Owning company relation. |
 | `sourceKey` | scalar: String | yes | column `source_key` |  | Ledger type, source type and source ID; manual sources without source IDs use the ledger ID. |

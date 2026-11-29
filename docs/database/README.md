@@ -26,6 +26,22 @@ feature validation. Invoice programs use an in-memory adapter and isolated brows
 fixtures (`npm run test:invoice-programs`); their prepared migration is not applied
 by build, generation or runtime APIs.
 
+The prepared `20261128180000_application_row_timestamps` migration adds missing
+audit dates without backfilling unknown history, preserves existing column types
+and mappings, and maintains updated timestamps for raw SQL too. It is not applied.
+Validate its preparation from Storetools with:
+
+```bash
+node scripts/prepare-row-timestamps.mjs --check
+node scripts/validate-row-timestamps.mjs
+node tests/row-timestamps.test.mjs
+```
+
+The validator writes an isolated `.data/timestamps/schema.prisma` and does not
+replace active generated clients. Apply only after separate explicit approval,
+then regenerate/deploy clients. Extra timestamp columns on implicit relationship
+tables are SQL-owned; do not use `db push` to reconcile them. See `ARCH-schema.md`.
+
 For the new ecommerce Accountant connection, preview with
 `node scripts/apply-ecommerce-accounting.mjs` from Storetools, then use `--apply`
 to install only its status-history and ecommerce-accounting migrations. Existing

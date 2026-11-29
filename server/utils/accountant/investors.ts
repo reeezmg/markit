@@ -84,7 +84,7 @@ async function resolveInvestorUser(input: any) {
     // Serialize identity creation across companies as well as the company accounting lock.
     await db.$executeRawUnsafe(
         'SELECT pg_advisory_xact_lock(hashtext($1))',
-        `investor-user:${email}`
+        `user-email:${email}`
     );
     const existing = await context().db.$queryRawUnsafe(
         'SELECT id FROM users WHERE lower(email)=$1',

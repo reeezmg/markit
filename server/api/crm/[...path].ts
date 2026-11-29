@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery, getRequestURL, readBody, setHeader } from
 import { pool } from '../../db'
 import { crmActor, crmError, crmRequireManager } from '../../utils/crm-access'
 import { crmReady, crmRow, crmList, crmTableReady, readCrmSettings, saveCrmSettings, saveCrmRecord, archiveCrmRecords, crmStaffList } from '../../utils/crm'
-import { crmDetail, crmClientChoices, crmSummary, crmReports, crmImport, crmRead, linkCrmDocument } from '../../utils/crm-workflows'
+import { crmDetail, crmClientChoices, crmSummary, crmReports, crmImport, crmReadForActor, linkCrmDocument } from '../../utils/crm-workflows'
 import { crmKinds, crmCsv, type CrmKind } from '../../../utils/crm'
 import { crmCampaigns } from '../../utils/crm-campaigns'
 import { readSalesWorkflow } from '../../utils/sales-workflow'
@@ -58,7 +58,7 @@ export default defineEventHandler(async event=>{
         if(body.action==='archive')result=await archiveCrmRecords(db,actor,kind,body)
         else if(body.action==='assign'){
           crmRequireManager(actor);if(!Array.isArray(body.records)||!body.records.length||body.records.length>200)throw crmError('Select up to 200 records.')
-          for(const item of body.records){const row=await crmRead(db,actor,kind,String(item.id));await saveCrmRecord(db,actor,kind,{...crmRow(row),ownerId:body.ownerId,version:item.version},row.id)}result={count:body.records.length}
+          for(const item of body.records){const row=await crmReadForActor(db,actor,kind,String(item.id));await saveCrmRecord(db,actor,kind,{...crmRow(row),ownerId:body.ownerId,version:item.version},row.id)}result={count:body.records.length}
         }else throw crmError('Choose an available bulk action.')
       }
       else if(crmKinds.includes(kind)&&!id&&event.method==='GET')result=await crmList(db,actor,kind,query)

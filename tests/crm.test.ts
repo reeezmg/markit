@@ -7,7 +7,7 @@ import { createEvent } from 'h3'
 import { defaultCrmSettings, normalizeCrmRecord, normalizeCrmSettings, crmPhone, crmScore, crmCsv, parseCrmCsv, crmClientLocation, crmKinds, type CrmSalesRule } from '../utils/crm'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { crmWhere, crmList, crmRow, saveCrmRecord, saveCrmSettings, archiveCrmRecords } from '../server/utils/crm'
-import { crmImport, crmRead, linkCrmDocument } from '../server/utils/crm-workflows'
+import { crmImport, crmReadForActor, linkCrmDocument } from '../server/utils/crm-workflows'
 import { processCrmReminders } from '../server/utils/crm-reminders'
 import handler from '../server/api/crm/[...path]'
 import cron from '../server/api/cron/crm.get'
@@ -37,15 +37,15 @@ test('Rules baseline linked records, move only their deal once, audit and preser
   db.state.documents.quotes[0].status='SENT'
   const source=JSON.stringify(db.state.documents)
   assert.equal((await processCrmSalesRules(db,'a')).updated,1)
-  assert.equal((await crmRead(db,manager,'deals',deal.id)).stage_key,'proposal')
-  assert.equal((await crmRead(db,manager,'deals',other.id)).stage_key,'new')
+  assert.equal((await crmReadForActor(db,manager,'deals',deal.id)).stage_key,'proposal')
+  assert.equal((await crmReadForActor(db,manager,'deals',other.id)).stage_key,'new')
   assert.equal(JSON.stringify(db.state.documents),source)
   assert.equal((await processCrmSalesRules(db,'a')).updated,0)
   assert(db.state.tables.crm_audit.some((r:any)=>r.entity_id===deal.id&&r.action==='Sales rule applied'))
   // Reconfiguration starts a fresh baseline; no historical SENT replay.
   await saveCrmSettings(db,manager,{settings:{...settings,salesRules:[salesRule({stageKey:'negotiation'})]},version:1})
   assert.equal((await processCrmSalesRules(db,'a')).updated,0)
-  assert.equal((await crmRead(db,manager,'deals',deal.id)).stage_key,'proposal')
+  assert.equal((await crmReadForActor(db,manager,'deals',deal.id)).stage_key,'proposal')
 })
 
 test('Sales order links work; closed, backward, foreign-company and changed-client deals are protected',async()=>{
@@ -57,7 +57,7 @@ test('Sales order links work; closed, backward, foreign-company and changed-clie
   await assert.rejects(linkCrmDocument(db,manager,deal.id,{kind:'SALES_ORDER',documentId:'foreign'}),{statusCode:400})
   db.state.documents.sales_orders[0].status='CONFIRMED'
   assert.equal((await processCrmSalesRules(db,'a')).skipped,1)
-  assert.equal((await crmRead(db,manager,'deals',deal.id)).stage_key,'negotiation')
+  assert.equal((await crmReadForActor(db,manager,'deals',deal.id)).stage_key,'negotiation')
   settings.salesRules=[salesRule({event:'SALES_ORDER_CLOSED',stageKey:'won'})]
   await saveCrmSettings(db,manager,{settings,version:1})
   db.state.documents.sales_orders[0].client_id='different-client';db.state.documents.sales_orders[0].status='CLOSED'
@@ -83,7 +83,7 @@ test('Invoice payment events require payment changes and automatic losses requir
   await saveCrmSettings(db,manager,{settings,version:0})
   db.state.documents.bills[0].deleted=true
   assert.equal((await processCrmSalesRules(db,'a')).updated,1)
-  const lost=await crmRead(db,manager,'deals',deal.id);assert.equal(lost.status,'LOST');assert.equal(lost.loss_reason,'Invoice cancelled by customer')
+  const lost=await crmReadForActor(db,manager,'deals',deal.id);assert.equal(lost.status,'LOST');assert.equal(lost.loss_reason,'Invoice cancelled by customer')
 })
 
 test('Sales rule observations roll back with deal changes; re-enabling rules does not replay old states',async()=>{
@@ -98,7 +98,7 @@ test('Sales rule observations roll back with deal changes; re-enabling rules doe
   await db.query('BEGIN')
   await assert.rejects(processCrmSalesRules(failed,'a'),/Observation write failed/)
   await db.query('ROLLBACK')
-  assert.equal((await crmRead(db,manager,'deals',deal.id)).stage_key,'new')
+  assert.equal((await crmReadForActor(db,manager,'deals',deal.id)).stage_key,'new')
   assert.equal((await processCrmSalesRules(db,'a')).updated,1,'Retry after rollback can safely apply the change')
   await saveCrmSettings(db,manager,{settings:{...settings,salesRules:[salesRule({enabled:false})]},version:1})
   db.state.documents.quotes[0].status='DRAFT'
@@ -116,7 +116,7 @@ test('Displayed rule priority wins when multiple linked documents change before 
   await saveCrmSettings(db,manager,{settings,version:0})
   db.state.documents.quotes[0].status='SENT';db.state.documents.bills[0].payment_status='PAID'
   assert.equal((await processCrmSalesRules(db,'a')).updated,1)
-  assert.equal((await crmRead(db,manager,'deals',deal.id)).status,'WON')
+  assert.equal((await crmReadForActor(db,manager,'deals',deal.id)).status,'WON')
   assert.equal((await processCrmSalesRules(db,'a')).updated,0)
 })
 
@@ -230,9 +230,9 @@ test('Existing client identities are immediately available; CRM edits preserve m
 test('One shared identity has independently scoped company CRM attributes and versions',async()=>{
   const db=crmFixture(),id=db.seedClient('a');db.seedClient('b',id)
   const a=await saveCrmRecord(db,manager,'clients',{...contact,description:'Company A',version:0},id)
-  const b=await crmRead(db,{...manager,companyId:'b'},'clients',id);assert.equal(b.version,0);assert.equal(b.description,'')
+  const b=await crmReadForActor(db,{...manager,companyId:'b'},'clients',id);assert.equal(b.version,0);assert.equal(b.description,'')
   await assert.rejects(saveCrmRecord(db,manager,'clients',{...a,version:0},id),{statusCode:409})
-  await assert.rejects(crmRead(db,{...manager,companyId:'c'},'clients',id),{statusCode:404})
+  await assert.rejects(crmReadForActor(db,{...manager,companyId:'c'},'clients',id),{statusCode:404})
   assert.equal(db.state.memberships[1].crm_version,0)
 })
 test('Canonical client edits are reflected immediately; CRM cannot create, rename, merge or deactivate contacts',async()=>{
@@ -240,7 +240,7 @@ test('Canonical client edits are reflected immediately; CRM cannot create, renam
   assert.equal(row.phone,'9876543210');await assert.rejects(saveCrmRecord(db,manager,'clients',contact),{statusCode:400})
   await assert.rejects(saveCrmRecord(db,manager,'clients',{...row,name:'Different identity'},id),{statusCode:400})
   await assert.rejects(archiveCrmRecords(db,manager,'clients',{records:[row],archived:true}),{statusCode:400})
-  db.state.clients[0].name='Updated on client page';assert.equal((await crmRead(db,manager,'clients',id)).name,'Updated on client page')
+  db.state.clients[0].name='Updated on client page';assert.equal((await crmReadForActor(db,manager,'clients',id)).name,'Updated on client page')
   assert.equal(db.state.clients.length,1);assert.equal(db.state.memberships[0].status,true)
 })
 test('Unassigned clients may be claimed by staff; other owners and inactive memberships are protected',async()=>{

@@ -22,6 +22,7 @@ const billFinanceFields = new Set(['paymentMethod','paymentStatus','splitPayment
 const sourceWriteDenied = () => createError({statusCode:409,statusMessage:'Use the bill source API or dated credit receipts for financial changes'});
 for (const field of ['invoiceCode','dueDate','invoicePaymentTerms','subject']) billFinanceFields.add(field);
 const denied = () => createError({ statusCode: 403, statusMessage: 'Record or related data belongs to another company' });
+const userIdentityWriteDenied = () => createError({ statusCode: 409, statusMessage: 'Use registration or the Users page to create or reuse an email account' });
 
 function scopeRelations(modelName: string, args: any, ids: string[]): any {
   const result = { ...args };
@@ -44,6 +45,8 @@ async function validateData(modelName: string, data: any, ids: string[], parentC
   if (legacyArchives.has(modelName)) throw archiveWriteDenied();
   if (modelName === 'Payment' || modelName === 'Entry') throw sourceWriteDenied();
   if (Array.isArray(data)) { for (const row of data) await validateData(modelName, row, ids, parentCompany, db, creating); return; }
+  // Identity creation belongs to the locked email-reuse APIs, including nested writes.
+  if (modelName === 'User' && (creating || data.email !== undefined || data.id !== undefined)) throw userIdentityWriteDenied();
   if (modelName === 'GeneralPreference' && (data.pageName?.set ?? data.pageName) === 'sales-workflow') throw createError({ statusCode: 409, statusMessage: 'Use Company & Branches settings to change workflows.' });
   if (modelName === 'GeneralPreference' && (data.pageName?.set ?? data.pageName) === 'sidebar-navigation') throw createError({ statusCode: 409, statusMessage: 'Use Settings > Sidebar to change sidebar selections.' });
   if (quoteSources.has(modelName) || (modelName === 'GeneralPreference' && ['quotes','sales-orders','invoices','sales'].includes(data.pageName?.set ?? data.pageName))) throw quoteWriteDenied();
@@ -142,8 +145,9 @@ export function scopeOrganizationModelReads<T extends object>(client: T, activeI
       return new Proxy(delegate, {
         get(targetDelegate, operation, innerReceiver) {
           const method = Reflect.get(targetDelegate, operation, innerReceiver);
-          if (typeof operation !== 'string' || typeof method !== 'function' || (!reads.has(operation) && !writes.has(operation) && !((legacyArchives.has(model.name) || financialSources.has(model.name) || quoteSources.has(model.name) || model.name === 'GeneralPreference') && archiveMutations.has(operation)))) return method;
+          if (typeof operation !== 'string' || typeof method !== 'function' || (!reads.has(operation) && !writes.has(operation) && !((legacyArchives.has(model.name) || financialSources.has(model.name) || quoteSources.has(model.name) || model.name === 'GeneralPreference' || model.name === 'User') && archiveMutations.has(operation)))) return method;
           return async (args: any = {}) => {
+            if (model.name === 'User' && (['create','createMany','createManyAndReturn','upsert','updateManyAndReturn'].includes(operation) || args.data?.email !== undefined || args.data?.id !== undefined)) throw userIdentityWriteDenied();
             if (quoteSources.has(model.name) && archiveMutations.has(operation)) throw quoteWriteDenied();
             if (model.name === 'GeneralPreference' && ['createManyAndReturn','updateManyAndReturn'].includes(operation)) throw quoteWriteDenied();
             if (legacyArchives.has(model.name) && archiveMutations.has(operation)) throw archiveWriteDenied();

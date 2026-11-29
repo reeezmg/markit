@@ -34,6 +34,11 @@ The locally prepared `20261123190000_remove_crm_business_accounts` migration dro
 
 `crmClientSource` in `server/utils/crm.ts` is an inline SELECT over Client + CompanyClient, not a new table or database view. It returns canonical identity with company CRM attributes. Existing memberships appear immediately without import/linking. Until explicitly enriched, lifecycle/qualification derive from the existing flat pipeline stage; unassigned memberships may be claimed by eligible staff. CRM saves do not change that legacy pipeline, membership status, points or identity.
 
+Record readers have distinct exports for Nitro auto-imports: `crm.ts` exports
+`crmRead(db, companyId, kind, id, lock?)`; `crm-workflows.ts` exports
+`crmReadForActor(db, actor, kind, id)`, used by the CRM route and workflow helpers.
+The actor-based name avoids a duplicate `crmRead` auto-import warning.
+
 `crm-access.ts` rechecks live staff membership and company access. Writes require the same origin. Staff edit work they own/created and may claim unassigned client CRM attributes; managers control settings, reports, campaigns, archiving of CRM work and bulk assignment. CRM does not merge, archive, create or transfer client identities. Existing client-page operations retain those responsibilities.
 
 Writes use a company advisory lock, a transaction, optimistic versions and append-only audit evidence. Foreign references are checked in the selected company. New deal/activity foreign keys additionally enforce company membership. Missing CRM tables or membership columns return a setup state/503; no runtime code installs a schema.

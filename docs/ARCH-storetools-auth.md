@@ -170,7 +170,7 @@ Prisma helpers for seller auth. Uses `~/server/prisma` (bare client).
 
 | Function | Description |
 |---|---|
-| `findUserByEmail(email)` | Finds user with full nested include: `companies → company → pipeline, productinput, variantinput, address` |
+| `findUserByEmail(email)` | Trims/lowercases input and uses `findFirst` with `mode: 'insensitive'`; includes `companies → company → pipeline, productinput, variantinput, address` |
 | `findUserById(id)` | Finds user by id (no includes) |
 | `registerCompanyWithOwner(params)` | Creates company, creates or links the owner user, creates the Purchase expense category and pipeline, then provisions company-owned standard accounting accounts and defaults in one transaction; any failure rolls back registration |
 | `updatePassword(id, password)` | Updates hashed password |
@@ -181,6 +181,15 @@ Registration calls `initializeNewCompanyAccounts` from
 `server/utils/accountant/company-account-defaults.ts`. This configures selections
 without posting journals or enabling integrations. Company chart accounts and
 default settings commit together with the company and owner membership.
+
+Account emails use `utils/email.ts` normalization. `registerCompanyWithOwner`
+locks `user-email:<normalized email>` inside its transaction, rechecks the shared
+User and verifies the existing password before creating the company. It never
+replaces an existing user's password. The Users add API and investor-created users
+use the same advisory-lock key. This is application enforcement; no database
+schema/index changes were applied. Generated model writes cannot create User
+identities (including nested/bulk writes) or change their email/id; use the
+dedicated registration/staff flows.
 
 ### `auth/server/utils/clientdb.ts`
 

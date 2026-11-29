@@ -4,7 +4,7 @@ import { crmError, crmInput, crmRequireManager, crmCanEdit, type CrmActor } from
 import { crmAudit, crmRow, crmTableReady, readCrmSettings, crmTables, crmClientSource, saveCrmRecord, crmStaffList, type CrmDb } from './crm'
 import { readSalesWorkflow } from './sales-workflow'
 
-export async function crmRead(db:CrmDb,actor:CrmActor,kind:CrmKind,id:string){
+export async function crmReadForActor(db:CrmDb,actor:CrmActor,kind:CrmKind,id:string){
   const row=(await db.query(`SELECT r.*${kind==='deals'?',r.expected_close::text AS expected_close':''} FROM ${crmTables[kind]} r WHERE r.company_id=$1 AND r.id=$2`,[actor.companyId,id])).rows[0]
   if(!row)throw crmError('CRM record not found.',404)
   return row
@@ -28,7 +28,7 @@ export async function crmImport(db:CrmDb,actor:CrmActor,body:any){
     const r={...body.records[i]},id=String(r.clientId||'').trim()
     if(!id)throw crmError('clientId is required. Add new clients on the existing client page.')
     if(seen.has(id))throw crmError('The client appears more than once in this file.');seen.add(id)
-    const old=await crmRead(db,actor,'clients',id)
+    const old=await crmReadForActor(db,actor,'clients',id)
     if(old.archived||(!crmCanEdit(actor,old)&&(old.owner_id||old.created_by)))throw crmError('You cannot update this client CRM record.',403)
     const owner=r.ownerId||old.owner_id||(staff.some((m:any)=>m.id===actor.userId)?actor.userId:actor.manager?staff[0]?.id:actor.userId)
     if(!staff.some((m:any)=>m.id===owner)||!actor.manager&&owner!==actor.userId&&owner!==old.owner_id)throw crmError('Choose an eligible company owner.')
@@ -62,13 +62,13 @@ export async function crmImport(db:CrmDb,actor:CrmActor,body:any){
   return {count:ids.length,ids}
 }
 export async function linkCrmDocument(db:CrmDb,actor:CrmActor,id:string,body:any){
-  const deal=await crmRead(db,actor,'deals',id)
+  const deal=await crmReadForActor(db,actor,'deals',id)
   if(!crmCanEdit(actor,deal)||deal.archived)throw crmError('You cannot edit this deal.',403)
   const definitions:Record<string,{table:string;deleted:string}>={QUOTE:{table:'quotes',deleted:'AND deleted=false'},BILL:{table:'bills',deleted:"AND deleted=false AND is_markit=false AND COALESCE(type::text,'BILL')='BILL'"},SALES_ORDER:{table:'sales_orders',deleted:'AND deleted=false'},ORDER:{table:'ecomm_orders',deleted:''}}
   const definition=Object.hasOwn(definitions,body.kind)?definitions[body.kind]:null;if(!definition)throw crmError('Choose a quotation, invoice or order.')
   const document=(await db.query(`SELECT id,client_id FROM ${definition.table} WHERE company_id=$1 AND id=$2 ${definition.deleted}`,[actor.companyId,String(body.documentId||'')])).rows[0]
   if(!document)throw crmError('The document does not belong to this company.')
-  if(deal.client_id){const contact=await crmRead(db,actor,'clients',deal.client_id);if(document.client_id!==contact.id)throw crmError('Choose a document for this deal’s client.')}
+  if(deal.client_id){const contact=await crmReadForActor(db,actor,'clients',deal.client_id);if(document.client_id!==contact.id)throw crmError('Choose a document for this deal’s client.')}
   await db.query(`INSERT INTO crm_document_links(id,company_id,deal_id,kind,document_id,created_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(company_id,deal_id,kind,document_id) DO NOTHING`,[randomUUID(),actor.companyId,id,body.kind,document.id,actor.userId])
   await crmAudit(db,actor,'deals',id,'Linked '+body.kind,null,{documentId:document.id})
   const {processCrmSalesRules}=await import('./crm-sales-rules')
@@ -100,9 +100,9 @@ export async function crmCommerce(db:CrmDb,company:string,clientId:string|null){
   return commerce
 }
 export async function crmDetail(db:CrmDb,actor:CrmActor,kind:CrmKind,id:string){
-  const record=await crmRead(db,actor,kind,id),company=actor.companyId
+  const record=await crmReadForActor(db,actor,kind,id),company=actor.companyId
   const labels:any={ownerName:(await crmStaffList(db,company)).find((member:any)=>member.id===record.owner_id)?.name||'Former team member'}
-  if(record.client_id){const contact=await crmRead(db,actor,'clients',record.client_id);labels.clientName=contact.name;labels.linkedClientId=contact.client_id}
+  if(record.client_id){const contact=await crmReadForActor(db,actor,'clients',record.client_id);labels.clientName=contact.name;labels.linkedClientId=contact.client_id}
   const relation=kind==='clients'?'client_id':kind==='deals'?'deal_id':null
   const activities=relation?(await db.query(`SELECT * FROM crm_activities WHERE company_id=$1 AND ${relation}=$2 AND archived=false ORDER BY created_at DESC,id LIMIT 100`,[company,id])).rows:[]
   const audit=(await db.query(`SELECT a.*,cu.name AS actor_name FROM crm_audit a LEFT JOIN company_users cu ON cu.company_id=a.company_id AND cu.user_id=a.actor_id WHERE a.company_id=$1 AND a.entity_type=$2 AND a.entity_id=$3 ORDER BY a.created_at DESC,a.id LIMIT 100`,[company,kind,id])).rows

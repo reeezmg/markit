@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { createApp, eventHandler, readBody, splitCookiesString, toWebHandler, useSession } from 'h3';
 import { useChunkedAuthSession } from '../auth/server/utils/chunked-session';
 import { packSelectedAccounts, unpackSelectedAccounts } from '../server/utils/selected-accounts-codec';
+import { normalizeEmail } from '../utils/email';
 
 async function main() {
   const config = { name: 'nuxt-session', password: 'cookie-size-test-password-over-32-characters', cookie: { secure: true, sameSite: 'none' as const, maxAge: 31536000 } };
@@ -28,7 +29,7 @@ async function main() {
     status: true, phone: fixture.companyPhone, type: 'RETAIL',
     productinput: { name: true, brand: true, category: true },
     variantinput: { name: true, qty: true, sizes: true } };
-  const bindings = { eventHandler, readBody,
+  const bindings = { eventHandler, readBody, normalizeEmail,
     useAuthSession: (event: any) => useChunkedAuthSession(event, config),
     loadSelectedAccounts: async () => unpackSelectedAccounts(fixture.selectedAccountsPacked),
     packSelectedAccounts, unpackSelectedAccounts,

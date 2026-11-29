@@ -32,6 +32,36 @@ migration or deletion of historical financial data.
 
 # Markit v1 - Project Architecture Guide
 
+## Row timestamps (local preparation)
+
+`schema.zmodel` declares `createdAt` and `updatedAt` for every concrete application
+model. Prepared migration `20261128180000_application_row_timestamps` targets the
+205 modeled tables plus the implicit `_try_n_buy_company` and
+`_try_n_buy_company_locations` relationship tables. Framework `_prisma_migrations`,
+PostGIS `spatial_ref_sys` and archive schemas are excluded.
+
+The 157 new fields on 104 models are nullable. The migration does not infer older
+creation/last-change dates: new columns remain NULL for existing rows, while future
+inserts receive defaults. Existing timestamp types, mappings (including camel-case
+physical columns), values and business-date meanings are preserved. Bill.createdAt
+and TokenEntry.createdAt remain required input dates without declarative defaults.
+
+All model `updatedAt` fields declare `@default(now()) @updatedAt`. The prepared
+database BEFORE UPDATE trigger maintains each actual updated column for raw SQL
+and Prisma writers. Unchanged rows do not advance. It only changes the incoming
+row's updated timestamp, without additional DML or changes to financial signatures
+or amounts. Existing editable creation/document dates are not made immutable.
+Implicit relationship timestamps are SQL-owned; Prisma's implicit relation API
+does not expose additional join columns.
+
+`scripts/prepare-row-timestamps.mjs` generates reviewed SQL and `targets.json` from
+the model catalog without database access. `scripts/validate-row-timestamps.mjs`
+generates an isolated Prisma schema under `.data/timestamps` and checks its DMMF.
+Active generated clients are unchanged. `tests/row-timestamps.test.mjs` checks
+coverage, legacy mappings and no-backfill/transaction boundaries without database
+writes or schema creation. This migration is **not applied**; separate explicit
+approval is required. Regenerate/deploy runtime clients only after application.
+
 ## Ecommerce pickup schedule separation (local preparation)
 
 `EcommPickupRequest` in `schema.zmodel` owns warehouse-level pickup bookings.

@@ -1,0 +1,1865 @@
+[
+  {
+    "model": null,
+    "table": "_try_n_buy_company",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": null,
+    "table": "_try_n_buy_company_locations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountLedgerEntry",
+    "table": "account_ledger_entries",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountTransfer",
+    "table": "account_transfers",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAccountOpeningBalance",
+    "table": "accountant_v2_account_opening_balances",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAccountTransfer",
+    "table": "accountant_v2_account_transfers",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAudit",
+    "table": "accountant_v2_accountant_audit",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantClient",
+    "table": "accountant_v2_accountant_clients",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantContact",
+    "table": "accountant_v2_accountant_contact",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantPreference",
+    "table": "accountant_v2_accountant_preferences",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantProject",
+    "table": "accountant_v2_accountant_project",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAccountingAccount",
+    "table": "accountant_v2_accounting_accounts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAccountingBudget",
+    "table": "accountant_v2_accounting_budgets",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAssetDepreciation",
+    "table": "accountant_v2_asset_depreciations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantAssetDisposal",
+    "table": "accountant_v2_asset_disposals",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantCurrencyAdjustment",
+    "table": "accountant_v2_currency_adjustments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantDistributorMapping",
+    "table": "accountant_v2_distributor_mappings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantDistributorSettings",
+    "table": "accountant_v2_distributor_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantDistributorSource",
+    "table": "accountant_v2_distributor_sources",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantEcommerceSettings",
+    "table": "accountant_v2_ecommerce_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantErpSettings",
+    "table": "accountant_v2_erp_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantErpSource",
+    "table": "accountant_v2_erp_sources",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantFixedAssetCategory",
+    "table": "accountant_v2_fixed_asset_categories",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantFixedAsset",
+    "table": "accountant_v2_fixed_assets",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantInvestorEvent",
+    "table": "accountant_v2_investor_events",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantInvestorTerm",
+    "table": "accountant_v2_investor_terms",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantInvestor",
+    "table": "accountant_v2_investors",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantJournalTemplate",
+    "table": "accountant_v2_journal_templates",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantLoanEvent",
+    "table": "accountant_v2_loan_events",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantLoan",
+    "table": "accountant_v2_loans",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantManualJournalLine",
+    "table": "accountant_v2_manual_journal_lines",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantManualJournal",
+    "table": "accountant_v2_manual_journals",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantRecurringJournalProfile",
+    "table": "accountant_v2_recurring_journal_profiles",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantStockControl",
+    "table": "accountant_v2_stock_control",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantTransactionLock",
+    "table": "accountant_v2_transaction_locks",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantUserSettings",
+    "table": "accountant_v2_user_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AccountantUserSource",
+    "table": "accountant_v2_user_sources",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Account",
+    "table": "accounts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Address",
+    "table": "addresses",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AiChatMessage",
+    "table": "ai_chat_messages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AiChat",
+    "table": "ai_chats",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AiMemory",
+    "table": "ai_memories",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AiProviderCredential",
+    "table": "ai_provider_credentials",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AiUsageEvent",
+    "table": "ai_usage_events",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AttendanceAdjustment",
+    "table": "attendance_adjustments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "AttendanceLog",
+    "table": "attendance_logs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Attendance",
+    "table": "attendances",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "BankAccount",
+    "table": "bank_accounts",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updatedAt",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "BillHistory",
+    "table": "bill_history",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Bill",
+    "table": "bills",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": false
+  },
+  {
+    "model": "Brand",
+    "table": "brands",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CapPushToken",
+    "table": "cap_push_token",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Cart",
+    "table": "cart",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updatedAt",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CartCompanyClient",
+    "table": "cart_company_client",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CashAccount",
+    "table": "cash_accounts",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updatedAt",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Category",
+    "table": "categories",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ClientConversation",
+    "table": "client_conversations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ClientCredit",
+    "table": "client_credits",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Client",
+    "table": "clients",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Collection",
+    "table": "collections",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Company",
+    "table": "companies",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CompanyClient",
+    "table": "company_clients",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CompanyHoliday",
+    "table": "company_holidays",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CompanyPenalty",
+    "table": "company_penalties",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CompanyUser",
+    "table": "company_users",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppConnection",
+    "table": "connect_whatsapp_connections",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppMessage",
+    "table": "connect_whatsapp_messages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Conversation",
+    "table": "conversations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CouponClient",
+    "table": "coupon_clients",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CouponUsage",
+    "table": "coupon_usages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Coupon",
+    "table": "coupons",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CrmActivity",
+    "table": "crm_activities",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CrmAudit",
+    "table": "crm_audit",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CrmDeal",
+    "table": "crm_deals",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CrmDocumentLink",
+    "table": "crm_document_links",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CrmSettings",
+    "table": "crm_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomField",
+    "table": "custom_fields",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomObject",
+    "table": "custom_objects",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomRecord",
+    "table": "custom_records",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomRelationship",
+    "table": "custom_relationships",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomValue",
+    "table": "custom_values",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomerProductNumbering",
+    "table": "customer_product_numbering",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomerProduct",
+    "table": "customer_products",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "CustomerServiceAgreement",
+    "table": "customer_service_agreements",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryNotification",
+    "table": "delivery_notifications",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartnerBonus",
+    "table": "delivery_partner_bonuses",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartnerEarnings",
+    "table": "delivery_partner_earnings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartnerPayout",
+    "table": "delivery_partner_payouts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartnerPenalty",
+    "table": "delivery_partner_penalties",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartnerWalletTransaction",
+    "table": "delivery_partner_wallet_transactions",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DeliveryPartner",
+    "table": "delivery_partners",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DispatchAssignment",
+    "table": "dispatch_assignments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DispatchAttempt",
+    "table": "dispatch_attempts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DistributorCompany",
+    "table": "distributor_companies",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DistributorCredit",
+    "table": "distributor_credits",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DistributorPaymentAllocation",
+    "table": "distributor_payment_allocations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DistributorPayment",
+    "table": "distributor_payments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Distributor",
+    "table": "distributors",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "DocumentStatusHistory",
+    "table": "document_status_history",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommBlog",
+    "table": "ecomm_blogs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommCart",
+    "table": "ecomm_carts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommCheckout",
+    "table": "ecomm_checkouts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommContactMessage",
+    "table": "ecomm_contact_messages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommCrmActivity",
+    "table": "ecomm_crm_activities",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommFaq",
+    "table": "ecomm_faqs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommFeedback",
+    "table": "ecomm_feedback",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommGallery",
+    "table": "ecomm_gallery",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommMarketingAudit",
+    "table": "ecomm_marketing_audit",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommMarketingAutomation",
+    "table": "ecomm_marketing_automations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommMarketingCampaign",
+    "table": "ecomm_marketing_campaigns",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommMarketingJob",
+    "table": "ecomm_marketing_jobs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommMarketingVerification",
+    "table": "ecomm_marketing_verifications",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommOrderRequest",
+    "table": "ecomm_order_requests",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommOrderStatusHistory",
+    "table": "ecomm_order_status_history",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommOrder",
+    "table": "ecomm_orders",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommPaymentIntent",
+    "table": "ecomm_payment_intents",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommPaymentVerification",
+    "table": "ecomm_payment_verifications",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommPickupLocation",
+    "table": "ecomm_pickup_locations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommPickupRequest",
+    "table": "ecomm_pickup_requests",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommProductReview",
+    "table": "ecomm_product_reviews",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EcommWishlist",
+    "table": "ecomm_wishlists",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EditEnvironment",
+    "table": "edit_environment",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EditSession",
+    "table": "edit_session",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EditSessionMessage",
+    "table": "edit_session_message",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EditTurn",
+    "table": "edit_turn",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "EmailOtp",
+    "table": "email_otp",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Entry",
+    "table": "entries",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ExpenseCategory",
+    "table": "expense_categories",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Expense",
+    "table": "expenses",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "GeneralPreference",
+    "table": "general_preferences",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Investment",
+    "table": "investments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Item",
+    "table": "items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "LeaveApplication",
+    "table": "leave_applications",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "LikeCompanyClient",
+    "table": "like_company_client",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Like",
+    "table": "likes",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updatedAt",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "MaintenanceOccurrence",
+    "table": "maintenance_occurrences",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "MarkitBill",
+    "table": "markit_bills",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Message",
+    "table": "messages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "MoneyTransaction",
+    "table": "money_transactions",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Notification",
+    "table": "notifications",
+    "createdColumn": "createdAt",
+    "updatedColumn": "updatedAt",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "OrderStatusEvent",
+    "table": "order_status_events",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Payment",
+    "table": "payments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PayrollAdjustment",
+    "table": "payroll_adjustments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PayrollCycleLine",
+    "table": "payroll_cycle_lines",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PayrollCycle",
+    "table": "payroll_cycles",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Pipeline",
+    "table": "pipelines",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ProductCustomField",
+    "table": "product_custom_fields",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Productinput",
+    "table": "product_inputs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ProductServiceLink",
+    "table": "product_service_links",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Product",
+    "table": "products",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ProjectTask",
+    "table": "project_tasks",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ProjectUser",
+    "table": "project_users",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Project",
+    "table": "projects",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PurchaseOrder",
+    "table": "purchase_orders",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PurchaseReturnItem",
+    "table": "purchase_return_items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PurchaseReturn",
+    "table": "purchase_returns",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "PushToken",
+    "table": "push_token",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "QuoteCustomFieldValue",
+    "table": "quote_custom_field_values",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "QuoteItem",
+    "table": "quote_items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Quote",
+    "table": "quotes",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RecurringExpenseOccurrence",
+    "table": "recurring_expense_occurrences",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RecurringExpense",
+    "table": "recurring_expenses",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RecurringInvoiceOccurrence",
+    "table": "recurring_invoice_occurrences",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RecurringInvoice",
+    "table": "recurring_invoices",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RetainerEvent",
+    "table": "retainer_events",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "RetainerInvoice",
+    "table": "retainer_invoices",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "SalaryConfig",
+    "table": "salary_configs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "SalaryPayment",
+    "table": "salary_payments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "SalesOrderItem",
+    "table": "sales_order_items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "SalesOrder",
+    "table": "sales_orders",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "SaveErrorRequest",
+    "table": "save_error_requests",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceAudit",
+    "table": "service_audit",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceCharge",
+    "table": "service_charges",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceConfigurationRevision",
+    "table": "service_configuration_revisions",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceConfiguration",
+    "table": "service_configurations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceJob",
+    "table": "service_jobs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceReading",
+    "table": "service_readings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ServiceReminder",
+    "table": "service_reminders",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ShiftAssignment",
+    "table": "shift_assignments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Shift",
+    "table": "shifts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "ShippingBox",
+    "table": "shipping_boxes",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StatementBatch",
+    "table": "statement_batches",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StatementMapping",
+    "table": "statement_mappings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StatementRow",
+    "table": "statement_rows",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StorefrontAgentSession",
+    "table": "storefront_agent_sessions",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StorefrontDesignProfile",
+    "table": "storefront_design_profiles",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StorefrontMemory",
+    "table": "storefront_memory",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StorefrontPage",
+    "table": "storefront_pages",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "StorefrontSource",
+    "table": "storefront_sources",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(6) with time zone",
+    "updatedType": "timestamp(6) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Subcategory",
+    "table": "subcategories",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "TokenEntry",
+    "table": "token_entries",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": false
+  },
+  {
+    "model": "TrynbuyCartItem",
+    "table": "trynbuy_cart_items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "TrynbuyReturnedItem",
+    "table": "trynbuy_returned_items",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Trynbuy",
+    "table": "trynbuys",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "UserClient",
+    "table": "user_clients",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "UserConversation",
+    "table": "user_conversations",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "UserCreditTransaction",
+    "table": "user_credit_transactions",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "UserLedgerEntry",
+    "table": "user_ledger_entries",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "User",
+    "table": "users",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Variantinput",
+    "table": "variant_inputs",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "VariantSizeBarcode",
+    "table": "variant_size_barcodes",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "Variant",
+    "table": "variants",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) without time zone",
+    "updatedType": "timestamp(3) without time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppInstallationAppointment",
+    "table": "whatsapp_installation_appointments",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppNotificationContact",
+    "table": "whatsapp_notification_contacts",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppNotificationOutbox",
+    "table": "whatsapp_notification_outbox",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppNotificationSettings",
+    "table": "whatsapp_notification_settings",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  },
+  {
+    "model": "WhatsAppNotificationSource",
+    "table": "whatsapp_notification_sources",
+    "createdColumn": "created_at",
+    "updatedColumn": "updated_at",
+    "createdType": "timestamp(3) with time zone",
+    "updatedType": "timestamp(3) with time zone",
+    "createdDefault": true
+  }
+]

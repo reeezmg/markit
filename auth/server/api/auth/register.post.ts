@@ -1,12 +1,14 @@
 import { registerCompanyWithOwner } from '../../utils/db';
 import { Prisma, type CompanyType } from '@prisma/client';
+import { normalizeEmail } from '~/utils/email';
+import { z } from 'zod';
 
 const VALID_COMPANY_TYPES = new Set(['seller', 'buyer', 'retail', 'service']);
 const VALID_PLANS = new Set(['free', 'lite', 'pro']);
 
 export default eventHandler(async (event) => {
     const body = await readBody(event);
-    const email = String(body.email || '').trim().toLowerCase();
+    const email = normalizeEmail(body.email);
     const name = String(body.name || '').trim();
     const companyname = String(body.companyname || '').trim();
     const password = String(body.password || '');
@@ -18,6 +20,9 @@ export default eventHandler(async (event) => {
             message: 'Email, name, company name, and password are required.',
             statusCode: 400,
         });
+    }
+    if (!z.string().email().safeParse(email).success) {
+        throw createError({ statusCode: 400, message: 'Invalid email format.' });
     }
 
     if (!VALID_COMPANY_TYPES.has(companyType)) {
@@ -58,9 +63,9 @@ export default eventHandler(async (event) => {
             email,
             hashedPassword,
             name,
-            existingUserId: existingUser?.id,
         });
     } catch (err) {
+        if ((err as { statusCode?: number }).statusCode === 401) throw err;
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
             throw createError({
                 message: 'An account with these details already exists.',

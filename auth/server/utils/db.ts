@@ -2,11 +2,14 @@ import type { Address } from '@prisma/client';
 import { prisma } from '~/server/prisma';
 import type { Prisma } from '@prisma/client';
 import { initializeNewCompanyAccounts } from '~/server/utils/accountant/company-account-defaults';
+import { normalizeEmail } from '~/utils/email';
+import { lockUserEmail } from '~/server/utils/user-email';
+import { createError } from 'h3';
 
 
 export async function findUserByEmail(email: string) {
-    return prisma.user.findUnique({
-        where: { email },
+    return prisma.user.findFirst({
+        where: { email: { equals: normalizeEmail(email), mode: 'insensitive' } },
         include:{ 
                 companies:{ 
                         include:{ 
@@ -41,13 +44,20 @@ export async function registerCompanyWithOwner(params: {
     email: string;
     hashedPassword: string;
     name: string;
-    /** Set when the email already has a User row — links that user to the new company instead of creating one. */
-    existingUserId?: string;
 }) {
-    const { company, email, hashedPassword, name, existingUserId } = params;
+    const { company, hashedPassword, name } = params;
 
     return prisma.$transaction(
         async (tx) => {
+            const email = await lockUserEmail(tx, params.email);
+            // Recheck after the lock: a simultaneous staff/registration request may have created it.
+            const existingUser = await tx.user.findFirst({
+                where: { email: { equals: email, mode: 'insensitive' } },
+                select: { id: true, password: true },
+            });
+            if (existingUser && existingUser.password !== hashedPassword) {
+                throw createError({ statusCode: 401, message: "Password doesn't match." });
+            }
             const createdCompany = await tx.company.create({
                 data: company,
             });
@@ -59,9 +69,9 @@ export async function registerCompanyWithOwner(params: {
                 name,
             };
 
-            if (existingUserId) {
+            if (existingUser) {
                 await tx.user.update({
-                    where: { id: existingUserId },
+                    where: { id: existingUser.id },
                     data: { companies: { create: [companyUser] } },
                 });
             } else {

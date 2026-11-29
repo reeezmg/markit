@@ -16,9 +16,10 @@ salary, payroll and staff-credit source movement remains transactional.
 - `server/api/user/report.get.ts` — user report API
 - `server/api/getuser.get.ts` — lightweight user list API (used by userStore)
 - `stores/user.ts` — Pinia store for global user list
+- `server/api/users/add.post.ts` + `server/utils/add-company-user.ts` — transactional account reuse and staff membership creation/restoration
 
 **ZenStack hooks used:**
-`useFindManyCompanyUser`, `useCountCompanyUser`, `useFindUniqueUser`, `useCreateUser`, `useUpdateUser`, `useUpdateCompanyUser`, `useFindManyEntry`, `useCountEntry`, `useFindManyExpense`, `useCountExpense`, `useFindManyExpenseCategory`
+`useFindManyCompanyUser`, `useCountCompanyUser`, `useUpdateCompanyUser`, `useFindManyEntry`, `useCountEntry`, `useFindManyExpense`, `useCountExpense`, `useFindManyExpenseCategory`
 
 **Tables touched:** `company_users`, `users`, `entries` (for sales detail), `expenses` (for expense detail)
 
@@ -39,9 +40,11 @@ salary, payroll and staff-credit source movement remains transactional.
 - **Left panel behavior:** pre-selection shows table layout; after selecting a user, left panel switches to WhatsApp-style compact list rows (`name` on top, smaller `ROLE - code` below)
 - **Layout:** two-pane bordered layout (`left user panel + right detail panel`) with responsive width change when a user is selected
 - **Table columns:** `Name`, `Email`, `Phone`, `Code`, `Role`, `Status`, `Actions`
-- **Add user:** checks if email already exists via `useFindUniqueUser`
-  - Existing user → creates new `CompanyUser` (user joins this company, no new `User` created)
-  - New user → creates `User` with password = `hash(email)` as default + `CompanyUser`
+- **Add user:** calls `POST /api/users/add` in the selected form company. The server requires admin/manager access (only admins may add admins), trims/lowercases email and looks up the shared User case-insensitively under a `user-email:<email>` advisory lock.
+  - Existing user → creates a `CompanyUser` without changing the shared credentials; an existing non-deleted membership returns 409 with instructions to edit it.
+  - Deleted membership → restores that same `CompanyUser`, retaining its code, opening balance and history.
+  - New user → creates a lowercase-email `User` with password = `hash(normalized email)` as default + `CompanyUser`.
+  - Company counter allocation and identity/membership changes share one transaction. The page invalidates CompanyUser queries after success. Email is read-only in the edit form.
 - **Edit:** updates `CompanyUser.name`, `CompanyUser.role`, and optional `CompanyUser.phone`
 - **Delete:** soft delete — sets `deleted: true, status: false` on `CompanyUser`. Safety: cannot delete last admin. If deleting self → calls `authLogout()`
 - **Toggle status:** flips `CompanyUser.status` individually via `useUpdateCompanyUser`
@@ -59,9 +62,9 @@ Forgot password to establish credentials. The new role does not grant Accountant
 management access. The Users role selector also includes Investor.
 
 **Add user flow:**
-1. Enter email → `checkEmailExist(email)` → if exists, link to company via `CreateCompanyUser` with existing userId
-2. If new: `CreateUser` writes email/password and nests `companies.create` for the membership's name, role, phone and company. `users` has no name column; names belong to `company_users`.
-3. Password defaults to hashed email for new users
+1. Enter email → `/api/users/add` validates and normalizes the email server-side; the page also normalizes it on blur/submit.
+2. The server reuses the global User by normalized email, creates or restores the company membership, and rejects an already-linked non-deleted user. `users` has no name column; names belong to `company_users`.
+3. Password defaults to hashed lowercase email only for new users; existing credentials are preserved. Generated User creation/email changes are blocked by `organizationModelScope.ts`, including nested/bulk creation.
 
 4. Modal also accepts optional phone number and stores it on `CompanyUser.phone`
 

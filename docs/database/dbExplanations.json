@@ -21,6 +21,7 @@
     "WhatsAppMessage": {
       "purpose": "Connection-owned message intent, Meta identifier and delivery state or signed inbound event; duplicates are suppressed by request/Meta IDs.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Outbound client request UUID for deduplication, or server-generated inbound UUID.",
         "connectionId": "Connection owning this message and its tenant boundary.",
         "connection": "Parent WhatsApp connection; deletion cascades to message history.",
@@ -39,6 +40,7 @@
     "WhatsAppNotificationSettings": {
       "purpose": "Company notification master switch, template bindings and activation baseline; dedicated admin APIs only.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "companyId": "Owning company; dedicated APIs enforce tenant authorization.",
         "company": "Owning company; deletion cascades to these records.",
         "enabled": "Master opt-in; disabled companies do not enqueue or send notifications.",
@@ -51,6 +53,7 @@
     "WhatsAppNotificationContact": {
       "purpose": "Company/client permission record bound to an explicit WhatsApp recipient and saved client phone; signed STOP revokes permissions.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "id": "Server-generated record UUID.",
         "companyId": "Owning company; dedicated APIs enforce tenant authorization.",
         "company": "Owning company; deletion cascades to these records.",
@@ -67,6 +70,8 @@
     "WhatsAppNotificationSource": {
       "purpose": "Last committed business snapshot observed by the company notification scanner; prevents historical and repeated event sends.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Owning company; dedicated APIs enforce tenant authorization.",
         "company": "Owning company; deletion cascades to these records.",
         "sourceType": "Business source family used to resolve fresh committed state.",
@@ -114,6 +119,7 @@
     "CrmSettings": {
       "purpose": "Versioned company sales CRM configuration: pipelines, sources, tags, scoring, saved contact segments and internal follow-up rules. Dedicated CRM migration is prepared only.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "companyId": "Owning company; every dedicated CRM query and relationship is scoped to this company.",
         "company": "Owning company relation; company deletion cascades to its CRM records.",
         "settings": "Validated JSON for stable pipeline/stage keys, sources, tags, custom field definitions, scoring weights, segments and internal follow-ups.",
@@ -186,6 +192,7 @@
     "CrmDocumentLink": {
       "purpose": "Explicit company-checked quotation, invoice or ecommerce-order reference on a deal; linking preserves the source document.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Server-generated UUID identifying this CRM record.",
         "companyId": "Owning company; every dedicated CRM query and relationship is scoped to this company.",
         "company": "Owning company relation; company deletion cascades to its CRM records.",
@@ -200,6 +207,7 @@
     "CrmAudit": {
       "purpose": "Append-only company CRM actor, action and before/after evidence retained after record archiving.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Server-generated UUID identifying this CRM record.",
         "companyId": "Owning company; every dedicated CRM query and relationship is scoped to this company.",
         "company": "Owning company relation; company deletion cascades to its CRM records.",
@@ -221,6 +229,8 @@
     "DistributorCompany": {
       "purpose": "Associates a distributor with a company.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "expenses": "Expenses assigned to this distributor within this company.",
         "distributorId": "Distributor associated with this purchase or payment.",
         "companyId": "Company that owns this DistributorCompany record; use it when scoping tenant data.",
@@ -239,6 +249,8 @@
       "purpose": "Defines a tenant store, its settings, numbering counters, and operational configuration.",
       "fields": {
         "id": "Primary key identifying this Company record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "crmSettings": "Company’s versioned dedicated sales CRM settings.",
         "crmDeals": "Company opportunities and their sales outcomes.",
         "crmTasks": "Company CRM activities: tasks, meetings and logged conversations.",
@@ -459,6 +471,8 @@
       "purpose": "Stores company-level product form input choices and toggles, including whether product dimensions can be entered.",
       "fields": {
         "id": "Primary key identifying this Productinput record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "name": "Human-readable name of this Productinput record.",
         "brand": "Whether or how the product form accepts a brand.",
         "category": "Category assigned to this Productinput record.",
@@ -473,6 +487,8 @@
       "purpose": "Stores company-level variant form input choices and toggles, including size labels and dimensions.",
       "fields": {
         "id": "Primary key identifying this Variantinput record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "name": "Human-readable name of this Variantinput record.",
         "code": "Short code identifying this Variantinput record.",
         "sprice": "Selling-price input configuration for a variant.",
@@ -556,6 +572,8 @@
     "CustomValue": {
       "purpose": "Stores one typed field value for a custom record without JSONB.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Owning company for record and field constraints.",
         "objectId": "Object shared by the record and field.",
         "recordId": "Record receiving this value.",
@@ -572,6 +590,7 @@
     "CustomRelationship": {
       "purpose": "Links a custom record to another custom record or a core entity identifier.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Stable relationship identifier.",
         "companyId": "Owning company for all custom-record foreign keys.",
         "sourceObjectId": "Object containing the source record and relation field.",
@@ -591,6 +610,8 @@
       "purpose": "Stores a named company preference, including storefront provider configuration.",
       "fields": {
         "id": "Primary key identifying this GeneralPreference record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "pageName": "Settings page or feature that owns this preference.",
         "key": "Stable key identifying this preference or field.",
         "value": "Stored value of this named preference. sidebar-navigation/defaults stores versioned company section/page visibility with optimistic revision; missing preferences enable only ERP, with CRM, Storetools and Connect disabled. Explicit company choices override defaults; defaults-backup preserves the previous JSON. Dedicated admin/manager APIs own these writes; no schema change.",
@@ -603,6 +624,8 @@
       "purpose": "Stores supplier identity and company-specific contact details.",
       "fields": {
         "id": "Primary key identifying this Distributor record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "accountantSettings": "",
         "accountantSources": "",
         "accountantLines": "",
@@ -648,6 +671,7 @@
     "DistributorPayment": {
       "purpose": "Records payment made toward a distributor purchase or balance.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this DistributorPayment record.",
         "createdAt": "Time this DistributorPayment record was created.",
         "paymentNo": "Company-local number assigned to this distributor payment.",
@@ -670,6 +694,8 @@
     "DistributorPaymentAllocation": {
       "purpose": "Allocates one distributor payment across purchase orders; schema applied with Prisma db push on 2026-10-11.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique allocation identity.",
         "companyId": "Company owning the payment and purchase order; validated by the raw payment API.",
         "paymentId": "Parent payment; deleting it cascades its allocations.",
@@ -682,6 +708,7 @@
     "DistributorCredit": {
       "purpose": "Records credit owed to a distributor.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this DistributorCredit record.",
         "createdAt": "Time this DistributorCredit record was created.",
         "creditNo": "Company-local number assigned to this distributor credit.",
@@ -720,6 +747,7 @@
     "PurchaseReturnItem": {
       "purpose": "Records items included in a distributor return.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this PurchaseReturnItem record.",
         "createdAt": "Time this PurchaseReturnItem record was created.",
         "itemId": "Inventory item associated with this PurchaseReturnItem record.",
@@ -742,6 +770,8 @@
       "purpose": "Stores staff identity and login credentials.",
       "fields": {
         "id": "Primary key identifying this User record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "email": "Email address associated with this User record.",
         "password": "Stored password credential for authentication.",
         "companies": "Links this User record to CompanyUser.",
@@ -761,6 +791,8 @@
       "purpose": "Stores buyer identity across company stores.",
       "fields": {
         "id": "Primary key identifying this Client record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "recurringInvoices": "Recurring invoice profiles using this customer.",
         "retainerInvoices": "Retainer advance requests for this customer.",
         "email": "Email address associated with this Client record.",
@@ -807,6 +839,8 @@
       "purpose": "Stores delivery worker identity and verification details.",
       "fields": {
         "id": "Primary key identifying this DeliveryPartner record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "partnerId": "Public or operational identifier assigned to the delivery partner.",
         "email": "Email address associated with this DeliveryPartner record.",
         "name": "Human-readable name of this DeliveryPartner record.",
@@ -900,6 +934,7 @@
       "purpose": "Records an attempt to assign a delivery job.",
       "fields": {
         "id": "Primary key identifying this DispatchAttempt record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "trynbuy": "Links this DispatchAttempt record to Trynbuy through trynbuyId.",
         "trynbuyId": "Try-at-home order associated with this DispatchAttempt record.",
         "deliveryPartner": "Links this DispatchAttempt record to DeliveryPartner through deliveryPartnerId.",
@@ -915,6 +950,8 @@
       "purpose": "Links a delivery job to its assigned partner.",
       "fields": {
         "id": "Primary key identifying this DispatchAssignment record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "trynbuy": "Links this DispatchAssignment record to Trynbuy through trynbuyId.",
         "trynbuyId": "Try-at-home order associated with this DispatchAssignment record.",
         "deliveryPartner": "Links this DispatchAssignment record to DeliveryPartner through deliveryPartnerId.",
@@ -927,6 +964,8 @@
       "purpose": "Records a partner's earnings for completed work.",
       "fields": {
         "id": "Primary key identifying this DeliveryPartnerEarnings record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "deliveryFees": "Delivery fees included in this settlement.",
         "waitingFees": "Waiting fees included in partner earnings.",
         "tips": "Tips credited to the delivery partner.",
@@ -978,6 +1017,7 @@
       "purpose": "Records a timestamped marketplace order status change.",
       "fields": {
         "id": "Primary key identifying this OrderStatusEvent record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this OrderStatusEvent record was created.",
         "step": "Order-flow step recorded by this event.",
         "action": "Action recorded by this event.",
@@ -994,6 +1034,7 @@
       "purpose": "Records credit or debit activity in a delivery partner wallet.",
       "fields": {
         "id": "Primary key identifying this DeliveryPartnerWalletTransaction record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this DeliveryPartnerWalletTransaction record was created.",
         "amount": "Amount recorded for this DeliveryPartnerWalletTransaction record.",
         "direction": "Whether this wallet entry credits or debits the partner.",
@@ -1011,6 +1052,7 @@
       "purpose": "Records a payout to a delivery partner.",
       "fields": {
         "id": "Primary key identifying this DeliveryPartnerPayout record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this DeliveryPartnerPayout record was created.",
         "amount": "Amount recorded for this DeliveryPartnerPayout record.",
         "status": "Current workflow state of this DeliveryPartnerPayout record.",
@@ -1084,6 +1126,8 @@
     "TrynbuyCartItem": {
       "purpose": "Stores one product selection in a try-at-home cart.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this TrynbuyCartItem record.",
         "trynbuy": "Links this TrynbuyCartItem record to Trynbuy through trynbuyId.",
         "trynbuyId": "Try-at-home order associated with this TrynbuyCartItem record.",
@@ -1098,6 +1142,8 @@
     "TrynbuyReturnedItem": {
       "purpose": "Stores an item returned after a try-at-home order.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this TrynbuyReturnedItem record.",
         "trynbuy": "Links this TrynbuyReturnedItem record to Trynbuy through trynbuyId.",
         "trynbuyId": "Try-at-home order associated with this TrynbuyReturnedItem record.",
@@ -1141,6 +1187,8 @@
     "CouponUsage": {
       "purpose": "Records redemption of a coupon.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this CouponUsage record.",
         "coupon": "Links this CouponUsage record to Coupon through couponId.",
         "couponId": "Coupon associated with this CouponUsage record.",
@@ -1154,6 +1202,7 @@
     "CouponClient": {
       "purpose": "Limits or associates a coupon with a customer.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this CouponClient record.",
         "coupon": "Links this CouponClient record to Coupon through couponId.",
         "couponId": "Coupon associated with this CouponClient record.",
@@ -1168,6 +1217,8 @@
       "purpose": "Defines a stage in a company's CRM pipeline.",
       "fields": {
         "id": "Primary key identifying this Pipeline record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "company": "Links this Pipeline record to Company through companyId.",
         "companyId": "Company that owns this Pipeline record; use it when scoping tenant data.",
         "newClients": "Customers in the new stage of the CRM pipeline.",
@@ -1323,6 +1374,7 @@
     "ServiceConfigurationRevision": {
       "purpose": "Immutable name, kind and rules snapshot for each saved configuration revision.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "configurationId": "Identity of the reusable configuration associated with this revision, link or agreement.",
@@ -1336,6 +1388,8 @@
     "ProductServiceLink": {
       "purpose": "Company-scoped many-to-many assignment of reusable configurations to a product across all variants.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "productId": "Catalog product identity; customer-product provenance remains a scalar reference after catalog deletion.",
@@ -1347,6 +1401,7 @@
     "CustomerProduct": {
       "purpose": "One physical unit owned by a customer, with sale provenance and optional manufacturer serial number; retained after catalog deletion.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "clientId": "Customer identity associated with this physical product.",
@@ -1373,6 +1428,7 @@
     "CustomerProductNumbering": {
       "purpose": "Company-scoped prefix and transactional sequential counter for customer-owned physical-unit references; all sales channels share it.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "companyId": "Owning company and counter identity.",
         "prefix": "Prefix for future references; defaults to PR. Changing it never rewrites issued references or resets the counter.",
         "lastNumber": "Last allocated number as a bigint; allocation locks this row and commits or rolls back with unit registration.",
@@ -1382,6 +1438,8 @@
     "CustomerServiceAgreement": {
       "purpose": "Agreed configuration revision and rules snapshot for one customer unit, including coverage or maintenance dates and visit count.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "customerProductId": "Customer physical unit associated with this agreement or reading.",
@@ -1403,6 +1461,8 @@
     "MaintenanceOccurrence": {
       "purpose": "A dated maintenance obligation; unique agreement/date pairs prevent duplicate due work.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "agreementId": "Agreement whose coverage or maintenance obligation this record concerns.",
@@ -1453,6 +1513,8 @@
     "ServiceReading": {
       "purpose": "Dated staff-entered custom readings for a customer product and selected agreement; evidence is manually assessed.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "customerProductId": "Customer physical unit associated with this agreement or reading.",
@@ -1465,6 +1527,7 @@
     "ServiceAudit": {
       "purpose": "Append-only before/after evidence and reason for after-sales registration, configuration, agreement and service changes.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "resourceId": "Customer product, configuration, agreement or service-job identity described by this audit event.",
@@ -1479,6 +1542,7 @@
     "ServiceReminder": {
       "purpose": "Receipt deduplicating an internal maintenance reminder for one occurrence and lead-day offset.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this after-sales record.",
         "companyId": "Owning company; every dedicated API scopes reads and writes to this authorized company.",
         "occurrenceId": "Maintenance occurrence associated with a booking or reminder; cancelled jobs release their booking slot.",
@@ -1838,6 +1902,7 @@
       "purpose": "Records the status timeline of a storefront order.",
       "fields": {
         "id": "Primary key identifying this EcommOrderStatusHistory record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this EcommOrderStatusHistory record was created.",
         "status": "Status recorded at this point in the order timeline.",
         "rawStatus": "Unnormalized status received from the source system.",
@@ -1909,6 +1974,7 @@
       "purpose": "Stores a verified gateway-payment proof used during settlement.",
       "fields": {
         "id": "Primary key identifying this EcommPaymentVerification record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this EcommPaymentVerification record was created.",
         "gateway": "Payment gateway that supplied the verified payment.",
         "refs": "Gateway references used to identify the verified transaction.",
@@ -1975,6 +2041,8 @@
       "purpose": "Stores a line item on a bill.",
       "fields": {
         "id": "Primary key identifying this Entry record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "name": "Human-readable name of this Entry record.",
         "barcode": "Barcode used to identify or scan this item.",
         "qty": "Quantity represented by this Entry record.",
@@ -2006,6 +2074,8 @@
     "DocumentStatusHistory": {
       "purpose": "Database-trigger audit of bill, ecommerce order and checkout status/payment-status changes; survives document deletion and is read only through a tenant-scoped API.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique audit event identifier.",
         "sequence": "Monotonic sequence for ordering changes with equal timestamps; gaps are allowed.",
         "companyId": "Company owning the changed document; used for read authorization.",
@@ -2023,6 +2093,8 @@
       "purpose": "Records a historical change to a bill.",
       "fields": {
         "id": "Primary key identifying this BillHistory record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "data": "Snapshot or change data stored for this bill revision.",
         "changedAt": "Time this bill revision was recorded.",
         "operation": "Operation chosen for this BillHistory record.",
@@ -2035,6 +2107,8 @@
       "purpose": "Stores an account associated with a company.",
       "fields": {
         "id": "Primary key identifying this Account record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "accountNumber": "Company-local account number.",
         "name": "Human-readable name of this Account record.",
         "phone": "Phone number associated with this Account record.",
@@ -2048,6 +2122,7 @@
       "purpose": "Records an account token or accounting entry.",
       "fields": {
         "id": "Primary key identifying this TokenEntry record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this TokenEntry record was created.",
         "tokenNo": "Number of the token used for this entry.",
         "company": "Links this TokenEntry record to Company through companyId.",
@@ -2142,6 +2217,7 @@
     "RecurringInvoiceOccurrence": {
       "purpose": "Durable profile/date generation receipt with a frozen invoice template and optional unique normal Bill reference.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique source identifier.",
         "companyId": "Owning company; every operation authorizes this tenant.",
         "company": "Company owning this source.",
@@ -2184,6 +2260,7 @@
     "RetainerEvent": {
       "purpose": "Append-only dated retainer movement linked to a balanced system journal; financial application receipts also participate in normal invoice balances.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique source identifier.",
         "companyId": "Owning company; every operation authorizes this tenant.",
         "company": "Company owning this source.",
@@ -2234,6 +2311,7 @@
     "RecurringExpenseOccurrence": {
       "purpose": "Unique schedule/date receipt committed atomically with a pending expense and retained after expense deletion.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique occurrence identifier.",
         "scheduleId": "Owning recurring expense schedule.",
         "schedule": "Schedule that generated this occurrence.",
@@ -2343,6 +2421,8 @@
     "CompanyUser": {
       "purpose": "Links a staff user to a company with role and employment state.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company that owns this CompanyUser record; use it when scoping tenant data.",
         "company": "Links this CompanyUser record to Company through companyId.",
         "userId": "Staff or user associated with this CompanyUser record.",
@@ -2377,6 +2457,8 @@
     "CompanyClient": {
       "purpose": "Links a customer to a company with company-specific identity and CRM state.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "crmData": "Raw CRM API JSON for company-only owner, qualification, lifecycle, source, tags, custom values, job title, notes and CRM timestamps; never duplicates shared identity or consent. Ignored by generated operations.",
         "crmVersion": "Raw CRM API optimistic version; defaults to zero for existing memberships and prevents stale updates. Ignored by generated operations.",
         "crmDeals": "Opportunities that directly reference this existing company/client membership.",
@@ -2399,6 +2481,8 @@
     "EcommMarketingVerification": {
       "purpose": "Records verification of a marketing contact or consent.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company that owns this EcommMarketingVerification record; use it when scoping tenant data.",
         "clientId": "Customer associated with this EcommMarketingVerification record.",
         "email": "Email address associated with this EcommMarketingVerification record.",
@@ -2429,6 +2513,7 @@
     "EcommMarketingAutomation": {
       "purpose": "Defines an automated marketing rule.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "companyId": "Company that owns this EcommMarketingAutomation record; use it when scoping tenant data.",
         "company": "Links this EcommMarketingAutomation record to Company through companyId.",
         "kind": "Trigger or automation type.",
@@ -2442,6 +2527,7 @@
     "EcommMarketingJob": {
       "purpose": "Queues or records delivery of a marketing message.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EcommMarketingJob record.",
         "companyId": "Company that owns this EcommMarketingJob record; use it when scoping tenant data.",
         "company": "Links this EcommMarketingJob record to Company through companyId.",
@@ -2466,6 +2552,7 @@
     "EcommCrmActivity": {
       "purpose": "Records an activity on a company customer relationship.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EcommCrmActivity record.",
         "companyId": "Company that owns this EcommCrmActivity record; use it when scoping tenant data.",
         "company": "Links this EcommCrmActivity record to Company through companyId.",
@@ -2482,6 +2569,7 @@
     "EcommMarketingAudit": {
       "purpose": "Records changes or events in marketing operations.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EcommMarketingAudit record.",
         "companyId": "Company that owns this EcommMarketingAudit record; use it when scoping tenant data.",
         "company": "Links this EcommMarketingAudit record to Company through companyId.",
@@ -2494,6 +2582,8 @@
     "UserConversation": {
       "purpose": "Links a staff user to a conversation.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "userId": "Staff or user associated with this UserConversation record.",
         "conversationId": "Conversation associated with this UserConversation record.",
         "user": "Links this UserConversation record to User through userId.",
@@ -2503,6 +2593,8 @@
     "ClientConversation": {
       "purpose": "Links a customer to a conversation.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "clientId": "Customer associated with this ClientConversation record.",
         "conversationId": "Conversation associated with this ClientConversation record.",
         "client": "Links this ClientConversation record to Client through clientId.",
@@ -2512,6 +2604,8 @@
     "UserClient": {
       "purpose": "Links a staff user to a customer.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "clientId": "Customer associated with this UserClient record.",
         "userId": "Staff or user associated with this UserClient record.",
         "client": "Links this UserClient record to Client through clientId.",
@@ -2521,6 +2615,8 @@
     "VariantSizeBarcode": {
       "purpose": "Maps a barcode to a variant and option value.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this VariantSizeBarcode record.",
         "variantId": "Product variant associated with this VariantSizeBarcode record.",
         "size": "Size or option value of this item.",
@@ -2532,6 +2628,8 @@
       "purpose": "Stores a short-lived email one-time code.",
       "fields": {
         "id": "Primary key identifying this EmailOtp record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "email": "Email address associated with this EmailOtp record.",
         "otp": "One-time verification code.",
         "expiresAt": "Time after which this EmailOtp record or token is no longer valid."
@@ -2561,6 +2659,7 @@
       "purpose": "Stores a push-notification token for a user.",
       "fields": {
         "id": "Primary key identifying this PushToken record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "userId": "Staff or user associated with this PushToken record.",
         "token": "Token used to identify this device or verification request.",
         "userAgent": "Device or browser user-agent string.",
@@ -2572,6 +2671,7 @@
       "purpose": "Stores a Capacitor push-notification token.",
       "fields": {
         "id": "Primary key identifying this CapPushToken record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "userId": "Staff or user associated with this CapPushToken record.",
         "token": "Token used to identify this device or verification request.",
         "userAgent": "Device or browser user-agent string.",
@@ -2592,6 +2692,8 @@
     "CartCompanyClient": {
       "purpose": "Links marketplace cart state to a company customer.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "clientId": "Customer associated with this CartCompanyClient record.",
         "companyId": "Company that owns this CartCompanyClient record; use it when scoping tenant data.",
         "cartId": "Marketplace cart linked to this company-customer pair.",
@@ -2613,6 +2715,8 @@
     "LikeCompanyClient": {
       "purpose": "Links a liked item to a company customer.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "clientId": "Customer associated with this LikeCompanyClient record.",
         "companyId": "Company that owns this LikeCompanyClient record; use it when scoping tenant data.",
         "likeId": "Liked-item record linked to this company-customer pair.",
@@ -2625,6 +2729,7 @@
       "purpose": "Records an application error report.",
       "fields": {
         "id": "Primary key identifying this SaveErrorRequest record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this SaveErrorRequest record was created.",
         "requestData": "Request details retained to investigate the reported error.",
         "errorMessage": "Error text recorded when the operation failed.",
@@ -2719,6 +2824,7 @@
     "AccountTransfer": {
       "purpose": "Records a transfer between company accounts.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this AccountTransfer record.",
         "companyId": "Company that owns this AccountTransfer record; use it when scoping tenant data.",
         "company": "Links this AccountTransfer record to Company through companyId.",
@@ -2755,6 +2861,7 @@
       "purpose": "Stores a message in an AI chat.",
       "fields": {
         "id": "Primary key identifying this AiChatMessage record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "chatId": "AI chat associated with this AiChatMessage record.",
         "chat": "Links this AiChatMessage record to AiChat through chatId.",
         "role": "Whether this chat message was sent by the user or assistant.",
@@ -2768,6 +2875,7 @@
       "purpose": "Stores persistent context for an AI assistant.",
       "fields": {
         "id": "Primary key identifying this AiMemory record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company that owns this AiMemory record; use it when scoping tenant data.",
         "company": "Links this AiMemory record to Company through companyId.",
         "userId": "Staff or user associated with this AiMemory record.",
@@ -2781,6 +2889,7 @@
       "purpose": "Groups imported bank statement rows.",
       "fields": {
         "id": "Primary key identifying this StatementBatch record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company that owns this StatementBatch record; use it when scoping tenant data.",
         "company": "Links this StatementBatch record to Company through companyId.",
         "userId": "Staff or user associated with this StatementBatch record.",
@@ -2798,6 +2907,8 @@
       "purpose": "Stores one imported bank statement transaction.",
       "fields": {
         "id": "Primary key identifying this StatementRow record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "batchId": "Statement import batch containing this row.",
         "batch": "Links this StatementRow record to StatementBatch through batchId.",
         "sno": "Line number in the imported statement.",
@@ -2818,6 +2929,7 @@
       "purpose": "Maps imported statement columns to accounting fields.",
       "fields": {
         "id": "Primary key identifying this StatementMapping record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company that owns this StatementMapping record; use it when scoping tenant data.",
         "company": "Links this StatementMapping record to Company through companyId.",
         "remarks": "Remarks recorded for this StatementMapping record.",
@@ -2832,6 +2944,8 @@
       "purpose": "Records a sales quotation sent to a customer.",
       "fields": {
         "id": "Primary key identifying this Quote record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "quoteNumber": "Company-local number assigned to the quote.",
         "referenceNumber": "External or customer-visible reference number.",
         "quoteDate": "Date on which the quote was issued.",
@@ -2863,6 +2977,8 @@
       "purpose": "Stores one line on a quotation.",
       "fields": {
         "id": "Primary key identifying this QuoteItem record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "serialNo": "Line number within the parent document.",
         "name": "Human-readable name of this QuoteItem record.",
         "description": "Descriptive text for this QuoteItem record.",
@@ -2880,6 +2996,8 @@
       "purpose": "Stores a custom value attached to a quotation.",
       "fields": {
         "id": "Primary key identifying this QuoteCustomFieldValue record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "values": "Custom quote field values stored for the parent quote.",
         "quote": "Links this QuoteCustomFieldValue record to Quote through quoteId.",
         "quoteId": "Quote containing this line or value.",
@@ -2891,6 +3009,8 @@
       "purpose": "Defines a company project.",
       "fields": {
         "id": "Primary key identifying this Project record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "name": "Human-readable name of this Project record.",
         "code": "Short code identifying this Project record.",
         "description": "Descriptive text for this Project record.",
@@ -2919,6 +3039,8 @@
       "purpose": "Assigns a staff user to a project.",
       "fields": {
         "id": "Primary key identifying this ProjectUser record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "project": "Links this ProjectUser record to Project through projectId.",
         "projectId": "Project associated with this ProjectUser record.",
         "user": "Links this ProjectUser record to CompanyUser through companyId, userId.",
@@ -2931,6 +3053,8 @@
       "purpose": "Stores a task within a project.",
       "fields": {
         "id": "Primary key identifying this ProjectTask record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "name": "Human-readable name of this ProjectTask record.",
         "description": "Descriptive text for this ProjectTask record.",
         "billable": "Whether time or work for this task may be billed.",
@@ -2942,6 +3066,8 @@
       "purpose": "Records a confirmed sales order.",
       "fields": {
         "id": "Primary key identifying this SalesOrder record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "orderNumber": "Customer-visible order number.",
         "referenceNumber": "External or customer-visible reference number.",
         "orderDate": "Date on which the sales order was placed.",
@@ -2975,6 +3101,8 @@
       "purpose": "Stores a line item on a sales order.",
       "fields": {
         "id": "Primary key identifying this SalesOrderItem record.",
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "serialNo": "Line number within the parent document.",
         "name": "Human-readable name of this SalesOrderItem record.",
         "description": "Descriptive text for this SalesOrderItem record.",
@@ -3081,6 +3209,7 @@
       "purpose": "Stores an attendance clock event.",
       "fields": {
         "id": "Primary key identifying this AttendanceLog record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this AttendanceLog record was created.",
         "companyId": "Company that owns this AttendanceLog record; use it when scoping tenant data.",
         "company": "Links this AttendanceLog record to Company through companyId.",
@@ -3197,6 +3326,7 @@
       "purpose": "Stores the calculated pay for one staff member in a payroll cycle.",
       "fields": {
         "id": "Primary key identifying this PayrollCycleLine record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this PayrollCycleLine record was created.",
         "companyId": "Company that owns this PayrollCycleLine record; use it when scoping tenant data.",
         "company": "Links this PayrollCycleLine record to Company through companyId.",
@@ -3225,6 +3355,7 @@
       "purpose": "Records a disbursement of salary.",
       "fields": {
         "id": "Primary key identifying this SalaryPayment record.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "createdAt": "Time this SalaryPayment record was created.",
         "companyId": "Company that owns this SalaryPayment record; use it when scoping tenant data.",
         "company": "Links this SalaryPayment record to Company through companyId.",
@@ -3446,6 +3577,7 @@
     "EditSession": {
       "purpose": "Groups a storefront editing session.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EditSession record.",
         "sellerId": "Seller who owns this storefront edit session.",
         "repoUrl": "Git repository URL being edited.",
@@ -3465,6 +3597,8 @@
     "EditEnvironment": {
       "purpose": "Tracks an editing runtime environment.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "computeProvider": "Runtime adapter: gcp for existing pool slots, aws for company-bound Fargate tasks.",
         "taskArn": "Current ECS task ARN, retained through task shutdown and cleared after reconciliation.",
         "taskToken": "Idempotent ECS launch token and input to per-task sandbox authentication.",
@@ -3489,6 +3623,7 @@
     "EditTurn": {
       "purpose": "Records one agent editing turn.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EditTurn record.",
         "session": "Links this EditTurn record to EditSession through sessionId.",
         "sessionId": "Editing or agent session associated with this EditTurn record.",
@@ -3506,6 +3641,7 @@
     "EditSessionMessage": {
       "purpose": "Stores a message associated with an editing session.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key identifying this EditSessionMessage record.",
         "session": "Links this EditSessionMessage record to EditSession through sessionId.",
         "sessionId": "Editing or agent session associated with this EditSessionMessage record.",
@@ -3755,6 +3891,7 @@
     "AccountantAssetDepreciation": {
       "purpose": "Independent Accountant books: dated journal-linked depreciation history. Stored separately from the existing finance system.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key of this new Accountant record.",
         "companyId": "Company that owns this independent accounting record; every API operation scopes by it.",
         "company": "Owning Company relation.",
@@ -3772,6 +3909,7 @@
     "AccountantAssetDisposal": {
       "purpose": "Independent Accountant books: disposal proceeds, gain/loss and journal link. Stored separately from the existing finance system.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Primary key of this new Accountant record.",
         "companyId": "Company that owns this independent accounting record; every API operation scopes by it.",
         "company": "Owning Company relation.",
@@ -3887,6 +4025,8 @@
     "AccountantDistributorMapping": {
       "purpose": "Selects the general-ledger account used for one distributor posting role.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company owning the mapping.",
         "distributorId": "Distributor whose default is configured.",
         "settings": "Parent company/distributor connection.",
@@ -3898,6 +4038,8 @@
     "AccountantDistributorSource": {
       "purpose": "Idempotent snapshot and revision of a distributor source posting; retained after deletion for reversal history.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company whose source was posted.",
         "company": "Owning company.",
         "distributorId": "Distributor retained for subledger reconciliation.",
@@ -3913,6 +4055,7 @@
     "AccountantInvestor": {
       "purpose": "Company investor profile linked to a company user and existing capital, profit-payable and loan chart account mappings; creation can atomically include its initial agreement.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Investor identifier.",
         "companyId": "Owning company.",
         "company": "Owning company relation.",
@@ -3929,6 +4072,7 @@
     "AccountantInvestorTerm": {
       "purpose": "Internal effective-dated ownership/profit snapshot generated from profile percentages or individually priced share transactions. Historical agreement rows are preserved.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Agreement identifier.",
         "companyId": "Owning company; part of the investor foreign key.",
         "investorId": "Investor within this company.",
@@ -3941,6 +4085,7 @@
     "AccountantInvestorEvent": {
       "purpose": "Immutable investor cash/allocation movement, noncash share trade or retained pending legacy snapshot. Confirmed share payments link to their original trade.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Movement identifier.",
         "companyId": "Owning company.",
         "investorId": "Investor within this company.",
@@ -3978,6 +4123,7 @@
     "AccountantLoanEvent": {
       "purpose": "Immutable loan source event linked to a balanced system journal; scheduled principal is distinct from actual repayment.",
       "fields": {
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "id": "Unique source event UUID.",
         "companyId": "Tenant owning the event and loan.",
         "loanId": "Agreement receiving this event.",
@@ -4042,6 +4188,8 @@
     "AccountantEcommerceSettings": {
       "purpose": "Opt-in company ecommerce posting connection for new orders; account roles, activation time and exclusion baseline prevent accidental historical posting.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Owning company identifier and primary key.",
         "company": "Company owning this accounting configuration.",
         "enabled": "Whether new ecommerce source writes post journals.",
@@ -4052,6 +4200,8 @@
     "AccountantErpSettings": {
       "purpose": "Company-level ERP posting activation and default account-role selections.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Owning company.",
         "company": "Owning company relation.",
         "enabled": "Automatic ERP posting enabled.",
@@ -4062,6 +4212,8 @@
     "AccountantErpSource": {
       "purpose": "ERP source posting snapshots and excluded history baseline; supports idempotent reversals and replacement journals.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Owning company.",
         "company": "Owning company relation.",
         "sourceKey": "bill:<id> or expense:<id>.",
@@ -4074,6 +4226,7 @@
     "AccountantStockControl": {
       "purpose": "Opt-in company inventory control that reconciles posted Stock to current product quantities and purchase costs.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
         "companyId": "Company that owns the inventory control and source snapshot.",
         "company": "Owning company relation.",
         "stockAccountId": "Default Stock account for products without a posted purchase Stock mapping.",
@@ -4089,6 +4242,8 @@
     "AccountantUserSettings": {
       "purpose": "Company account choices and activation for new salary and staff-credit postings.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company owning the staff accounting configuration.",
         "company": "Owning company relation.",
         "enabled": "Enables deferred source posting for staff ledger changes.",
@@ -4099,6 +4254,8 @@
     "AccountantUserSource": {
       "purpose": "Stable staff source identity, frozen account choices and current double-entry journal, including excluded historical baselines.",
       "fields": {
+        "createdAt": "Row creation timestamp; defaults to insertion time for new records. Null means this date was not recorded for an existing row.",
+        "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "companyId": "Company owning the staff source.",
         "company": "Owning company relation.",
         "sourceKey": "Ledger type, source type and source ID; manual sources without source IDs use the ledger ID.",

@@ -5,6 +5,7 @@
 - Form fields: `email`, `password` (Zod validation: email format, password min 6 chars)
 - Uses `UAuthForm` from Nuxt UI for the login form
 - On submit: calls `authLogin(email, password)` from `auth/composables/auth.ts`
+  - Page/server normalize email by trimming and lowercasing; the shared lookup is case-insensitive, including for direct API callers.
   - POST `/api/auth/login` → sets session cookie
   - calls `useAuth().updateSession()` to hydrate reactive session
   - redirects to `useAuth().redirectTo.value || '/dashboard'`
@@ -49,13 +50,11 @@
 - Body: `{ email, name, companyname, password, type, plan }`
 - Flow:
   1. Normalize/validate body: email lowercase, required name/company/password, valid company type, valid plan (default `free`)
-  2. `findUserByEmail(email)` — check if user exists
+  2. `findUserByEmail(email)` — case-insensitive existing-user check
   3. If user exists, compare `hash(password)` to the existing password before creating a company; mismatch returns 401
-  4. `createCompany({ name: companyname, type, plan, variantinput: { create: {} }, productinput: { create: {} } })`
-  5. If user exists: `updateUser(userId, companyId, name, 'admin', 1)` — link new company to existing user
-  6. If new user: `createUser({ email, password: hash(password), companies: { create: [...] } })` with role `admin`, code `1`
-  7. `createDefaultExpenseCategories(companyId)` — seeds default expense categories for new company
-  8. `createPipeline({ company: { connect: { id: companyId } } })` — creates default CRM pipeline
+  4. `registerCompanyWithOwner` starts one transaction, locks the normalized email with the shared `user-email:` advisory-lock key, then rechecks the User/password before creating anything. This closes races with other registrations and staff additions.
+  5. Creates the company with product/variant input defaults; reuses the existing User or creates a lowercase-email User, then adds its admin membership with code `1`. Existing passwords are preserved.
+  6. Creates the Purchase expense category, CRM pipeline and default company accounts in that same transaction; any failure rolls everything back.
 - Returns: `{ message: 'Successfully registered!' }`
 - Tables touched: `companies`, `users`, `company_users`, `product_inputs`, `variant_inputs`, `expense_categories`, `pipelines`
 

@@ -1,3 +1,15 @@
+// Row timestamp contract (local preparation; migration not applied):
+// Every concrete application model has createdAt and updatedAt. New audit fields
+// are nullable so existing rows retain unknown historical dates, with now()
+// defaults for future inserts. Existing field mappings/types/business-date meanings
+// are preserved. PostgreSQL BEFORE UPDATE triggers maintain updatedAt for raw SQL
+// as well as Prisma writes; no-op updates do not advance it. Timestamp triggers
+// only change NEW.updatedAt, without extra DML or changes to signatures/amounts.
+// The implicit joins _try_n_buy_company and _try_n_buy_company_locations receive
+// database-only created_at/updated_at columns; Prisma implicit relations cannot
+// expose extra join columns. Framework/extension tables are excluded.
+// Separate explicit approval is required before applying the prepared migration.
+
 generator client {
     provider      = "prisma-client-js"
 }
@@ -17,7 +29,7 @@ model WhatsAppConnection {
     active Boolean @default(true)
     subscribed Boolean @default(false)
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     messages WhatsAppMessage[]
     @@deny('all', true)
     @@map("connect_whatsapp_connections")
@@ -26,6 +38,9 @@ model WhatsAppConnection {
 // Outbound intent is persisted before sending. Ambiguous network results are
 // UNKNOWN, never automatically retried. Signed webhook receipts are idempotent.
 model WhatsAppMessage {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id
     connectionId String @map("connection_id")
     connection WhatsAppConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
@@ -51,6 +66,9 @@ model WhatsAppMessage {
 // Workers revalidate source state, consent and template ownership before sending.
 // Local preparation only; applying its migration needs separate authorization.
 model WhatsAppNotificationSettings {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
     companyId String @id @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
     enabled Boolean @default(false)
@@ -63,6 +81,9 @@ model WhatsAppNotificationSettings {
 }
 
 model WhatsAppNotificationContact {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -84,6 +105,10 @@ model WhatsAppNotificationContact {
 }
 
 model WhatsAppNotificationSource {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
     sourceType String @map("source_type")
@@ -150,6 +175,9 @@ model WhatsAppInstallationAppointment {
 // account scoring weight or account-based segment filters. Clients/deals/tasks
 // link directly to CompanyClient; historical audit evidence remains append-only.
 model CrmSettings {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
     companyId String @id @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
     settings Json
@@ -240,6 +268,9 @@ model CrmActivity {
 }
 
 model CrmDocumentLink {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -258,6 +289,9 @@ model CrmDocumentLink {
 
 // Append-only actor and before/after evidence; archiving never erases CRM history.
 model CrmAudit {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -391,6 +425,10 @@ enum PayableStatus {
 }
 
 model DistributorCompany {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     expenses            Expense[]
     distributorId       String               @map("distributor_id")
     companyId           String               @map("company_id")
@@ -409,6 +447,10 @@ model DistributorCompany {
 }
 
 model Company extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     crmSettings CrmSettings?
     crmDeals CrmDeal[]
     crmTasks CrmActivity[]
@@ -648,6 +690,10 @@ model Company extends Base {
 
 
 model Productinput extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     name        Boolean @default(true)
     brand       Boolean @default(true)
     category    Boolean @default(true)
@@ -662,6 +708,10 @@ model Productinput extends Base {
 }
 
 model Variantinput extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     name          Boolean  @default(true)
     code          Boolean  @default(true)
     sprice        Boolean  @default(true)
@@ -700,7 +750,7 @@ model ProductCustomField extends Base {
     active    Boolean  @default(true)
     sortOrder Int      @default(0) @map("sort_order")
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
     company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId String   @map("company_id")
@@ -720,7 +770,7 @@ model CustomObject {
     slug      String
     name      String
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     fields    CustomField[]
     records   CustomRecord[]
 
@@ -739,7 +789,7 @@ model CustomField {
     valueType String @map("value_type") // TEXT, NUMBER, BOOLEAN, DATE, TIMESTAMP, or REFERENCE
     required  Boolean @default(false)
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     values    CustomValue[]
     relationships CustomRelationship[]
 
@@ -754,7 +804,7 @@ model CustomRecord {
     objectId  String @map("object_id")
     object    CustomObject @relation(fields: [companyId, objectId], references: [companyId, id], onDelete: Cascade)
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     values    CustomValue[]
     outgoingRelationships CustomRelationship[] @relation("CustomRelationSource")
     incomingRelationships CustomRelationship[] @relation("CustomRelationTarget")
@@ -765,6 +815,10 @@ model CustomRecord {
 }
 
 model CustomValue {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId String @map("company_id")
     objectId String @map("object_id")
     recordId String @map("record_id")
@@ -789,6 +843,9 @@ model CustomValue {
 // allows references to core Markit entities via target_type + target_id;
 // those core references require application-level existence checks.
 model CustomRelationship {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @unique @default(uuid())
     companyId String @map("company_id")
     sourceObjectId String @map("source_object_id")
@@ -820,6 +877,10 @@ model CustomRelationship {
 // visibility, not authorization or historical document access. Generic model writes
 // to this preference page are blocked by organizationModelScope. No journal effects.
 model GeneralPreference extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     // sidebar-navigation/defaults stores {version:1,revision,sections}, with each
     // ERP/CRM/Storetools/Connect section's enabled flag and hidden page paths.
     // Without saved choices only ERP is enabled; CRM/Storetools/Connect default
@@ -873,6 +934,10 @@ model GeneralPreference extends Base {
 
 
 model Distributor extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     accountantSettings AccountantDistributorSettings[]
     accountantSources AccountantDistributorSource[]
     accountantLines AccountantManualJournalLine[]
@@ -901,7 +966,7 @@ model Distributor extends Base {
 model PurchaseOrder {
     id                 String               @id @default(uuid())
     createdAt          DateTime             @default(now()) @map("created_at")
-    updatedAt          DateTime             @updatedAt @map("updated_at")
+    updatedAt          DateTime @default(now())             @updatedAt @map("updated_at")
     purchaseOrderNo    Int?                 @map("purchase_order_no")
 
     products           Product[]
@@ -930,6 +995,9 @@ model PurchaseOrder {
 
 
 model DistributorPayment {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id                 String             @id @default(uuid())
     createdAt          DateTime           @default(now()) @map("created_at")
     paymentNo          Int?               @map("payment_no")
@@ -953,6 +1021,10 @@ model DistributorPayment {
 
 // One supplier payment can settle several POs; amounts are portions of its total.
 model DistributorPaymentAllocation {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id              String @id @default(uuid())
     companyId       String @map("company_id")
     paymentId       String @map("payment_id")
@@ -969,6 +1041,9 @@ model DistributorPaymentAllocation {
 }
 
 model DistributorCredit {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id                 String             @id @default(uuid())
     createdAt          DateTime           @default(now()) @map("created_at")
     creditNo           Int?               @map("credit_no")
@@ -990,7 +1065,7 @@ model DistributorCredit {
 model PurchaseReturn {
     id                 String               @id @default(uuid())
     createdAt          DateTime             @default(now()) @map("created_at")
-    updatedAt          DateTime             @updatedAt @map("updated_at")
+    updatedAt          DateTime @default(now())             @updatedAt @map("updated_at")
     returnNo           Int?                 @map("return_no")
     subTotalAmount     Float                @default(0) @map("subtotal_amount")
     taxAmount          Float                @default(0) @map("tax_amount")
@@ -1008,6 +1083,9 @@ model PurchaseReturn {
 }
 
 model PurchaseReturnItem {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id               String         @id @default(uuid())
     createdAt        DateTime       @default(now()) @map("created_at")
     itemId           String?        @map("item_id")
@@ -1030,6 +1108,10 @@ model PurchaseReturnItem {
 
 
 model User extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     email            String             @unique @email
     password         String
     companies        CompanyUser[]
@@ -1054,6 +1136,10 @@ model User extends Base {
 
 
 model Client extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     recurringInvoices RecurringInvoice[]
     retainerInvoices RetainerInvoice[]
     email                     String?                    @unique @email
@@ -1100,6 +1186,10 @@ model Client extends Base {
 }
 
 model DeliveryPartner extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     partnerId                         Int?                               @default(autoincrement()) @map("partner_id")
     email                             String?                            @unique @email
     name                              String
@@ -1151,7 +1241,7 @@ model     Trynbuy {
     id                               String                             @id @default(uuid())
     orderNumber                      Int                                @default(autoincrement()) @map("order_number")
     createdAt                        DateTime                           @default(now()) @map("created_at")
-    updatedAt                        DateTime?                          @updatedAt @map("updated_at")
+    updatedAt                        DateTime? @default(now())                          @updatedAt @map("updated_at")
     checkoutMethod                   String                             @map("checkout_method")
     subtotal                         Float                              @map("subtotal")
     productDiscount                  Float?                             @map("product_discount")
@@ -1223,6 +1313,9 @@ model     Trynbuy {
 }
 
 model DispatchAttempt extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     trynbuy           Trynbuy         @relation(fields: [trynbuyId], references: [id])
     trynbuyId         String          @map("trynbuy_id")
     deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
@@ -1241,6 +1334,10 @@ model DispatchAttempt extends Base {
 }
 
 model DispatchAssignment extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     trynbuy           Trynbuy         @relation(fields: [trynbuyId], references: [id])
     trynbuyId         String          @map("trynbuy_id")
     deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
@@ -1256,6 +1353,10 @@ model DispatchAssignment extends Base {
 
 
 model DeliveryPartnerEarnings extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     deliveryFees      String?         @map("deliverFees")
     waitingFees       String?         @map("waitingFees")
     tips              String?
@@ -1282,7 +1383,7 @@ model DeliveryPartnerEarnings extends Base {
 
 model MarkitBill extends Base {
     createdAt                     DateTime @default(now()) @map("created_at")
-    updatedAt                     DateTime @updatedAt @map("updated_at")
+    updatedAt                     DateTime @default(now()) @updatedAt @map("updated_at")
 
     trynbuy                       Trynbuy  @relation(fields: [trynbuyId], references: [id])
     trynbuyId                     String   @unique @map("trynbuy_id")
@@ -1322,6 +1423,9 @@ model MarkitBill extends Base {
 }
 
 model OrderStatusEvent extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt         DateTime         @default(now()) @map("created_at")
     step              String
     action            String
@@ -1344,6 +1448,9 @@ model OrderStatusEvent extends Base {
 }
 
 model DeliveryPartnerWalletTransaction extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt         DateTime        @default(now()) @map("created_at")
     amount            Float
     direction         String
@@ -1367,6 +1474,9 @@ model DeliveryPartnerWalletTransaction extends Base {
 }
 
 model DeliveryPartnerPayout extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt         DateTime        @default(now()) @map("created_at")
     amount            Float
     status            String          @default("PENDING")
@@ -1382,7 +1492,7 @@ model DeliveryPartnerPayout extends Base {
 
 model DeliveryPartnerBonus extends Base {
     createdAt         DateTime        @default(now()) @map("created_at")
-    updatedAt         DateTime        @default(now()) @map("updated_at")
+    updatedAt         DateTime        @default(now()) @map("updated_at") @updatedAt
     amount            Float
     reason            String?
     source            String?         @default("MANUAL")
@@ -1403,7 +1513,7 @@ model DeliveryPartnerBonus extends Base {
 
 model DeliveryPartnerPenalty extends Base {
     createdAt         DateTime        @default(now()) @map("created_at")
-    updatedAt         DateTime        @default(now()) @map("updated_at")
+    updatedAt         DateTime        @default(now()) @map("updated_at") @updatedAt
     amount            Float
     reason            String?
     source            String?         @default("MANUAL")
@@ -1424,7 +1534,7 @@ model DeliveryPartnerPenalty extends Base {
 
 model CompanyPenalty extends Base {
     createdAt  DateTime @default(now()) @map("created_at")
-    updatedAt  DateTime @default(now()) @map("updated_at")
+    updatedAt  DateTime @default(now()) @map("updated_at") @updatedAt
     amount     Float
     reason     String?
     source     String?  @default("MANUAL")
@@ -1447,7 +1557,7 @@ model CompanyPenalty extends Base {
 
 model DeliveryNotification extends Base {
     createdAt         DateTime        @default(now()) @map("created_at")
-    updatedAt         DateTime        @default(now()) @map("updated_at")
+    updatedAt         DateTime        @default(now()) @map("updated_at") @updatedAt
     text              String
     deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
     deliveryPartnerId String          @map('delivery_partner_id')
@@ -1459,6 +1569,10 @@ model DeliveryNotification extends Base {
 
 
 model TrynbuyCartItem {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id        String  @id() @default(uuid())
     trynbuy   Trynbuy @relation(fields: [trynbuyId], references: [id])
     trynbuyId String  @map("trynbuy_id")
@@ -1476,6 +1590,10 @@ model TrynbuyCartItem {
 }
 
 model TrynbuyReturnedItem {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id        String  @id() @default(uuid())
     trynbuy   Trynbuy @relation(fields: [trynbuyId], references: [id])
     trynbuyId String  @map("trynbuy_id")
@@ -1525,7 +1643,7 @@ model Coupon {
     companyId         String?        @map("company_id")
 
     createdAt         DateTime       @default(now()) @map("created_at")
-    updatedAt         DateTime       @updatedAt @map("updated_at")
+    updatedAt         DateTime @default(now())       @updatedAt @map("updated_at")
 
     isMarkit          Boolean        @default(false) @map('is_markit')
 
@@ -1534,6 +1652,10 @@ model Coupon {
 }
 
 model CouponUsage {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id       String   @id @default(uuid())
     coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
     couponId String   @map("coupon_id")
@@ -1551,6 +1673,9 @@ model CouponUsage {
 }
 
 model CouponClient {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id                  String   @id @default(uuid())   // each row is unique
     coupon              Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
     couponId            String   @map("coupon_id")
@@ -1589,6 +1714,10 @@ enum CouponAudience {
 
 
 model Pipeline extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId       String   @map('company_id') @unique
     newClients      String[]
@@ -1604,7 +1733,7 @@ model Pipeline extends Base {
 model Category {
     id                String        @id @default(uuid())
     createdAt         DateTime      @default(now()) @map("created_at")
-    updatedAt         DateTime      @updatedAt @map("updated_at")
+    updatedAt         DateTime @default(now())      @updatedAt @map("updated_at")
     name              String        @length(1, 256)
     description       String?
     status            Boolean       @default(true)
@@ -1634,7 +1763,7 @@ model Category {
 model Subcategory {
     id                String    @id @default(uuid())
     createdAt         DateTime  @default(now()) @map('created_at')
-    updatedAt         DateTime  @updatedAt @map('updated_at')
+    updatedAt         DateTime @default(now())  @updatedAt @map('updated_at')
     name              String    @length(1, 256)
     description       String?
     status            Boolean   @default(true)
@@ -1664,7 +1793,7 @@ model Subcategory {
 model Brand {
     id             String    @id @default(uuid())
     createdAt      DateTime  @default(now()) @map('created_at')
-    updatedAt      DateTime  @updatedAt @map('updated_at')
+    updatedAt      DateTime @default(now())  @updatedAt @map('updated_at')
     name           String    @length(1, 256)
     description    String?
     status         Boolean   @default(true)
@@ -1686,7 +1815,7 @@ model Brand {
 model Collection {
     id             String    @id @default(uuid())
     createdAt      DateTime  @default(now()) @map("created_at")
-    updatedAt      DateTime  @updatedAt @map("updated_at")
+    updatedAt      DateTime @default(now())  @updatedAt @map("updated_at")
     name           String    @length(1, 256)
     description    String?
     status         Boolean   @default(true)
@@ -1713,7 +1842,7 @@ model Product {
     // Migration backfills by created_at/id. Transfers allocate a destination number.
     productNo       Int?           @map("product_no")
     createdAt       DateTime       @default(now()) @map("created_at")
-    updatedAt       DateTime       @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now())       @updatedAt @map("updated_at")
     name            String
     status          Boolean        @default(true)
     rating          Float?
@@ -1765,7 +1894,7 @@ model ServiceConfiguration {
     revision Int @default(1)
     rules Json
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     versions ServiceConfigurationRevision[]
     links ProductServiceLink[]
     @@index([companyId, kind, archived])
@@ -1774,6 +1903,9 @@ model ServiceConfiguration {
 }
 
 model ServiceConfigurationRevision {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     configurationId String @map("configuration_id")
@@ -1789,6 +1921,10 @@ model ServiceConfigurationRevision {
 }
 
 model ProductServiceLink {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     productId String @map("product_id")
@@ -1802,6 +1938,9 @@ model ProductServiceLink {
 }
 
 model CustomerProduct {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     // POS unit registration accepts optional serial, delivery and installation dates
     // from the billing row's details modal. Ecommerce delivery remains carrier/order-owned.
     // Returned/replaced units retain their original sale quantity slots; editing that
@@ -1843,15 +1982,22 @@ model CustomerProduct {
 // Shared by POS, manual registration and ecommerce. Prefix changes never reset
 // lastNumber or rewrite issued references; allocation rolls back with registration.
 model CustomerProductNumbering {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
     companyId String @id @map("company_id")
     prefix String @default("PR")
     lastNumber BigInt @default(0) @map("last_number")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     @@deny('all', true)
     @@map("customer_product_numbering")
 }
 
 model CustomerServiceAgreement {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     customerProductId String @map("customer_product_id")
@@ -1877,6 +2023,10 @@ model CustomerServiceAgreement {
 }
 
 model MaintenanceOccurrence {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     agreementId String @map("agreement_id")
@@ -1910,7 +2060,7 @@ model ServiceJob {
     tax Float @default(0)
     billId String? @unique @map("bill_id")
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     @@unique([companyId, requestKey])
     @@index([companyId, status])
     @@deny('all', true)
@@ -1929,13 +2079,17 @@ model ServiceCharge {
     unit String @default("Service")
     archived Boolean @default(false)
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     @@index([companyId, archived])
     @@deny('all', true)
     @@map("service_charges")
 }
 
 model ServiceReading {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     customerProductId String @map("customer_product_id")
@@ -1949,6 +2103,9 @@ model ServiceReading {
 }
 
 model ServiceAudit {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     resourceId String @map("resource_id")
@@ -1964,6 +2121,9 @@ model ServiceAudit {
 }
 
 model ServiceReminder {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     companyId String @map("company_id")
     occurrenceId String @map("occurrence_id")
@@ -1979,7 +2139,7 @@ model Variant {
     // Independent company-local sequence; supplied values never override allocation.
     variantNo          Int?                  @map("variant_no")
     createdAt          DateTime              @default(now()) @map("created_at")
-    updatedAt          DateTime              @updatedAt @map("updated_at")
+    updatedAt          DateTime @default(now())              @updatedAt @map("updated_at")
     name               String
     code               String?
     unit               String?               @default("Nos")
@@ -2033,7 +2193,7 @@ model Item {
     id            String                @id @default(uuid())
     barcode       String?               @db.Text
     createdAt     DateTime              @default(now()) @map("created_at")
-    updatedAt     DateTime              @updatedAt @map("updated_at")
+    updatedAt     DateTime @default(now())              @updatedAt @map("updated_at")
     variant       Variant               @relation(fields: [variantId], references: [id], onDelete: Cascade)
     variantId     String                @map("variant_id")
     size          String?
@@ -2065,7 +2225,7 @@ model Item {
 model ShippingBox {
     id                String    @id @default(uuid())
     createdAt         DateTime  @default(now()) @map("created_at")
-    updatedAt         DateTime  @updatedAt @map("updated_at")
+    updatedAt         DateTime @default(now())  @updatedAt @map("updated_at")
     name              String    @length(1, 256)
     type              String    @default("box")         // "box" | "product"
     weight            Float?                          // kg (box tare weight, or product weight)
@@ -2101,7 +2261,7 @@ model Bill extends Base {
     // change payment status, stock or the invoice date. No new posting function.
     paidAt                            DateTime?                          @map("paid_at") @db.Timestamptz(3)
     createdAt                         DateTime                           @map("created_at")
-    updatedAt                         DateTime                           @updatedAt @map("updated_at")
+    updatedAt                         DateTime @default(now())                           @updatedAt @map("updated_at")
     invoiceNumber                     Int?                               @map("invoice_number")
     subtotal                          Float?
     originalSubtotal                  Float?                             @map("original_subtotal")
@@ -2224,7 +2384,7 @@ model EcommFeedback {
 
 model EcommProductReview extends Base {
     createdAt  DateTime @default(now()) @map("created_at")
-    updatedAt  DateTime @updatedAt @map("updated_at")
+    updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
     companyId  String   @map("company_id")
     clientId   String   @map("client_id")
     orderId    String   @map("order_id")
@@ -2327,7 +2487,7 @@ model EcommGallery {
 model EcommCheckout extends Base {
     paidAt          DateTime?  @map("paid_at") @db.Timestamptz(3)
     createdAt       DateTime    @default(now()) @map("created_at")
-    updatedAt       DateTime    @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now())    @updatedAt @map("updated_at")
     status          String      @default("CREATED")
     paymentStatus   String      @default("PENDING") @map("payment_status")
     paymentMethod   String?     @map("payment_method")
@@ -2366,7 +2526,7 @@ model EcommCheckout extends Base {
 model EcommOrder extends Base {
     paidAt          DateTime?  @map("paid_at") @db.Timestamptz(3)
     createdAt       DateTime                  @default(now()) @map("created_at")
-    updatedAt       DateTime                  @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now())                  @updatedAt @map("updated_at")
     orderNumber     Int?                      @map("order_number")
     status          String                    @default("PLACED")
     paymentStatus   String                    @default("PENDING") @map("payment_status")
@@ -2407,7 +2567,7 @@ model EcommOrder extends Base {
 // table instead of dropping it.
 model EcommCart extends Base {
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     items     Json     @default("[]")
     meta      Json     @default("{}")
     company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -2425,6 +2585,9 @@ model EcommCart extends Base {
 
 // Per-order status timeline. custom-api owns writes (raw SQL).
 model EcommOrderStatusHistory extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt DateTime   @default(now()) @map("created_at")
     status    String
     rawStatus String?    @map("raw_status")
@@ -2452,7 +2615,7 @@ model EcommOrderStatusHistory extends Base {
 // or AWB attachment operation. carrierResponse retains the creation response.
 model EcommPickupRequest extends Base {
     createdAt       DateTime @default(now()) @map("created_at")
-    updatedAt       DateTime @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
     location        String
     carrier         String
     pickupDate      String?  @map("pickup_date")
@@ -2478,7 +2641,7 @@ model EcommPickupRequest extends Base {
 // Customer wishlist; one per (company, client). custom-api owns CRUD.
 model EcommWishlist extends Base {
     createdAt  DateTime @default(now()) @map("created_at")
-    updatedAt  DateTime @updatedAt @map("updated_at")
+    updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
     variantIds String[] @default([]) @map("variant_ids")
     items      Json     @default("[]")
     company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -2507,7 +2670,7 @@ model EcommWishlist extends Base {
 model EcommPaymentIntent {
     id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
     createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-    updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+    updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6) @updatedAt
     status         String   @default("PENDING")
     paymentMethod  String   @map("payment_method")
     grandTotal     Float    @map("grand_total")
@@ -2527,6 +2690,9 @@ model EcommPaymentIntent {
 }
 
 model EcommPaymentVerification extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt  DateTime  @default(now()) @map("created_at")
     gateway    String
     refs       String[]  @default([])
@@ -2554,7 +2720,7 @@ model EcommPaymentVerification extends Base {
 // Post-order requests: cancellation / return / exchange / refund. custom-api owns writes.
 model EcommOrderRequest extends Base {
     createdAt DateTime   @default(now()) @map("created_at")
-    updatedAt DateTime   @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now())   @updatedAt @map("updated_at")
     type      String
     status    String     @default("PENDING")
     reason    String?
@@ -2581,7 +2747,7 @@ model EcommOrderRequest extends Base {
 // the carrier and flips registeredWithCarrier / carrierMeta.
 model EcommPickupLocation extends Base {
     createdAt             DateTime @default(now()) @map("created_at")
-    updatedAt             DateTime @updatedAt @map("updated_at")
+    updatedAt             DateTime @default(now()) @updatedAt @map("updated_at")
     name                  String                                              // carrier-registered warehouse name
     contactName           String?  @map("contact_name")
     phone                 String?
@@ -2612,6 +2778,10 @@ model EcommPickupLocation extends Base {
 
 
 model Entry extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     name             String?
     barcode          String?
     qty              Float?
@@ -2651,6 +2821,10 @@ model Entry extends Base {
 // Written by database triggers; read through the tenant-scoped status-history API.
 // Deliberately no document FK: deleting a document must not erase its audit trail.
 model DocumentStatusHistory {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id             String   @id @default(uuid())
     sequence       BigInt   @unique @default(autoincrement())
     companyId      String   @map("company_id")
@@ -2669,6 +2843,10 @@ model DocumentStatusHistory {
 }
 
 model BillHistory extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     data       Json
     changedAt  DateTime @default(now()) @map("changed_at")
     operation  String
@@ -2682,6 +2860,10 @@ model BillHistory extends Base {
 
 
 model Account extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     accountNumber Int?     @map("account_number")
     name          String
     phone         String
@@ -2696,6 +2878,9 @@ model Account extends Base {
 
 
 model TokenEntry extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt  DateTime @map("created_at")
     tokenNo    String   @map("token_no")
     company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -2723,7 +2908,7 @@ model ExpenseCategory extends Base {
     name      String    @length(1, 256)
     status    Boolean   @default(true)
     createdAt DateTime  @default(now()) @map("created_at")
-    updatedAt DateTime  @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now())  @updatedAt @map("updated_at")
     expenses  Expense[]
     company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId String    @map("company_id")
@@ -2751,7 +2936,7 @@ model Expense extends Base {
     taxAmount          Float?              @map("tax_amount")
     totalAmount        Float               @map("total_amount")
     createdAt          DateTime            @default(now()) @map("created_at")
-    updatedAt          DateTime            @updatedAt @map("updated_at")
+    updatedAt          DateTime @default(now())            @updatedAt @map("updated_at")
     expensecategory    ExpenseCategory     @relation(fields: [expensecategoryId], references: [id])
     expensecategoryId  String              @map("expense_category_id")
     company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -2792,7 +2977,7 @@ model RecurringInvoice {
   createdBy String @map("created_by")
   lastError String? @map("last_error")
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   occurrences RecurringInvoiceOccurrence[]
   @@index([companyId])
   @@index([status, nextDate])
@@ -2801,6 +2986,9 @@ model RecurringInvoice {
 }
 
 model RecurringInvoiceOccurrence {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -2844,7 +3032,7 @@ model RetainerInvoice {
   revision String
   createdBy String @map("created_by")
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   events RetainerEvent[]
   @@unique([companyId, number])
   @@index([companyId, clientId])
@@ -2853,6 +3041,9 @@ model RetainerInvoice {
 }
 
 model RetainerEvent {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -2898,7 +3089,7 @@ model RecurringExpense {
     active Boolean @default(true)
     lastError String? @map("last_error")
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     occurrences RecurringExpenseOccurrence[]
 
     @@index([active, nextDueDate])
@@ -2908,6 +3099,9 @@ model RecurringExpense {
 }
 
 model RecurringExpenseOccurrence {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(uuid())
     scheduleId String @map("schedule_id")
     schedule RecurringExpense @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
@@ -2930,7 +3124,7 @@ model Payment extends Base {
     currency         String   @default("INR")
     status           String   @default("Completed")
     createdAt        DateTime @default(now()) @map("created_at")
-    updatedAt        DateTime @updatedAt @map("updated_at")
+    updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
     company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId        String   @map("company_id")
 
@@ -2999,7 +3193,7 @@ model Address extends Base {
 
 model Conversation extends Base {
     createdAt DateTime             @default(now()) @map("created_at")
-    updatedAt DateTime             @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now())             @updatedAt @map("updated_at")
     messages  Message[]
     users     UserConversation[]
     clients   ClientConversation[]
@@ -3010,7 +3204,7 @@ model Conversation extends Base {
 
 model Message extends Base {
     createdAt      DateTime     @default(now()) @map("created_at")
-    updatedAt      DateTime     @updatedAt @map("updated_at")
+    updatedAt      DateTime @default(now())     @updatedAt @map("updated_at")
     conversationId String       @map('conversation_id')
     conversation   Conversation @relation(fields: [conversationId], references: [id])
     senderId       String       @map('sender_id')
@@ -3025,6 +3219,10 @@ model Message extends Base {
 }
 
 model CompanyUser {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId              String                  @map('company_id')
     company                Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
     userId                 String                  @map('user_id')
@@ -3062,6 +3260,10 @@ model CompanyUser {
 }
 
 model CompanyClient {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     // CRM reuses this membership and the shared Client identity; there is no
     // separate contact table. Controlled crmData stores only company-local owner,
     // lifecycle/qualification, source, tags, custom fields, job title and notes,
@@ -3095,6 +3297,10 @@ model CompanyClient {
 }
 
 model EcommMarketingVerification {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId String @map("company_id")
     clientId String @map("client_id")
     email String
@@ -3119,13 +3325,16 @@ model EcommMarketingCampaign {
     status String @default("DRAFT")
     scheduledAt DateTime? @map("scheduled_at")
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     jobs EcommMarketingJob[]
     @@allow('all', false)
     @@map("ecomm_marketing_campaigns")
 }
 
 model EcommMarketingAutomation {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
     kind String
@@ -3133,13 +3342,16 @@ model EcommMarketingAutomation {
     delayHours Int @map("delay_hours")
     subject String
     body String
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     @@id([companyId, kind])
     @@allow('all', false)
     @@map("ecomm_marketing_automations")
 }
 
 model EcommMarketingJob {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(dbgenerated("gen_random_uuid()"))
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3165,6 +3377,9 @@ model EcommMarketingJob {
 }
 
 model EcommCrmActivity {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(dbgenerated("gen_random_uuid()"))
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3181,6 +3396,9 @@ model EcommCrmActivity {
 }
 
 model EcommMarketingAudit {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id String @id @default(dbgenerated("gen_random_uuid()"))
     companyId String @map("company_id")
     company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3193,6 +3411,10 @@ model EcommMarketingAudit {
 }
 
 model UserConversation {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     userId         String       @map("user_id")
     conversationId String       @map("conversation_id")
     user           User         @relation(fields: [userId], references: [id])
@@ -3204,6 +3426,10 @@ model UserConversation {
 }
 
 model ClientConversation {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     clientId       String       @map("client_id")
     conversationId String       @map("conversation_id")
     client         Client       @relation(fields: [clientId], references: [id])
@@ -3215,6 +3441,10 @@ model ClientConversation {
 }
 
 model UserClient {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     clientId String @map("client_id")
     userId   String @map("user_id")
     client   Client @relation(fields: [clientId], references: [id])
@@ -3227,6 +3457,10 @@ model UserClient {
 
 
 model VariantSizeBarcode {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id        Int     @id @default(autoincrement())
     variantId String  @map("variant_id")
     size      String?
@@ -3240,6 +3474,10 @@ model VariantSizeBarcode {
 }
 
 model EmailOtp extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
 
     email     String   @unique @email
     otp       String
@@ -3267,7 +3505,7 @@ model Notification {
     actionPath String? // e.g., "/orders/123"
     metadata   Json? // Additional structured data
     createdAt  DateTime         @default(now())
-    updatedAt  DateTime         @updatedAt
+    updatedAt  DateTime @default(now())         @updatedAt
 
     @@index([companyId])
     @@allow('read, create, update,delete', true)
@@ -3285,6 +3523,9 @@ enum NotificationType {
 }
 
 model PushToken extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     userId    String   @map('user_id')
     token     String
     userAgent String   @map('user_agent')
@@ -3296,6 +3537,9 @@ model PushToken extends Base {
 }
 
 model CapPushToken extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     userId    String   @map('user_id')
     token     String
     userAgent String   @map('user_agent')
@@ -3309,7 +3553,7 @@ model CapPushToken extends Base {
 model Cart extends Base {
     items         Json?
     createdAt     DateTime           @default(now())
-    updatedAt     DateTime           @updatedAt
+    updatedAt     DateTime @default(now())           @updatedAt
 
     // One-to-one relationship with CartCompanyClient
     clientCompany CartCompanyClient?
@@ -3319,6 +3563,10 @@ model Cart extends Base {
 }
 
 model CartCompanyClient {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     clientId  String
     companyId String
     cartId    String  @unique
@@ -3337,7 +3585,7 @@ model CartCompanyClient {
 model Like extends Base {
     variantIds    String[]           @default([])
     createdAt     DateTime           @default(now())
-    updatedAt     DateTime           @updatedAt
+    updatedAt     DateTime @default(now())           @updatedAt
 
     // Many-to-one relationship with LikeCompanyClient
     clientCompany LikeCompanyClient?
@@ -3348,6 +3596,10 @@ model Like extends Base {
 }
 
 model LikeCompanyClient {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     clientId  String
     companyId String
     likeId    String  @unique
@@ -3364,6 +3616,9 @@ model LikeCompanyClient {
 }
 
 model SaveErrorRequest extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt    DateTime @default(now()) @map("created_at")
     requestData  Json     @map("request_data")
     errorMessage String   @map("error_message")
@@ -3419,7 +3674,7 @@ enum AccountLedgerSourceType {
 model MoneyTransaction {
     id                String               @id @default(cuid())
     createdAt         DateTime             @default(now()) @map("created_at")
-    updatedAt         DateTime             @updatedAt @map("updated_at")
+    updatedAt         DateTime @default(now())             @updatedAt @map("updated_at")
     companyId         String               @map("company_id")
     company           Company              @relation(fields: [companyId], references: [id])
 
@@ -3483,7 +3738,7 @@ model Investment {
     id          String              @id @default(cuid())
 
     createdAt   DateTime            @default(now()) @map("created_at")
-    updatedAt   DateTime            @updatedAt @map("updated_at")
+    updatedAt   DateTime @default(now())            @updatedAt @map("updated_at")
 
     companyId   String              @map("company_id")
     company     Company             @relation(fields: [companyId], references: [id])
@@ -3518,7 +3773,7 @@ model CashAccount {
     name      String   @default("Cash")
 
     createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    updatedAt DateTime @default(now()) @updatedAt
 
     @@unique([companyId])
     @@allow('read, create, update, delete', true)
@@ -3544,7 +3799,7 @@ model BankAccount {
     statementBatches   StatementBatch[]
 
     createdAt          DateTime         @default(now())
-    updatedAt          DateTime         @updatedAt
+    updatedAt          DateTime @default(now())         @updatedAt
 
     @@index([companyId])
     @@allow('read, create, update, delete', true)
@@ -3560,6 +3815,9 @@ enum AccountType {
 }
 
 model AccountTransfer {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id            String      @id @default(cuid())
 
     companyId     String      @map("company_id")
@@ -3599,7 +3857,7 @@ model AiChat extends Base {
     user             User?           @relation(fields: [userId], references: [id])
     aiMessages       AiChatMessage[]
     createdAt        DateTime        @default(now()) @map("created_at")
-    updatedAt        DateTime        @updatedAt @map("updated_at")
+    updatedAt        DateTime @default(now())        @updatedAt @map("updated_at")
 
     @@index([companyId])
     @@index([channel, sourcePhone])
@@ -3608,6 +3866,9 @@ model AiChat extends Base {
 }
 
 model AiChatMessage extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     chatId      String   @map("chat_id")
     chat        AiChat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
     role        String        // 'user' | 'assistant'
@@ -3622,6 +3883,9 @@ model AiChatMessage extends Base {
 }
 
 model AiMemory extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId String   @map("company_id")
     company   Company  @relation(fields: [companyId], references: [id])
     userId    String   @map("user_id")
@@ -3636,6 +3900,9 @@ model AiMemory extends Base {
 }
 
 model StatementBatch extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId      String         @map("company_id")
     company        Company        @relation(fields: [companyId], references: [id])
     userId         String         @map("user_id")
@@ -3654,6 +3921,10 @@ model StatementBatch extends Base {
 }
 
 model StatementRow extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     batchId         String         @map("batch_id")
     batch           StatementBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
     sno             Int            @map("s_no")
@@ -3675,6 +3946,9 @@ model StatementRow extends Base {
 }
 
 model StatementMapping extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     companyId      String   @map("company_id")
     company        Company  @relation(fields: [companyId], references: [id])
     remarks        String
@@ -3690,6 +3964,10 @@ model StatementMapping extends Base {
 }
 
 model Quote extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     // pdfTemplate retains legacy template names; quotes now render the company's
     // single GeneralPreference documentDesign. _erpQuote.document stores print
     // visibility defaults; _erpQuote.workflow stores signed-response revisions,
@@ -3728,6 +4006,10 @@ model Quote extends Base {
 }
 
 model QuoteItem extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     serialNo    Int      @map("serial_no")
     name        String?
     description String?
@@ -3747,6 +4029,10 @@ model QuoteItem extends Base {
 }
 
 model QuoteCustomFieldValue extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     values    Json    @map("field_values")
 
     quote     Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
@@ -3760,6 +4046,10 @@ model QuoteCustomFieldValue extends Base {
 }
 
 model Project extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     name           String
     code           String?
     description    String?
@@ -3790,6 +4080,10 @@ model Project extends Base {
 }
 
 model ProjectUser extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
     projectId String      @map("project_id")
     user      CompanyUser @relation(fields: [companyId, userId], references: [companyId, userId])
@@ -3803,6 +4097,10 @@ model ProjectUser extends Base {
 }
 
 model ProjectTask extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     name        String
     description String?
     billable    Boolean @default(true)
@@ -3816,6 +4114,10 @@ model ProjectTask extends Base {
 }
 
 model SalesOrder extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     // Dedicated ERP source APIs validate company customer/variants and total pricing.
     // sales-orders GeneralPreference keys document:<id> keep revision, customer/line
     // snapshots and subject; defaults holds its independent A4 design/preferences.
@@ -3855,6 +4157,10 @@ model SalesOrder extends Base {
 }
 
 model SalesOrderItem extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     serialNo     Int        @map("serial_no")
     name         String?
     description  String?
@@ -3921,7 +4227,7 @@ enum LeaveAllowancePeriod {
 
 model Shift extends Base {
     createdAt               DateTime             @default(now()) @map("created_at")
-    updatedAt               DateTime             @updatedAt @map("updated_at")
+    updatedAt               DateTime @default(now())             @updatedAt @map("updated_at")
 
     companyId               String               @map("company_id")
     company                 Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3969,7 +4275,7 @@ model Shift extends Base {
 
 model CompanyHoliday extends Base {
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
     companyId String   @map("company_id")
     company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -3987,7 +4293,7 @@ model CompanyHoliday extends Base {
 
 model ShiftAssignment extends Base {
     createdAt     DateTime    @default(now()) @map("created_at")
-    updatedAt     DateTime    @updatedAt @map("updated_at")
+    updatedAt     DateTime @default(now())    @updatedAt @map("updated_at")
 
     companyId     String      @map("company_id")
     company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4010,7 +4316,7 @@ model ShiftAssignment extends Base {
 
 model Attendance extends Base {
     createdAt  DateTime         @default(now()) @map("created_at")
-    updatedAt  DateTime         @updatedAt @map("updated_at")
+    updatedAt  DateTime @default(now())         @updatedAt @map("updated_at")
 
     companyId  String           @map("company_id")
     company    Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4036,6 +4342,9 @@ model Attendance extends Base {
 }
 
 model AttendanceLog extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt    DateTime    @default(now()) @map("created_at")
 
     companyId    String      @map("company_id")
@@ -4061,7 +4370,7 @@ model AttendanceLog extends Base {
 
 model AttendanceAdjustment extends Base {
     createdAt           DateTime         @default(now()) @map("created_at")
-    updatedAt           DateTime         @updatedAt @map("updated_at")
+    updatedAt           DateTime @default(now())         @updatedAt @map("updated_at")
 
     companyId           String           @map("company_id")
     company             Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4087,7 +4396,7 @@ model AttendanceAdjustment extends Base {
 
 model LeaveApplication extends Base {
     createdAt       DateTime    @default(now()) @map("created_at")
-    updatedAt       DateTime    @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now())    @updatedAt @map("updated_at")
 
     companyId       String      @map("company_id")
     company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4193,7 +4502,7 @@ enum PayrollAdjustmentStatus {
 
 model SalaryConfig extends Base {
     createdAt            DateTime     @default(now()) @map("created_at")
-    updatedAt            DateTime     @updatedAt @map("updated_at")
+    updatedAt            DateTime @default(now())     @updatedAt @map("updated_at")
 
     companyId            String       @map("company_id")
     company              Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4217,7 +4526,7 @@ model SalaryConfig extends Base {
 
 model PayrollAdjustment extends Base {
     createdAt DateTime                @default(now()) @map("created_at")
-    updatedAt DateTime                @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now())                @updatedAt @map("updated_at")
 
     companyId String                  @map("company_id")
     company   Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4243,7 +4552,7 @@ model PayrollAdjustment extends Base {
 
 model PayrollCycle extends Base {
     createdAt      DateTime           @default(now()) @map("created_at")
-    updatedAt      DateTime           @updatedAt @map("updated_at")
+    updatedAt      DateTime @default(now())           @updatedAt @map("updated_at")
 
     companyId      String             @map("company_id")
     company        Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4269,6 +4578,9 @@ model PayrollCycle extends Base {
 }
 
 model PayrollCycleLine extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt        DateTime     @default(now()) @map("created_at")
 
     companyId        String       @map("company_id")
@@ -4304,6 +4616,9 @@ model PayrollCycleLine extends Base {
 }
 
 model SalaryPayment extends Base {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     createdAt          DateTime          @default(now()) @map("created_at")
 
     companyId          String            @map("company_id")
@@ -4331,7 +4646,7 @@ model SalaryPayment extends Base {
 
 model UserCreditTransaction extends Base {
     createdAt       DateTime             @default(now()) @map("created_at")
-    updatedAt       DateTime             @updatedAt @map("updated_at")
+    updatedAt       DateTime @default(now())             @updatedAt @map("updated_at")
 
     companyId       String               @map("company_id")
     company         Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4367,7 +4682,7 @@ enum ClientCreditType {
 // "store_credit" (see settings/requests). Balance = running balanceAfter / sum(amount).
 model ClientCredit extends Base {
     createdAt    DateTime         @default(now()) @map("created_at")
-    updatedAt    DateTime         @updatedAt @map("updated_at")
+    updatedAt    DateTime @default(now())         @updatedAt @map("updated_at")
 
     companyId    String           @map("company_id")
     company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4389,7 +4704,7 @@ model ClientCredit extends Base {
 
 model UserLedgerEntry extends Base {
     createdAt    DateTime             @default(now()) @map("created_at")
-    updatedAt    DateTime             @updatedAt @map("updated_at")
+    updatedAt    DateTime @default(now())             @updatedAt @map("updated_at")
 
     companyId    String               @map("company_id")
     company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4417,7 +4732,7 @@ model UserLedgerEntry extends Base {
 model StorefrontPage {
     id        String   @id @default(uuid())
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     slug      String
     config    Json     @default("{}")
     published Boolean  @default(false)
@@ -4467,7 +4782,7 @@ model AiUsageEvent {
 model StorefrontMemory {
     id        String   @id @default(uuid())
     createdAt DateTime @default(now()) @map("created_at")
-    updatedAt DateTime @updatedAt @map("updated_at")
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
     content   Json     @default("{}")
 
     company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -4518,7 +4833,7 @@ model StorefrontAgentSession {
     model                 String?
     reply                 String?
     createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-    updatedAt             DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+    updatedAt             DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6) @updatedAt
 
     company               Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId             String    @map("company_id")
@@ -4552,7 +4867,7 @@ model StorefrontSource {
     productionUrl              String?  @map("production_url")
     productionDeploymentStatus String?  @map("production_deployment_status")
     createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-    updatedAt                  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+    updatedAt                  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6) @updatedAt
 
     company                    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
     companyId                  String   @unique @map("company_id")
@@ -4571,7 +4886,7 @@ model AiProviderCredential {
     supportsImages  Boolean  @default(false) @map("supports_images")
     enabled         Boolean  @default(true)
     createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-    updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+    updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6) @updatedAt
 
     @@unique([companyId, name])
     @@index([companyId, updatedAt], map: "ai_provider_credentials_company_idx")
@@ -4591,7 +4906,7 @@ model StorefrontDesignProfile {
     conversationId     String?  @map("conversation_id")
     errorMessage       String?  @map("error_message")
     createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-    updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+    updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6) @updatedAt
 
     @@map("storefront_design_profiles")
 }
@@ -4613,6 +4928,9 @@ model StorefrontDesignProfile {
 // ---------------------------------------------------------------------------
 
 model EditSession {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
     sellerId          String               @map("seller_id")
     repoUrl           String               @map("repo_url")
@@ -4635,6 +4953,10 @@ model EditSession {
 }
 
 model EditEnvironment {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     computeProvider     String       @default("gcp") @map("compute_provider")
     taskArn             String?      @map("task_arn")
     taskToken           String?      @map("task_token")
@@ -4660,6 +4982,9 @@ model EditEnvironment {
 }
 
 model EditTurn {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
     session       EditSession          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
     sessionId     String               @map("session_id") @db.Uuid
@@ -4681,6 +5006,9 @@ model EditTurn {
 }
 
 model EditSessionMessage {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
     id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
     session   EditSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
     sessionId String      @map("session_id") @db.Uuid
@@ -4774,7 +5102,7 @@ model AccountantAccountingAccount {
   routingNumber        String?                   @map("routing_number")
   isPrimary            Boolean                   @default(false) @map("is_primary")
   createdAt            DateTime                  @default(now()) @map("created_at")
-  updatedAt            DateTime                  @updatedAt @map("updated_at")
+  updatedAt            DateTime @default(now())                  @updatedAt @map("updated_at")
   deletedAt            DateTime?                 @map("deleted_at")
 
   @@unique([companyId, name])
@@ -4818,7 +5146,7 @@ model AccountantManualJournal {
   sourceType        String?             @map("source_type")
   sourceId          String?             @map("source_id")
   createdAt         DateTime            @default(now()) @map("created_at")
-  updatedAt         DateTime            @updatedAt @map("updated_at")
+  updatedAt         DateTime @default(now())            @updatedAt @map("updated_at")
   deletedAt         DateTime?           @map("deleted_at")
   lines             AccountantManualJournalLine[]
 
@@ -4846,7 +5174,7 @@ model AccountantManualJournalLine {
   partyId     String?           @map("party_id")
   projectId   String?           @map("project_id")
   createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
+  updatedAt   DateTime @default(now())          @updatedAt @map("updated_at")
   deletedAt   DateTime?         @map("deleted_at")
 
   @@index([companyId, journalId])
@@ -4871,7 +5199,7 @@ model AccountantJournalTemplate {
   lines           Json
   isActive        Boolean   @default(true) @map("is_active")
   createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  updatedAt       DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
   @@unique([companyId, name])
@@ -4900,7 +5228,7 @@ model AccountantRecurringJournalProfile {
   exchangeRate    Decimal   @default(1) @map("exchange_rate") @db.Decimal(18, 6)
   lines           Json
   createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  updatedAt       DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
   @@unique([companyId, profileName])
@@ -4920,7 +5248,7 @@ model AccountantAccountingBudget {
   allocations Json
   notes       String?
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  updatedAt   DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
   @@unique([companyId, name, fiscalYear])
@@ -4942,7 +5270,7 @@ model AccountantTransactionLock {
   unlockedAt   DateTime? @map("unlocked_at")
   unlockReason String?   @map("unlock_reason")
   createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  updatedAt    DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
   @@index([companyId, module, isLocked, lockDate])
@@ -4963,7 +5291,7 @@ model AccountantAccountOpeningBalance {
   journalId    String?   @map("journal_id")
   notes        String?
   createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  updatedAt    DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
   @@unique([companyId, accountId])
@@ -4985,7 +5313,7 @@ model AccountantFixedAssetCategory {
   salvagePercentage            Decimal   @default(0) @map("salvage_percentage") @db.Decimal(8, 4)
   isActive                     Boolean   @default(true) @map("is_active")
   createdAt                    DateTime  @default(now()) @map("created_at")
-  updatedAt                    DateTime  @updatedAt @map("updated_at")
+  updatedAt                    DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt                    DateTime? @map("deleted_at")
 
   @@unique([companyId, name])
@@ -5016,7 +5344,7 @@ model AccountantFixedAsset {
   bookValue               Decimal   @map("book_value") @db.Decimal(18, 2)
   lastDepreciationDate    DateTime? @map("last_depreciation_date")
   createdAt               DateTime  @default(now()) @map("created_at")
-  updatedAt               DateTime  @updatedAt @map("updated_at")
+  updatedAt               DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt               DateTime? @map("deleted_at")
 
   @@unique([companyId, assetNumber])
@@ -5026,6 +5354,9 @@ model AccountantFixedAsset {
 }
 
 model AccountantAssetDepreciation {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id               String    @id @default(cuid())
   companyId        String    @map("company_id")
   company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -5046,6 +5377,9 @@ model AccountantAssetDepreciation {
 }
 
 model AccountantAssetDisposal {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id                String    @id @default(cuid())
   companyId         String    @map("company_id")
   company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -5085,7 +5419,7 @@ model AccountantCurrencyAdjustment {
   journalId         String?   @map("journal_id")
   notes             String?
   createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  updatedAt         DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt         DateTime? @map("deleted_at")
 
   @@unique([companyId, adjustmentNumber])
@@ -5107,7 +5441,7 @@ model AccountantPreference {
   unrealizedLossAccountId String?   @map("unrealized_loss_account_id")
   journalCustomFields     Json      @default("[]") @map("journal_custom_fields")
   createdAt               DateTime  @default(now()) @map("created_at")
-  updatedAt               DateTime  @updatedAt @map("updated_at")
+  updatedAt               DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt               DateTime? @map("deleted_at")
 
   @@map("accountant_v2_accountant_preferences")
@@ -5125,7 +5459,7 @@ model AccountantClient {
   fiscalYearEndMonth Int       @default(3) @map("fiscal_year_end_month")
   notes              String?
   createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  updatedAt          DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
 
   @@unique([companyId, partyId])
@@ -5148,7 +5482,7 @@ model AccountantAccountTransfer {
   referenceNumber String?   @map("reference_number")
   description     String?
   createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  updatedAt       DateTime @default(now())  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
   @@unique([companyId, transferNumber])
@@ -5177,6 +5511,10 @@ model AccountantDistributorSettings {
 }
 
 model AccountantDistributorMapping {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   companyId String @map("company_id")
   distributorId String @map("distributor_id")
   settings AccountantDistributorSettings @relation(fields: [companyId, distributorId], references: [companyId, distributorId], onDelete: Cascade, onUpdate: NoAction, map: "accountant_v2_distributor_mappin_company_id_distributor_id_fkey")
@@ -5189,6 +5527,10 @@ model AccountantDistributorMapping {
 }
 
 model AccountantDistributorSource {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   companyId String @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   distributorId String @map("distributor_id")
@@ -5211,6 +5553,9 @@ model AccountantDistributorSource {
 // snapshot must commit atomically. Creation request UUIDs are payload-checked in
 // AccountantAudit (investor-create) so retries cannot duplicate the investor.
 model AccountantInvestor {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onUpdate: NoAction, onDelete: NoAction)
@@ -5240,6 +5585,9 @@ model AccountantInvestor {
 // Trade, optional confirmed payment and ownership save atomically; same-day changes audit each
 // revision. Protected allocations, company share pool and dependent history remain.
 model AccountantInvestorTerm {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   investorId String @map("investor_id")
@@ -5259,6 +5607,9 @@ model AccountantInvestorTerm {
 // cannot change shares again. Confirmed partial/full payments reduce dues; payment
 // reversals reopen dues. Unpaid trades have no journal and are not cash movements.
 model AccountantInvestorEvent {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   investorId String @map("investor_id")
@@ -5308,7 +5659,7 @@ model AccountantLoan {
   schedule Json
   events AccountantLoanEvent[]
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   @@unique([companyId, id])
   @@index([companyId, status])
   @@map("accountant_v2_loans")
@@ -5316,6 +5667,9 @@ model AccountantLoan {
 }
 
 model AccountantLoanEvent {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   id String @id @default(uuid())
   companyId String @map("company_id")
   loanId String @map("loan_id")
@@ -5346,7 +5700,7 @@ model AccountantContact {
   phone String?
   isActive Boolean @default(true)
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   @@index([companyId])
   @@map("accountant_v2_accountant_contact")
@@ -5360,7 +5714,7 @@ model AccountantProject {
   name String
   description String?
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   @@index([companyId])
   @@map("accountant_v2_accountant_project")
@@ -5377,7 +5731,7 @@ model AccountantAudit {
   resourceId String
   after Json @default("{}")
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   @@index([companyId])
   @@map("accountant_v2_accountant_audit")
@@ -5385,6 +5739,10 @@ model AccountantAudit {
 }
 
 model AccountantEcommerceSettings {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   companyId String @id @map("company_id")
   company Company @relation(fields: [companyId], references: [id])
   enabled Boolean @default(false)
@@ -5395,6 +5753,10 @@ model AccountantEcommerceSettings {
 }
 
 model AccountantErpSettings {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   companyId String @id @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onUpdate: NoAction, onDelete: NoAction)
   enabled Boolean @default(false)
@@ -5404,6 +5766,10 @@ model AccountantErpSettings {
   @@deny('all', true)
 }
 model AccountantErpSource {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
   companyId String @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onUpdate: NoAction, onDelete: NoAction)
   sourceKey String @map("source_key")
@@ -5418,6 +5784,9 @@ model AccountantErpSource {
 
 
 model AccountantStockControl {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+
   companyId String @id @map("company_id")
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   stockAccountId String @map("stock_account_id")
@@ -5433,6 +5802,10 @@ model AccountantStockControl {
 }
 
 model AccountantUserSettings {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
  companyId String @id @map("company_id")
  company Company @relation(fields: [companyId], references: [id], onUpdate: NoAction, onDelete: NoAction)
  enabled Boolean @default(false)
@@ -5442,6 +5815,10 @@ model AccountantUserSettings {
  @@deny('all', true)
 }
 model AccountantUserSource {
+    // Historical values stay null until a date is observed; see row timestamp contract.
+    createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
  companyId String @map("company_id")
  company Company @relation(fields: [companyId], references: [id], onUpdate: NoAction, onDelete: NoAction)
  sourceKey String @map("source_key")

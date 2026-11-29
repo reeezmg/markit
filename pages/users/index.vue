@@ -2,14 +2,14 @@
 const companyScope = useCompanyScope('table');
 const $fetch = companyScope.fetch;
 
-import { hash } from '~/composables/hash';
+import { useQueryClient } from '@tanstack/vue-query';
+import { normalizeEmail } from '~/utils/email';
 import { sub, format, isSameDay, type Duration } from 'date-fns'
 import { startOfDay, endOfDay } from 'date-fns'
 import { useFindManyCompanyUser, useUpdateCompanyUser, useCountCompanyUser } from '~/lib/company-hooks/company-user';
 import { useFindManyEntry, useCountEntry } from '~/lib/hooks/entry';
 import { useFindManyExpense, useCountExpense } from '~/lib/hooks/expense';
 import { useFindManyExpenseCategory } from '~/lib/hooks/expense-category';
-import { useUpdateUser, useCreateUser, useFindUniqueUser } from '~/lib/hooks/user';
 import { useCompanyEntries } from '~/composables/companyReports'
 
 const userStore = useUserStore()
@@ -20,8 +20,7 @@ const isSaving = ref(false)
 const isDeleting = ref(false)
 const isDeleteModalOpen = ref(false)
 const deletingRowIdentinty = ref({})
-const CreateUser = useCreateUser({ optimisticUpdate: true });
-const UpdateUser = useUpdateUser({ optimisticUpdate: true });
+const queryClient = useQueryClient();
 const UpdateCompanyUser = useUpdateCompanyUser({ optimisticUpdate: true });
 const router = useRouter();
 const route = useRoute();
@@ -499,11 +498,6 @@ const resetFilters = () => {
 };
 
 
-const { data: existingUser, refetch: refetchUser } = useFindUniqueUser(
-  () => ({ where: { email: formData.email } }),
-  { enabled: false }
-);
-
 // Check whether the entered code is already taken by another non-deleted user
 const { refetch: refetchCodeCheck } = useFindManyCompanyUser(
   () => ({
@@ -829,55 +823,18 @@ const handleSubmit = async (e: Event) => {
         });
         }
     else{
-        const { data } = await refetchUser();
-
-        // Atomically get next user code
-        const { number: userCode } = await $fetch('/api/counter/increment', {
+        formData.email = normalizeEmail(formData.email);
+        await $fetch('/api/users/add', {
             method: 'POST',
-            body: { entity: 'user' },
-        })
-
-         if (data) {
-        await UpdateUser.mutateAsync({
-            where: { id: data.id },
-            data: {
-                companies: {
-                    create: [{
-                        company: {
-                            connect: { id: useAuth().session.value?.companyId },
-                            },
-                        name: formData.name,
-                        role: formData.role.value,
-                        phone: formData.phone?.trim() || null,
-                        code: userCode,
-                        openingBalance: Number(formData.openingBalance) || 0,
-                    }],
-                },
-            },
-            });
-
-        } else {
-            const res = await CreateUser.mutateAsync({
-            data: {
-                email: formData.email || '',
-                password: await hash(formData.email),
-                companies: {
-                    create: {
-                        name: formData.name,
-                        role: formData.role.value,
-                        phone: formData.phone?.trim() || null,
-                        code: userCode,
-                        openingBalance: Number(formData.openingBalance) || 0,
-                        company: {
-                            connect: {
-                                id: useAuth().session.value?.companyId!,
-                            },
-                        },
-                    },
-                },
+            body: {
+                email: formData.email,
+                name: formData.name,
+                role: formData.role.value,
+                phone: formData.phone?.trim() || '',
+                openingBalance: Number(formData.openingBalance) || 0,
             },
         });
-        }
+        await queryClient.invalidateQueries({ queryKey: ['zenstack', 'CompanyUser'] });
 
         toast.add({
             title: 'user added !',
@@ -1526,7 +1483,9 @@ watch(companyScope.readIds, () => { page.value = 1; selectedRows.value = []; sel
                 <UFormGroup name="email" label="email" class="mb-5">
                     <UInput
                         v-model="formData.email"
-                        type="text"
+                        type="email"
+                        :disabled="!!formData.id"
+                        @blur="formData.email = normalizeEmail(formData.email)"
                         placeholder="Enter users email"
                     />
                 </UFormGroup>

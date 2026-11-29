@@ -3,13 +3,14 @@ import { loadSelectedAccounts } from '~/server/utils/selected-accounts';
 import { packSelectedAccounts } from '~/server/utils/selected-accounts-codec';
 import { normalizeSizeLabels } from '~/utils/size-labels';
 import { ensureHeadOfficeBranchMemberships, getHeadOfficeAdmin } from '~/server/utils/organizationAccess';
+import { normalizeEmail } from '~/utils/email';
 
 export default eventHandler(async (event) => {
 
     const session = await useAuthSession(event);
     
     const { email, password } = await readBody(event);
-    const user = await findUserByEmail(email);
+    const user = await findUserByEmail(normalizeEmail(email));
 
     if (!user) {
         throw createError({

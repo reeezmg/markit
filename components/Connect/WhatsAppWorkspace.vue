@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import WhatsAppNotifications from './WhatsAppNotifications.vue'
+import { templateSendInputs, buildTemplateSendComponents } from '../../utils/whatsapp-template-inputs'
 const scope = useCompanyScope(), route = useRoute()
 const companyId = scope.companyId.value
 const tabs = ['Overview', 'Templates', 'Messages', 'Notifications', 'Settings'] as const
 const tab = ref('Overview'), state = ref<any>(null), busy = ref(false), loading = ref(true)
 const error = ref(''), notice = ref(''), sdkReady = ref(false), signupState = ref('')
 const assets = ref<any[]>([]), assetKey = ref(''), manualToken = ref('')
+const manualWabaId = ref('')
 const connection = computed(() => state.value?.connection), connected = computed(() => !!connection.value?.active)
 const api = <T = any>(action: string, method: any = 'GET', body?: any, query?: any): Promise<T> => $fetch(`/api/connect/whatsapp/${action}`, {
   method, body, query, headers: { 'x-company-id': companyId }, credentials: 'include', retry: 0,
@@ -37,7 +39,7 @@ async function loadSdk() {
   sdkReady.value = true
 }
 function beginSignup() {
-  if (!sdkReady.value || busy.value || !signupState.value) return
+  if (!state.value?.configured || !sdkReady.value || busy.value || !signupState.value) return
   error.value = ''; notice.value = ''; busy.value = true
   signupTimer = setTimeout(() => { busy.value = false; error.value = 'Signup did not finish. Close the Meta popup and try again.' }, 180000)
   ;(window as any).FB.login(async (response: any) => {
@@ -55,7 +57,7 @@ function beginSignup() {
 async function manualConnect() {
   await prepareSignup()
   try {
-    const result = await api('exchange', 'POST', { accessToken: manualToken.value, state: signupState.value })
+    const result = await api('exchange', 'POST', { accessToken: manualToken.value, wabaId: manualWabaId.value.trim() || undefined, state: signupState.value })
     assets.value = result.assets; assetKey.value = result.assets.length === 1 ? result.assets[0].phoneId : ''
   } finally { manualToken.value = '' }
 }
@@ -106,35 +108,19 @@ async function deleteTemplate(t: any) {
 }
 
 const messages = ref<any[]>([]), messageBefore = ref<string | null>(null), recipient = ref(''), messageType = ref('template'), text = ref('')
-const templateId = ref(''), parametersJson = ref('[]'), consent = ref(false), requestId = ref(''), uncertain = ref(false)
+const templateId = ref(''), consent = ref(false), requestId = ref(''), uncertain = ref(false)
 const selectedTemplate = computed(() => templates.value.find(t => t.id === templateId.value))
-const sendVariables = ref<{ key: string; value: string; component: string }[]>([]), advancedSend = ref(false)
-watch(templateId, () => {
-  sendVariables.value = []
-  for (const c of selectedTemplate.value?.components || []) {
-    if (!['BODY', 'HEADER'].includes(c.type)) continue
-    for (const n of [...new Set<string>([...(String(c.text || '').matchAll(/\{\{(\d+)\}\}/g))].map(m => m[1]))].sort((a,b) => Number(a)-Number(b))) sendVariables.value.push({ key: n, component: c.type.toLowerCase(), value: '' })
-  }
-  parametersJson.value = '[]'
-})
+const sendValues = ref<Record<string, string>>({})
+const sendDefinition = computed(() => templateSendInputs(selectedTemplate.value))
+watch(selectedTemplate, () => { sendValues.value = {} })
 async function loadMessages(more = false) {
   const result = await api('messages', 'GET', undefined, more && messageBefore.value ? { before: messageBefore.value } : {})
   messages.value = more ? [...messages.value, ...result.data] : result.data; messageBefore.value = result.before
 }
-function newSend() { requestId.value = crypto.randomUUID(); uncertain.value = false; notice.value = ''; error.value = '' }
+function newSend() { requestId.value = crypto.randomUUID(); uncertain.value = false; consent.value = false; notice.value = ''; error.value = '' }
 async function sendMessage() {
   if (!requestId.value) requestId.value = crypto.randomUUID()
-  let components: any[] = []
-  if (messageType.value === 'template') {
-    if (advancedSend.value) components = JSON.parse(parametersJson.value)
-    else {
-      if (sendVariables.value.some(v => !v.value.trim())) throw new Error('Fill every template variable')
-      for (const type of ['header', 'body']) {
-        const variables = sendVariables.value.filter(v => v.component === type)
-        if (variables.length) components.push({ type, parameters: variables.map(v => ({ type: 'text', text: v.value })) })
-      }
-    }
-  }
+  const components = messageType.value === 'template' ? buildTemplateSendComponents(selectedTemplate.value, sendValues.value) : []
   try {
     const result = await api('messages', 'POST', { requestId: requestId.value, to: recipient.value, type: messageType.value, text: text.value, templateId: templateId.value, components, consent: consent.value })
     notice.value = `Message ${result.status.toLowerCase()}${result.metaId ? ` · ${result.metaId}` : ''}. Delivery is confirmed by webhook receipts.`
@@ -190,29 +176,30 @@ onBeforeUnmount(() => { disposed = true; scope.busy.value = false; if (signupTim
     <div v-if="notice" role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{{ notice }}</div>
     <p v-if="loading" role="status" class="p-8 text-gray-500">Loading company connection…</p>
     <template v-if="state">
-      <div v-if="!state.schemaReady || !state.configured" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      <div v-if="state.recordingMode" role="status" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Recording mode: every company uses the shared WhatsApp number {{ connection?.displayPhone }}. Templates are shared; this company sees only its recording messages.</div>
+      <div v-if="!state.schemaReady || !state.manualConfigured" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
         <p class="font-medium">Setup is needed before this company can connect</p>
         <p v-if="!state.schemaReady" class="mt-1">The WhatsApp database migration is prepared and awaits separate approval to apply.</p>
-        <p v-if="!state.configured" class="mt-1">The Markit operator must configure: {{ Object.entries(state.setup).filter(([, value]) => !value).map(([key]) => key).join(', ') }}. See the WhatsApp Connect setup guide.</p>
+        <p v-if="!state.manualConfigured" class="mt-1">The Markit operator must configure: {{ Object.entries(state.setup).filter(([key, value]) => !value && key !== 'signup' && key !== 'webhook').map(([key]) => key).join(', ') }}. See the WhatsApp Connect setup guide.</p>
       </div>
       <nav aria-label="WhatsApp workspace" class="flex gap-1 overflow-x-auto border-b border-gray-200 pb-2 dark:border-gray-800">
-        <button v-for="item in tabs" :key="item" type="button" :aria-current="tab === item ? 'page' : undefined" :disabled="busy" class="rounded-lg px-4 py-2 text-sm font-medium" :class="tab === item ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'" @click="tab = item">{{ item }}</button>
+        <button v-for="item in tabs" :key="item" type="button" :aria-current="tab === item ? 'page' : undefined" :disabled="busy || (state.recordingMode && ['Settings', 'Notifications'].includes(item))" class="rounded-lg px-4 py-2 text-sm font-medium" :class="tab === item ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'" @click="tab = item">{{ item }}</button>
       </nav>
       <WhatsAppNotifications v-if="tab==='Notifications'" :key="companyId" :company-id="companyId" :connected="connected" @busy="busy=$event" />
       <section v-if="tab === 'Overview'" class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-5 lg:col-span-2">
           <div class="wa-card">
             <h2 class="text-lg font-semibold">{{ connected ? connection.verifiedName || 'Your business account' : 'Bring your business to WhatsApp' }}</h2>
-            <p class="mt-2 text-sm text-gray-500">Customers connect their own Meta business account and phone number to Markit. Account ownership stays with the business.</p>
+            <p class="mt-2 text-sm text-gray-500">{{ state.recordingMode ? 'The shared account is ready. Create a template or send an approved message to your test recipient.' : 'Customers connect their own Meta business account and phone number to Markit. Account ownership stays with the business.' }}</p>
             <dl v-if="connection" class="my-5 grid gap-3 text-sm sm:grid-cols-2"><div><dt class="text-gray-500">Phone number</dt><dd>{{ connection.displayPhone }}</dd></div><div><dt class="text-gray-500">Business account ID</dt><dd class="break-all font-mono">{{ connection.wabaId }}</dd></div><div><dt class="text-gray-500">Phone number ID</dt><dd class="break-all font-mono">{{ connection.phoneId }}</dd></div><div><dt class="text-gray-500">Webhook subscription</dt><dd>{{ connection.subscribed ? 'Subscribed' : 'Needs setup' }}</dd></div></dl>
-            <div class="mt-5 flex flex-wrap gap-3"><UButton icon="i-heroicons-link" :disabled="!sdkReady || !signupState || busy || !state.schemaReady" @click="beginSignup">{{ connected ? 'Renew authorization' : 'Connect with Meta' }}</UButton><UButton v-if="connected" variant="soft" :disabled="busy" @click="tab = 'Settings'">Connection settings</UButton></div>
-            <p class="mt-3 text-xs text-gray-500">A Meta business administrator completes signup in a secure Meta window. Your WhatsApp password is never shared with Markit.</p>
+            <div class="mt-5 flex flex-wrap gap-3"><UButton v-if="!state.recordingMode" icon="i-heroicons-link" :disabled="!state.configured || !sdkReady || !signupState || busy || !state.schemaReady" @click="beginSignup">{{ connected ? 'Renew authorization' : 'Connect with Meta' }}</UButton><UButton v-if="connected && !state.recordingMode" variant="soft" :disabled="busy" @click="tab = 'Settings'">Connection settings</UButton></div>
+            <p v-if="!state.configured && !state.recordingMode" class="mt-3 text-sm text-gray-500">Connect with Meta needs Embedded Signup configuration. You can connect your own account below using an existing business token.</p><p v-if="!state.recordingMode" class="mt-3 text-xs text-gray-500">A Meta business administrator completes signup in a secure Meta window. Your WhatsApp password is never shared with Markit.</p>
             <div v-if="assets.length" class="mt-5 space-y-3 rounded-lg bg-gray-50 p-4 dark:bg-gray-800"><label class="block text-sm font-medium" for="wa-asset">Choose the business number</label><select id="wa-asset" v-model="assetKey" class="wa-input"><option value="">Select a number</option><option v-for="asset in assets" :key="asset.phoneId" :value="asset.phoneId">{{ asset.verifiedName }} · {{ asset.displayPhone }} · {{ asset.wabaId }}</option></select><UButton :disabled="!assetKey || busy" :loading="busy" @click="run(finishConnect)">Finish connection</UButton></div>
           </div>
           <div class="wa-card"><h2 class="font-semibold">From connection to conversation</h2><ol class="mt-4 space-y-4 text-sm"><li><strong>1. Connect a company.</strong><p class="text-gray-500">Authorize its Meta business portfolio, WhatsApp account and number.</p></li><li><strong>2. Activate the channel.</strong><p class="text-gray-500">Subscribe webhooks, register the number if needed, and add a payment method in Meta.</p></li><li><strong>3. Create a template.</strong><p class="text-gray-500">Submit an order update, reminder or other business message for Meta approval.</p></li><li><strong>4. Start a conversation.</strong><p class="text-gray-500">Send an approved template to an opted-in customer. Reply to their messages within the service window.</p></li></ol></div>
         </div>
         <aside class="space-y-5"><div class="wa-card"><h2 class="font-semibold">Ready for real customers</h2><p class="mt-3 text-sm text-gray-500">Templates and messages use the connected company’s number. Refresh activity to see incoming messages and delivery receipts.</p><div class="mt-4 space-y-2"><UButton block variant="soft" :disabled="!connected || busy" @click="tab = 'Templates'">Manage templates</UButton><UButton block variant="soft" :disabled="!connected || busy" @click="tab = 'Messages'">Open messages</UButton></div></div>
-          <details class="wa-card"><summary class="cursor-pointer text-sm font-medium">App-admin testing / existing credentials</summary><p class="my-3 text-xs text-gray-500">Use a token issued to the configured Meta app with access to this business. Markit validates the granted accounts before connecting. Tokens remain on the server after authorization.</p><form class="space-y-3" @submit.prevent="run(manualConnect)"><label for="wa-token" class="text-sm">Business access token</label><input id="wa-token" v-model="manualToken" class="wa-input" type="password" autocomplete="off" required maxlength="1800" /><UButton type="submit" :disabled="busy || !state.configured || !state.schemaReady" :loading="busy">Validate and select account</UButton></form></details>
+          <details v-if="!state.recordingMode" class="wa-card" :open="!connected && !state.configured"><summary class="cursor-pointer text-sm font-medium">Connect an existing business account</summary><p class="my-3 text-xs text-gray-500">Use a token issued to the configured Meta app with access to this business. Markit validates the granted accounts before connecting. Use the token and WhatsApp Business Account ID from Meta API Setup. The account ID is different from the phone number ID and business portfolio ID. Embedded Signup is not required. Tokens remain on the server after authorization.</p><form class="space-y-3" @submit.prevent="run(manualConnect)"><label for="wa-token" class="text-sm">Business access token</label><input id="wa-token" v-model="manualToken" class="wa-input" type="password" autocomplete="off" required maxlength="1800" /><label for="wa-waba" class="text-sm">WhatsApp Business Account ID</label><input id="wa-waba" v-model="manualWabaId" class="wa-input" inputmode="numeric" pattern="[0-9]{1,40}" placeholder="From Meta API Setup or WhatsApp Manager" /><UButton type="submit" :disabled="busy || !state.manualConfigured || !state.schemaReady" :loading="busy">Validate and select account</UButton></form></details>
         </aside>
       </section>
 
@@ -232,11 +219,13 @@ onBeforeUnmount(() => { disposed = true; scope.busy.value = false; if (signupTim
       </section>
 
       <section v-if="tab === 'Messages'" class="grid gap-6 lg:grid-cols-3">
-        <form class="wa-card space-y-4 self-start" @submit.prevent="run(sendMessage)"><h2 class="font-semibold">Send a message</h2><label class="wa-label">Recipient number<input v-model="recipient" type="tel" class="wa-input" placeholder="+91 98765 43210" required :disabled="uncertain" /></label><label class="wa-label">Message type<select v-model="messageType" class="wa-input" :disabled="uncertain"><option value="template">Approved template</option><option value="text">Text reply (24-hour window)</option></select></label>
-          <template v-if="messageType === 'template'"><label class="wa-label">Approved template<select v-model="templateId" class="wa-input" required :disabled="uncertain"><option value="">Choose a template</option><option v-for="t in templates.filter(t => t.status === 'APPROVED')" :key="t.id" :value="t.id">{{ t.name }} · {{ t.language }}</option></select></label><p v-if="selectedTemplate" class="whitespace-pre-wrap rounded-lg bg-emerald-50 p-3 text-sm dark:bg-emerald-950">{{ selectedTemplate.components?.find((c: any) => c.type === 'BODY')?.text }}</p><label class="flex items-center gap-2 text-xs"><input v-model="advancedSend" type="checkbox" :disabled="uncertain" /> Advanced parameters (media, buttons or named variables)</label><label v-for="v in advancedSend ? [] : sendVariables" :key="v.component + v.key" class="wa-label">{{ v.component }} variable {{ v.key }}<input v-model="v.value" class="wa-input" required :disabled="uncertain" /></label><label v-if="advancedSend" class="wa-label">Send components JSON<textarea v-model="parametersJson" class="wa-input font-mono text-xs" rows="7" :disabled="uncertain" /></label><p class="text-xs text-gray-500">Media headers and dynamic buttons require matching advanced parameters. Approval and parameter validity are checked against Meta.</p></template>
+        <form class="wa-card space-y-4 self-start" @submit.prevent="run(sendMessage)"><h2 class="font-semibold">Send a message</h2><label class="wa-label">Recipient number<input v-model="recipient" type="tel" class="wa-input" placeholder="+91 98765 43210" required :disabled="uncertain" /></label><label class="wa-label">Message type<select v-model="messageType" class="wa-input" :disabled="uncertain"><option value="template">Approved template</option><option value="text" :disabled="state.recordingMode">Text reply (24-hour window)</option></select></label>
+          <template v-if="messageType === 'template'"><label class="wa-label">Approved template<select v-model="templateId" class="wa-input" required :disabled="uncertain"><option value="">Choose a template</option><option v-for="t in templates.filter(t => t.status === 'APPROVED')" :key="t.id" :value="t.id">{{ t.name }} · {{ t.language }}</option></select></label><p v-if="selectedTemplate" class="whitespace-pre-wrap rounded-lg bg-emerald-50 p-3 text-sm dark:bg-emerald-950">{{ selectedTemplate.components?.find((c: any) => c.type === 'BODY')?.text }}</p><div v-if="sendDefinition.unsupported.length" role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">This template uses {{ sendDefinition.unsupported.join(', ') }}, which this message form does not support yet. Choose another template.</div>
+            <label v-for="field in sendDefinition.fields" :key="field.id" class="wa-label">{{ field.label }}<input v-model="sendValues[field.id]" :type="field.type" :required="field.required" :placeholder="field.placeholder" :maxlength="field.maxLength" :min="field.min" :max="field.max" :step="field.type === 'number' ? 'any' : undefined" class="wa-input" :disabled="uncertain || busy" /><span v-if="field.hint" class="block break-words text-xs font-normal text-gray-500">{{ field.hint }}</span></label>
+            <div v-if="sendDefinition.buttons.length" class="space-y-2"><p class="text-xs text-gray-500">Template buttons</p><div class="flex flex-wrap gap-2"><span v-for="(label, index) in sendDefinition.buttons" :key="index" class="rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700">{{ label }}</span></div></div></template>
           <label v-else class="wa-label">Reply<textarea v-model="text" class="wa-input" rows="5" maxlength="4096" required :disabled="uncertain" /></label>
           <label class="flex items-start gap-2 text-sm"><input v-model="consent" type="checkbox" class="mt-1" required :disabled="uncertain" /><span>I confirm this recipient opted in to receive this business message.</span></label><p class="text-xs text-gray-500">Consent confirmation is recorded with the sending administrator. Text replies require a customer message received within the last 24 hours.</p>
-          <UButton type="submit" block :disabled="!connected || busy || uncertain || !consent" :loading="busy">Send message</UButton><UButton v-if="uncertain" block variant="soft" :disabled="busy" @click="newSend">Start a new message</UButton><p v-if="uncertain" class="text-xs text-amber-700 dark:text-amber-300">Check activity before starting another send. A pending or unknown result may already have reached Meta.</p>
+          <UButton type="submit" block :disabled="!connected || busy || uncertain || !consent || (messageType === 'template' && !!sendDefinition.unsupported.length)" :loading="busy">Send message</UButton><UButton v-if="uncertain" block variant="soft" :disabled="busy" @click="newSend">Start a new message</UButton><p v-if="uncertain" class="text-xs text-amber-700 dark:text-amber-300">Check activity before starting another send. A pending or unknown result may already have reached Meta.</p>
         </form>
         <div class="wa-card space-y-4 lg:col-span-2"><div class="flex items-center justify-between gap-3"><div><h2 class="font-semibold">Conversation activity</h2><p class="text-xs text-gray-500">Incoming messages and actual Meta delivery receipts.</p></div><UButton variant="soft" :disabled="busy || !connection" @click="run(() => loadMessages())">Refresh</UButton></div><p v-if="!messages.length" class="py-12 text-center text-sm text-gray-500">No messages yet. Send an approved template to start a conversation.</p><article v-for="m in messages" :key="m.id" class="rounded-xl border p-4" :class="m.direction === 'inbound' ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-gray-200 dark:border-gray-800'"><div class="flex flex-wrap justify-between gap-2 text-xs"><strong>{{ m.direction === 'inbound' ? 'From' : 'To' }} +{{ m.recipient }}</strong><span>{{ formatDate(m.createdAt) }}</span></div><p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ messageLabel(m) }}</p><div class="mt-3 flex flex-wrap items-center gap-2"><UBadge :color="m.status === 'FAILED' || m.status === 'UNKNOWN' ? 'red' : m.status === 'READ' || m.status === 'DELIVERED' ? 'green' : 'gray'" variant="subtle">{{ m.status }}</UBadge><span class="break-all font-mono text-xs text-gray-500">{{ m.metaId || m.id }}</span><UButton v-if="m.direction === 'inbound'" size="xs" variant="ghost" :disabled="busy" @click="reply(m)">Reply</UButton></div><p v-if="m.content?.deliveryError" class="mt-2 text-xs text-red-600">Meta delivery error {{ m.content.deliveryError }}</p></article><UButton v-if="messageBefore" variant="soft" :disabled="busy" @click="run(() => loadMessages(true))">Older messages</UButton></div>
       </section>

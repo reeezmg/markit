@@ -12,6 +12,7 @@ accountants and investors do not receive Connect access. Company authorization
 remains enforced independently of this role check.
 
 Implementation: `components/Connect/WhatsAppWorkspace.vue`,
+`utils/whatsapp-template-inputs.ts`,
 `server/utils/connect-whatsapp.ts`, `server/utils/connect-whatsapp-security.ts`,
 `server/api/connect/whatsapp/[action].ts`, and the separate signed webhook route.
 
@@ -22,8 +23,13 @@ This is a local implementation. The prepared migration
 applied by this work. It needs separate explicit database authorization under
 `AGENTS.md`. Request handlers never create or alter database structures. The status
 endpoint reports `schemaReady:false` until both prepared tables exist; other routes
-return a setup error. No customer has been connected and no real message/template
-has been sent/created during validation.
+return a setup error. Live read-only inspection confirmed both tables already exist
+in the configured environment; this work applied no migration. Live validation with
+the existing sender credential discovered its configured number and created/read
+back a Utility template in Meta (initial status `PENDING`). A company connection
+using the verified existing sender was saved with its prior state backed up; the
+stored credential was decrypted and used to create/list a receipt template for
+that company. No real message has been sent during validation.
 
 The authoritative schema is `schema.zmodel`. Generated Prisma schema/client output
 is not hand edited. New runtime queries use the existing raw `pg` pool and do not
@@ -40,11 +46,12 @@ encryption key belongs in public Nuxt configuration or source control.
 |---|---|
 | `WHATSAPP_APP_ID` | Meta developer app ID; returned to the signup SDK |
 | `WHATSAPP_APP_SECRET` | App secret; token inspection/code exchange and webhook HMAC |
-| `WHATSAPP_SIGNUP_CONFIG_ID` | Facebook Login for Business configuration ID for WhatsApp Embedded Signup |
+| `WHATSAPP_SIGNUP_CONFIG_ID` | Facebook Login for Business configuration ID; required only for Embedded Signup, not existing-token connection |
 | `WHATSAPP_ENCRYPTION_KEY` | Dedicated random secret of at least 32 characters; AES-256-GCM credential/cookie encryption |
 | `WHATSAPP_CONNECT_VERIFY_TOKEN` | Random webhook verification string; enter the same value in Meta |
 | `WHATSAPP_GRAPH_VERSION` | Optional Graph API version, default `v25.0`; keep compatible with the Meta app |
 | `WHATSAPP_NOTIFICATION_ORIGIN` | Public Markit HTTPS origin for automatic invoice/quote links; no path or credentials |
+| `WHATSAPP_RECORDING_MODE` | Optional `true` for local video recording: all authorized companies use the existing environment sender; disabled in production and on non-loopback hosts |
 
 Generate secrets through the hosting secret manager or a cryptographically secure
 generator. Keep the encryption key stable and backed up securely; changing it
@@ -93,11 +100,48 @@ All seller endpoints use the authenticated admin/manager plus `assertCompanyAcce
 Origin header. Responses use `Cache-Control:no-store`. Never trust a browser-supplied
 WABA or phone ID as proof of access.
 
+Existing-account setup uses **Overview > Connect an existing business account**.
+Enter a token issued to the configured Meta app and its WhatsApp Business Account ID
+from Meta API Setup or WhatsApp Manager (not the phone ID or portfolio ID). This
+path requires App ID, App Secret and a 32-character encryption key, but no Embedded
+Signup configuration. `status.manualConfigured` reports this readiness separately
+from `configured`, which includes signup and webhook configuration. The form opens
+automatically when Embedded Signup is unavailable. Existing receipt environment
+credentials are not automatically assigned to any company or exposed to browsers.
+
+For a local video recording, `WHATSAPP_RECORDING_MODE=true` shares the already
+connected `WHATSAPP_PHONE_ID` / `WHATSAPP_BUSINESS_ACCOUNT_ID` account across all
+companies the signed-in admin/manager is authorized to access. Requests use
+`WHATSAPP_TOKEN` from the server environment. This mode requires the sender to have
+one existing active connection; it does not create a connection for every company
+or relax the unique-account database constraints. Restart Nuxt after toggling it.
+It is ignored when `NODE_ENV=production` or the request hostname is not loopback.
+
+The workspace identifies the shared recording account and enables templates and
+approved-template sends immediately. Account lifecycle, profile writes and
+notification automation are unavailable in this workspace mode; free-form replies
+are rejected. Templates are shared Meta assets. Recording message intents retain
+their company in `content._recordingCompanyId`, which is never sent to Meta.
+History and pagination filter by this marker; ordinary history excludes recording
+messages. Consent, template approval, durable intents, deduplication and delivery
+status processing still apply. Disable the flag to return to company-owned setup.
+
+In Meta's new account model, templates and webhook subscriptions belong to the
+**Messaging account**; the existing WABA ID remains its ID. Meta Business Suite
+separates Messaging Accounts from WhatsApp Accounts (phone identity). See
+[Meta account model updates](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/).
+The API paths remain unchanged. Graph code `100` / subcode `2388339` now produces
+an explicit unsupported-account error directing the operator to check the Messaging
+account ID and token access, rather than reporting only a generic rejection.
+
 `start` creates a 10-minute, company/user-bound nonce in an AES-GCM encrypted,
 HttpOnly, SameSite=Lax cookie. `exchange` trades the SDK authorization code on the
 server, or accepts an app-admin testing token. Token inspection must report validity,
-the configured app ID, both WhatsApp permissions and WABA granular grants. The
-server discovers phone numbers from those granted WABAs; `finish` revalidates them
+the configured app ID and both WhatsApp permissions. Embedded Signup discovers
+accounts from granular grants. Existing system-user tokens may omit these grants;
+an explicit `wabaId` selects an account whose `phone_numbers` edge must succeed
+with that token. The selected account is retained in the encrypted pending cookie;
+`finish` revalidates its phone numbers
 before saving. The browser receives only account/phone metadata. Pending tokens
 remain in the encrypted cookie; permanent tokens are encrypted in PostgreSQL.
 Credential length is bounded to keep the pending cookie within browser limits.
@@ -122,7 +166,7 @@ admin or manager except the public signature/verification-protected webhook.
 |---|---|---|
 | `status` | GET | Configuration/schema readiness and public connection metadata |
 | `start` | POST | Start a company/user-bound signup attempt |
-| `exchange` | POST | `{state,code}` or `{state,accessToken}`; validate and discover assets |
+| `exchange` | POST | `{state,code}` or `{state,accessToken,wabaId?}`; validate and discover assets; explicit account ID supports tokens without granular grants |
 | `finish` | POST | `{state,wabaId,phoneId}`; persist selected, revalidated connection |
 | `subscribe` | POST | Subscribe this app to the WABA; dashboard messages-field setup is still required |
 | `register` | POST | `{pin}`; Cloud API number registration, PIN never persisted |
@@ -143,8 +187,21 @@ authentication formats and buttons. Existing templates edit their complete compo
 name/language are immutable. All template edit/delete/send IDs are verified through
 the connection's WABA edge. List responses strip Meta paging URLs because those can
 contain access tokens. Send verifies current `APPROVED` status and uses the template's
-server-fetched name/language. Simple header/body text variables have form fields;
-media, dynamic buttons and named parameters use advanced send-components JSON.
+server-fetched name/language. The Messages form derives inputs from the selected
+template using `utils/whatsapp-template-inputs.ts`; it has no advanced-parameters
+checkbox or send-components JSON editor. Header/body text variables (numbered and
+named) receive text fields with sample placeholders. Image/video/document headers
+receive a public HTTPS media URL input, documents also offer an optional filename,
+and location headers receive latitude/longitude/name/address fields. Dynamic URL
+buttons and copy-code buttons receive their own values; static URL/phone/quick-reply
+buttons appear as labels without unnecessary inputs. Authentication templates use
+one verification-code input for both the message and its OTP button. Named values retain
+`parameter_name`; buttons preserve their original zero-based index. Switching
+templates clears entered values. Missing required values, invalid media URLs and
+out-of-range coordinates are rejected before sending. Specialized components such
+as carousels/Flows without a supported form show an explanation and disable sending
+instead of asking users to construct JSON or submitting incomplete parameters.
+Starting another intentional send also clears the consent confirmation.
 
 ## Messaging and webhook guarantees
 

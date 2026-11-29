@@ -8,6 +8,49 @@ import actionHandler from '../server/api/connect/whatsapp/[action]'
 import webhookHandler from '../server/api/connect/whatsapp/webhook'
 import { sealToken, openToken, validSignature, normalizeRecipient, validateTemplate } from '../server/utils/connect-whatsapp-security'
 import { canManageConnect } from '../utils/connect-access'
+import { recordingMode } from '../server/utils/connect-whatsapp'
+import { templateSendInputs, buildTemplateSendComponents } from '../utils/whatsapp-template-inputs'
+
+test('message inputs produce Meta payloads for named values, media and dynamic buttons without JSON editing', () => {
+  const template = { parameter_format: 'NAMED', components: [
+    { type: 'HEADER', format: 'DOCUMENT' },
+    { type: 'BODY', text: 'Hello {{customer_name}}, your receipt is ready.' },
+    { type: 'BUTTONS', buttons: [{ type: 'PHONE_NUMBER', text: 'Call us', phone_number: '+919876543210' }, { type: 'URL', text: 'View receipt', url: 'https://example.com/receipts/{{receipt_id}}' }, { type: 'COPY_CODE', example: 'SAVE10' }] },
+  ] }
+  assert.deepEqual(templateSendInputs(template).fields.map(f => f.id), ['header:media', 'header:filename', 'body:customer_name', 'button:1', 'button:2'])
+  const values = { 'header:media': 'https://example.com/receipt.pdf', 'header:filename': 'Invoice.pdf', 'body:customer_name': 'Alex', 'button:1': 'INV-1001', 'button:2': 'SAVE10' }
+  assert.deepEqual(buildTemplateSendComponents(template, values), [
+    { type: 'header', parameters: [{ type: 'document', document: { link: 'https://example.com/receipt.pdf', filename: 'Invoice.pdf' } }] },
+    { type: 'body', parameters: [{ type: 'text', text: 'Alex', parameter_name: 'customer_name' }] },
+    { type: 'button', sub_type: 'url', index: '1', parameters: [{ type: 'text', text: 'INV-1001', parameter_name: 'receipt_id' }] },
+    { type: 'button', sub_type: 'copy_code', index: '2', parameters: [{ type: 'coupon_code', coupon_code: 'SAVE10' }] },
+  ])
+  assert.throws(() => buildTemplateSendComponents(template, { ...values, 'header:media': 'file:///private.pdf' }), /HTTPS/)
+  assert.throws(() => buildTemplateSendComponents(template, { ...values, 'button:1': '' }), /link value/)
+  assert.throws(() => buildTemplateSendComponents(template, { ...values, 'button:2': 'A'.repeat(21) }), /20 characters/)
+  for (const format of ['IMAGE', 'VIDEO']) {
+    const mediaTemplate = { components: [{ type: 'HEADER', format }, { type: 'BODY', text: 'Ready.' }] }
+    assert.equal(templateSendInputs(mediaTemplate).fields.length, 1)
+    assert.deepEqual(buildTemplateSendComponents(mediaTemplate, { 'header:media': 'https://example.com/media' }), [{ type: 'header', parameters: [{ type: format.toLowerCase(), [format.toLowerCase()]: { link: 'https://example.com/media' } }] }])
+  }
+  const simple = { components: [{ type: 'HEADER', format: 'TEXT', text: 'Receipt {{reference}}' }, { type: 'BODY', text: 'Hi {{1}}, your order {{2}} is ready.' }, { type: 'BUTTONS', buttons: [{ type: 'URL', text: 'Help', url: 'https://example.com/help' }, { type: 'QUICK_REPLY', text: 'Thanks' }] }] }
+  assert.equal(templateSendInputs(simple).fields.length, 3, 'Static buttons and media-free headers do not request extra values')
+  assert.deepEqual(buildTemplateSendComponents(simple, { 'header:reference': 'INV1', 'body:1': 'Alex', 'body:2': 'ORD1' }), [
+    { type: 'header', parameters: [{ type: 'text', text: 'INV1', parameter_name: 'reference' }] },
+    { type: 'body', parameters: [{ type: 'text', text: 'Alex' }, { type: 'text', text: 'ORD1' }] },
+  ])
+  const location = { components: [{ type: 'HEADER', format: 'LOCATION' }] }
+  const point = { 'header:latitude': '0', 'header:longitude': '76.2', 'header:name': 'Store', 'header:address': 'Main Road' }
+  assert.equal(buildTemplateSendComponents(location, point)[0].parameters[0].location.latitude, '0')
+  assert.throws(() => buildTemplateSendComponents(location, { ...point, 'header:latitude': '91' }), /latitude/)
+  assert.throws(() => buildTemplateSendComponents({ components: [{ type: 'CAROUSEL' }] }, {}), /unsupported/)
+  const auth = { category: 'AUTHENTICATION', components: [{ type: 'BODY', text: '{{1}} is your verification code.' }, { type: 'BUTTONS', buttons: [{ type: 'URL', text: 'Copy code', url: 'https://www.whatsapp.com/otp/code/?code={{1}}' }] }] }
+  assert.deepEqual(templateSendInputs(auth).fields.map(f => f.label), ['Verification code'])
+  assert.deepEqual(buildTemplateSendComponents(auth, { 'body:1': '123456' }), [
+    { type: 'body', parameters: [{ type: 'text', text: '123456' }] },
+    { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: '123456' }] },
+  ])
+})
 
 test('Connect permits admins and managers and denies other roles', () => {
   for (const role of ['admin', 'manager']) assert.equal(canManageConnect(role), true)
@@ -38,6 +81,8 @@ test('credentials authenticate ciphertext; webhook signatures cover the exact ra
 test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay, replies and disconnect; all external I/O is mocked', async t => {
   const priorEnv = { ...process.env }, originalFetch = globalThis.fetch
   const priorQuery = pool.query, priorConnect = pool.connect, priorAuth = (globalThis as any).requireAuthSession
+  process.env.WHATSAPP_RECORDING_MODE = 'false'
+  process.env.NODE_ENV = 'development'
   Object.assign(process.env, { WHATSAPP_APP_ID: '123', WHATSAPP_APP_SECRET: 'app-secret', WHATSAPP_SIGNUP_CONFIG_ID: '456', WHATSAPP_CONNECT_VERIFY_TOKEN: 'verify-secret', WHATSAPP_ENCRYPTION_KEY: 'test-encryption-key-at-least-32-characters' })
   let row: any = null, messages: any[] = [], sends = 0, mode = 'ok', schemaMissing = false
   let templates = [{ id: '300', name: 'order_ready', language: 'en_US', category: 'UTILITY', status: 'APPROVED', components: [{ type: 'BODY', text: 'Your order is ready' }] }]
@@ -73,7 +118,7 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
     }
     if (sql.startsWith('SELECT meta_id,status,content')) return result(messages.filter(m => m.id === args[0] && m.connection_id === args[1]))
     if (sql.includes("direction='inbound'")) return result(messages.filter(m => m.connection_id === args[0] && m.recipient === args[1] && m.direction === 'inbound' && new Date(m.created_at).getTime() > Date.now()-86400000))
-    if (sql.startsWith('SELECT id,meta_id')) return result(messages.filter(m => m.connection_id === args[0]).map(m => ({ ...m, metaId: m.meta_id, createdAt: m.created_at })))
+    if (sql.startsWith('SELECT id,meta_id')) return result(messages.filter(m => m.connection_id === args[0] && (m.content?._recordingCompanyId || '') === args[2]).map(m => ({ ...m, metaId: m.meta_id, createdAt: m.created_at })))
     if (sql.startsWith('UPDATE connect_whatsapp_messages SET meta_id=')) {
       Object.assign(messages.find(m => m.id === args[0]), { meta_id: args[1], status: 'ACCEPTED' }); return result()
     }
@@ -98,7 +143,8 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
     graphCalls.push(`${method} ${path}`)
     let data: any
     if (path === 'oauth/access_token') data = { access_token: 'business-token' }
-    else if (path === 'debug_token') data = { data: { is_valid: mode !== 'invalid-token', app_id: '123', scopes: ['whatsapp_business_management', 'whatsapp_business_messaging'], granular_scopes: [{ scope: 'whatsapp_business_management', target_ids: ['100'] }] } }
+    else if (path === 'debug_token') data = { data: { is_valid: mode !== 'invalid-token', app_id: '123', scopes: ['whatsapp_business_management', 'whatsapp_business_messaging'], granular_scopes: mode === 'system-token' ? [] : [{ scope: 'whatsapp_business_management', target_ids: ['100'] }] } }
+    else if (path === '999/phone_numbers') return new Response(JSON.stringify({ error: { code: 100, error_subcode: 2388339 } }), { status: 400 })
     else if (path === '100/phone_numbers') data = { data: [{ id: '200', display_phone_number: '+91 98765 43210', verified_name: 'Sample Company' }] }
     else if (path === '100/subscribed_apps') data = { success: true, data: [{ whatsapp_business_api_data: { id: '123' } }] }
     else if (path === '200') data = { id: '200', verified_name: 'Sample Company', quality_rating: 'GREEN' }
@@ -109,6 +155,8 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
     else if (path === '100/message_templates' && method === 'DELETE') { templates = templates.filter(t => t.id !== url.searchParams.get('hsm_id')); data = { success: true } }
     else if (path === '300' || path === '301') data = templates.find(t => t.id === path)
     else if (path === '200/messages') {
+      assert.ok(!('_recordingCompanyId' in JSON.parse(options.body)), 'Company audit metadata must never be sent to Meta')
+      if (process.env.WHATSAPP_RECORDING_MODE === 'true') assert.equal(options.headers.Authorization, 'Bearer recording-business-token')
       sends++
       if (mode === 'timeout') throw new Error('request timed out with secret-url')
       if (mode === 'reject') return new Response(JSON.stringify({ error: { code: 131030, message: 'private token business-token' } }), { status: 400 })
@@ -117,7 +165,7 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
     return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as any
   const app = createApp(), router = createRouter()
-  app.use(eventHandler(event => { event.context.authorizedCompanyIds = Promise.resolve(['company-a']) }))
+  app.use(eventHandler(event => { event.context.authorizedCompanyIds = Promise.resolve(getHeader(event, 'x-test-all-companies') ? ['company-a', 'company-b'] : ['company-a']) }))
   router.use('/api/connect/whatsapp/webhook', webhookHandler)
   router.use('/api/connect/whatsapp/:action', actionHandler)
   app.use(router)
@@ -145,6 +193,27 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
   schemaMissing = true
   const missing = await request('status'); assert.equal(missing.data.schemaReady, false)
   schemaMissing = false
+  // Existing system-user tokens work without Embedded Signup or granular grants.
+  delete process.env.WHATSAPP_SIGNUP_CONFIG_ID
+  const manualStatus = await request('status')
+  assert.equal(manualStatus.data.configured, false)
+  assert.equal(manualStatus.data.manualConfigured, true)
+  const manualState = (await request('start', 'POST', {})).data.state
+  assert.ok(manualState)
+  assert.equal((await request('exchange', 'POST', { state: manualState, code: 'code' })).status, 503)
+  mode = 'system-token'
+  assert.equal((await request('exchange', 'POST', { state: manualState, accessToken: 'business-token' })).status, 400)
+  assert.equal((await request('exchange', 'POST', { state: manualState, accessToken: 'business-token', wabaId: '../invalid' })).status, 400)
+  const unsupported = await request('exchange', 'POST', { state: manualState, accessToken: 'business-token', wabaId: '999' })
+  assert.equal(unsupported.status, 502)
+  assert.match(unsupported.data.statusMessage, /Messaging account ID/)
+  const manualAssets = await request('exchange', 'POST', { state: manualState, accessToken: 'business-token', wabaId: '100' })
+  assert.equal(manualAssets.status, 200)
+  assert.equal(manualAssets.data.assets[0].phoneId, '200')
+  assert.equal((await request('finish', 'POST', { state: manualState, wabaId: '999', phoneId: '200' })).status, 403)
+  assert.equal((await request('finish', 'POST', { state: manualState, wabaId: '100', phoneId: '200' })).status, 200)
+  mode = 'ok'
+  process.env.WHATSAPP_SIGNUP_CONFIG_ID = '456'
   const state = (await request('start', 'POST', {}, { 'x-test-role': 'manager' })).data.state; assert.ok(state)
   assert.equal((await request('exchange', 'POST', { code: 'code', state: 'wrong' })).status, 403)
   mode = 'invalid-token'; assert.equal((await request('exchange', 'POST', { code: 'code', state })).status, 400); mode = 'ok'
@@ -192,6 +261,30 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
   assert.ok(!JSON.stringify(timeout.data).includes('secret-url')); assert.equal(messages.find(m => m.id === timeoutId).status, 'UNKNOWN')
   mode = 'ok'; const sendsBefore = sends; await request('messages', 'POST', { ...send, requestId: timeoutId }); assert.equal(sends, sendsBefore)
   mode = 'reject'; const rejected = await request('messages', 'POST', { ...send, requestId: randomUUID() }); assert.equal(rejected.status, 502); assert.ok(!JSON.stringify(rejected.data).includes('business-token')); mode = 'ok'
+  Object.assign(process.env, { WHATSAPP_RECORDING_MODE: 'true', WHATSAPP_PHONE_ID: '200', WHATSAPP_BUSINESS_ACCOUNT_ID: '100', WHATSAPP_TOKEN: 'recording-business-token' })
+  const companyB = { 'x-company-id': 'company-b', 'x-test-all-companies': 'yes' }
+  assert.equal((await request('status', 'GET', undefined, { 'x-company-id': 'company-b' })).status, 403)
+  const recordingStatus = await request('status', 'GET', undefined, companyB)
+  assert.equal(recordingStatus.data.recordingMode, true)
+  assert.equal(recordingStatus.data.connection.phoneId, '200')
+  assert.ok(!JSON.stringify(recordingStatus.data).includes('recording-business-token'))
+  assert.equal((await request('templates', 'GET', undefined, companyB)).status, 200)
+  assert.equal(recordingMode({ node: { req: { headers: { host: 'recording.example' } } }, path: '/' } as any), false)
+  assert.equal((await request('disconnect', 'POST', {}, companyB)).status, 409)
+  assert.equal((await request('start', 'POST', {}, companyB)).status, 409)
+  assert.equal((await request('messages', 'POST', { ...send, requestId: randomUUID(), type: 'text', text: 'Hi' }, companyB)).status, 409)
+  assert.equal((await request('messages', 'GET', undefined, companyB)).data.data.length, 0)
+  const recordingSend = { ...send, requestId: randomUUID() }
+  assert.equal((await request('messages', 'POST', recordingSend, companyB)).data.status, 'ACCEPTED')
+  assert.equal((await request('messages', 'POST', recordingSend, companyB)).data.duplicate, true)
+  assert.equal((await request('messages', 'GET', undefined, companyB)).data.data.length, 1)
+  assert.equal((await request('messages')).data.data.length, 0, 'Company A must not see Company B recording messages')
+  process.env.NODE_ENV = 'production'
+  assert.equal((await request('status', 'GET', undefined, companyB)).data.recordingMode, false)
+  assert.equal((await request('templates', 'GET', undefined, companyB)).status, 409)
+  if (priorEnv.NODE_ENV === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = priorEnv.NODE_ENV
+  delete process.env.WHATSAPP_RECORDING_MODE
+  assert.ok(!(await request('messages')).data.data.some((m: any) => m.id === recordingSend.requestId), 'Normal history must exclude recording messages')
   const historyLength = messages.length
   assert.equal((await request('disconnect', 'POST', {})).status, 200); assert.equal(row.token, ''); assert.equal(row.active, false)
   assert.equal(messages.length, historyLength); assert.equal((await request('messages')).status, 200)
