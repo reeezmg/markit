@@ -9,6 +9,21 @@ export function billCreditSql(alias = 'b', total = `${alias}.grand_total`) {
     ELSE 0 END)`
 }
 
+// Timestamps are stored as UTC without a zone; downloads use India calendar days.
+export const reportDaySql = (column: string) =>
+  `to_char((${column} AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD')`;
+
+export function billSalesByDaySql(total: string) {
+  return `SELECT ${reportDaySql('b.created_at')} AS date,
+    SUM(CASE WHEN b.payment_method='Split' THEN (SELECT COALESCE(SUM((p->>'amount')::numeric),0)
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(b.split_payments)='array' THEN b.split_payments ELSE '[]'::jsonb END) p)
+      ELSE ${total}::numeric END) AS amount
+    FROM bills b WHERE b.company_id=$1 AND b.deleted=false
+      AND b.payment_status IN ('PAID','PENDING') AND b.is_markit=false
+      AND b.created_at BETWEEN $2 AND $3 AND ($4=true OR b.precedence IS NOT TRUE)
+    GROUP BY 1 ORDER BY 1`;
+}
+
 export function billSalesSql(total: string, multipleCompanies = false, sourceReceipts = false) {
   const companyScope = multipleCompanies ? '= ANY($1::text[])' : '= $1'
   // Daily activity uses the receipt itself. A reversal's effective date exists

@@ -172,13 +172,34 @@ try {
   const movementSheet = book.getWorksheet('Cash and bank movement')!;
   assert.ok(movementSheet);
   assert.deepEqual((movementSheet.getRow(1).values as any[]).slice(1), ['Account', 'Debits', 'Credits', 'Net movement']);
+  const dailySalesSheet = book.getWorksheet('Daily Sales')!;
+  const dailyExpenseSheet = book.getWorksheet('Daily Expenses')!;
+  assert.ok(dailySalesSheet && dailyExpenseSheet);
+  assert.deepEqual((dailySalesSheet.getRow(1).values as any[]).slice(1), ['Date (IST)', 'Total Sales']);
+  assert.deepEqual((dailyExpenseSheet.getRow(1).values as any[]).slice(1), ['Date (IST)', 'Expenses', 'Salary', 'Total Expense']);
+  assert.equal(dailySalesSheet.lastRow!.getCell(2).value, results[company + ':report'].totalSales);
+  assert.ok(Math.abs(Number(dailyExpenseSheet.lastRow!.getCell(4).value) - results[company + ':report'].totalExpenses) < 0.000001);
+  for (const name of ['Bills', 'Expense Details', 'Salary Given']) assert.equal(book.getWorksheet(name), undefined);
+  for (const sheet of [dailySalesSheet, dailyExpenseSheet]) {
+    const dates = sheet.getRows(2, Math.max(sheet.rowCount - 2, 0))?.map(row => row.getCell(1).value) || [];
+    assert.deepEqual(dates, [...new Set(dates)].sort());
+    assert.ok(dates.every(date => /^\d{4}-\d{2}-\d{2}$/.test(String(date))));
+    sheet.eachRow((row, index) => {
+      if (index > 1) for (let col = 2; col <= sheet.columnCount; col++) assert.equal(typeof row.getCell(col).value, 'number');
+    });
+  }
   for (const sheet of book.worksheets) sheet.eachRow(row => row.eachCell(cell => {
     if (typeof cell.value === 'string') assert.doesNotMatch(cell.value, /^(Opening|Closing)( cash \+ banks)?$/i);
   }));
   for (const name of ['generate-profit.pdf', 'generate-sales.pdf', 'generate-summary.pdf']) {
     const buffer = await call((await import('../server/api/report/' + name + '.get')).default);
     assert.ok(Buffer.from(buffer).subarray(0, 4).toString() === '%PDF');
-    if (name === 'generate-sales.pdf') assert.doesNotMatch(Buffer.from(buffer).toString('latin1'), /\((Opening|Closing)\) Tj/);
+    if (name === 'generate-sales.pdf') {
+      const text = Buffer.from(buffer).toString('latin1');
+      assert.doesNotMatch(text, /\((Opening|Closing|Bills|Expense Details|Staff|Invoice)\) Tj/);
+      assert.match(text, /\(Daily Sales\) Tj/);
+      assert.match(text, /\(Daily Expenses\) Tj/);
+    }
   }
   recordBaseline = false;
   // Cleanup reports must remain read-only; the schema is managed by migrations.

@@ -29,7 +29,6 @@ export default defineEventHandler(async (event) => {
     totalCollections,
     collectionsByPaymentMethod,
     expenses,
-    salaryPayments,
     salaryGiven,
     purchase,
     transfers,
@@ -44,8 +43,8 @@ export default defineEventHandler(async (event) => {
     selectedPeriodTotal,
     moneyAccounts,
     customerDues,
-    billsRes,
-    expenseRows,
+    dailySales,
+    dailyExpenses,
     expenseByCategory,
   } = await dailyExportReport(pool, {
     companyId,
@@ -122,20 +121,6 @@ export default defineEventHandler(async (event) => {
   purchaseSheet.addRow(['Bank', purchase.bank]);
   purchaseSheet.addRow(['Cheque', purchase.cheque]);
 
-  const salarySheet = workbook.addWorksheet('Salary Given');
-
-  salarySheet.addRow(['Date', 'Staff', 'Mode', 'Amount', 'Note']);
-
-  salaryPayments.forEach((s) => {
-    salarySheet.addRow([
-      new Date(s.date).toLocaleDateString(),
-      s.userName || 'Staff',
-      s.paymentMode || '-',
-      s.amount,
-      s.note ?? '-',
-    ]);
-  });
-
   const transferSheet = workbook.addWorksheet('Transfers');
 
   transferSheet.addRow(['Account', 'Debit', 'Credit', 'Net']);
@@ -163,34 +148,17 @@ export default defineEventHandler(async (event) => {
     investmentSheet.addRow(['Unassigned', row.debit, row.credit, row.net]);
   }
 
-  const billsSheet = workbook.addWorksheet('Bills');
+  const dailySalesSheet = workbook.addWorksheet('Daily Sales');
+  dailySalesSheet.addRow(['Date (IST)', 'Total Sales']);
+  for (const row of dailySales) dailySalesSheet.addRow([row.date, row.amount]);
+  dailySalesSheet.addRow(['Total', sales.total_sales]);
+  dailySalesSheet.getColumn(2).numFmt = '#,##0.00';
 
-  billsSheet.addRow(['Invoice', 'Date', 'Subtotal', 'Discount', 'Total', 'Payment']);
-
-  billsRes.rows.forEach((b) => {
-    billsSheet.addRow([
-      b.invoice,
-      new Date(b.date).toLocaleDateString(),
-      b.subtotal,
-      b.discount,
-      b.total,
-      b.payment,
-    ]);
-  });
-
-  const expenseDetailSheet = workbook.addWorksheet('Expense Details');
-
-  expenseDetailSheet.addRow(['Date', 'Category', 'Mode', 'Note', 'Amount']);
-
-  expenseRows.forEach((e) => {
-    expenseDetailSheet.addRow([
-      new Date(e.date).toLocaleDateString(),
-      e.category,
-      e.mode,
-      e.note ?? '-',
-      e.amount,
-    ]);
-  });
+  const dailyExpenseSheet = workbook.addWorksheet('Daily Expenses');
+  dailyExpenseSheet.addRow(['Date (IST)', 'Expenses', 'Salary', 'Total Expense']);
+  for (const row of dailyExpenses) dailyExpenseSheet.addRow([row.date, row.expenses, row.salary, row.total]);
+  dailyExpenseSheet.addRow(['Total', Number(expenses.total_expense || 0), salaryGiven, Number(expenses.total_expense || 0) + salaryGiven]);
+  for (const column of [2, 3, 4]) dailyExpenseSheet.getColumn(column).numFmt = '#,##0.00';
 
   const expCatSheet = workbook.addWorksheet('Expense by Category');
 

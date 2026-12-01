@@ -30,7 +30,6 @@ export default defineEventHandler(async (event) => {
     totalCollections,
     collectionsByPaymentMethod,
     expenses,
-    salaryPayments,
     salaryGiven,
     purchase,
     transfers,
@@ -45,8 +44,8 @@ export default defineEventHandler(async (event) => {
     selectedPeriodTotal,
     moneyAccounts,
     customerDues,
-    billsRes,
-    expenseRows,
+    dailySales,
+    dailyExpenses,
     expenseByCategory,
   } = await dailyExportReport(pool, {
     companyId,
@@ -176,26 +175,6 @@ export default defineEventHandler(async (event) => {
 
   y = doc.lastAutoTable.finalY + 8;
 
-  doc.text('Salary Given', MARGIN, y);
-  y += 4;
-
-  autoTable(doc, {
-    startY: y,
-    head: [['Date', 'Staff', 'Mode', 'Amount', 'Note']],
-    body: salaryPayments.length
-      ? salaryPayments.map((s) => [
-          new Date(s.date).toLocaleDateString(),
-          s.userName || 'Staff',
-          s.paymentMode || '-',
-          rs(s.amount),
-          s.note ?? '-',
-        ])
-      : [['-', '-', '-', '-', '-']],
-    theme: 'grid',
-  });
-
-  y = doc.lastAutoTable.finalY + 8;
-
   doc.text('Account Transfers', MARGIN, y);
   y += 4;
 
@@ -238,49 +217,40 @@ export default defineEventHandler(async (event) => {
   });
   y = doc.lastAutoTable.finalY + 8;
 
-  doc.text('Bills', MARGIN, y);
+  if (y > 245) { doc.addPage(); y = MARGIN; }
+  doc.text('Daily Sales', MARGIN, y);
   y += 4;
 
   autoTable(doc, {
     startY: y,
-    head: [['Invoice', 'Date', 'Subtotal', 'Discount', 'Total', 'Payment']],
-    body: billsRes.rows.length
-      ? billsRes.rows.map((b) => [
-          b.invoice,
-          new Date(b.date).toLocaleDateString(),
-          rs(b.subtotal),
-          rs(b.discount),
-          rs(b.total),
-          b.payment,
-        ])
-      : [['—', '—', '—', '—', '—', 'No data']],
+    head: [['Date (IST)', 'Total Sales']],
+    body: dailySales.length ? dailySales.map(row => [row.date, rs(row.amount)]) : [['—', 'No data']],
+    foot: [['Total', rs(sales.total_sales)]],
+    showFoot: 'lastPage',
     styles: { fontSize: 8 },
     theme: 'grid',
   });
 
   y = doc.lastAutoTable.finalY + 8;
 
-  doc.text('Expense Details', MARGIN, y);
+  if (y > 245) { doc.addPage(); y = MARGIN; }
+  doc.text('Daily Expenses', MARGIN, y);
   y += 4;
 
   autoTable(doc, {
     startY: y,
-    head: [['Date', 'Category', 'Mode', 'Note', 'Amount']],
-    body: expenseRows.length
-      ? expenseRows.map((e) => [
-          new Date(e.date).toLocaleDateString(),
-          e.category,
-          e.mode,
-          e.note ?? '-',
-          rs(e.amount),
-        ])
-      : [['—', '—', '—', '—', 'No data']],
+    head: [['Date (IST)', 'Expenses', 'Salary', 'Total Expense']],
+    body: dailyExpenses.length ? dailyExpenses.map(row => [row.date, rs(row.expenses), rs(row.salary), rs(row.total)])
+      : [['—', '—', '—', 'No data']],
+    foot: [['Total', rs(expenses.total_expense), rs(salaryGiven), rs(Number(expenses.total_expense || 0) + salaryGiven)]],
+    showFoot: 'lastPage',
     styles: { fontSize: 8 },
     theme: 'grid',
   });
 
   y = doc.lastAutoTable.finalY + 8;
 
+  if (y > 245) { doc.addPage(); y = MARGIN; }
   doc.text('Expense by Category', MARGIN, y);
   y += 4;
 

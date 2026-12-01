@@ -2,7 +2,7 @@ import { accountingReport, reportNumber } from './report-accounting';
 import { dailyMoneyActivity } from './report-daily-money';
 import { accountingFundMovement } from './report-fund-movement';
 import { reportSections, type ReportDatabase } from './report-query';
-import { billSalesSql, billCreditSql } from './report-bill-sales';
+import { billSalesSql, billCreditSql, billSalesByDaySql, reportDaySql } from './report-bill-sales';
 
 export type DailyReportContext = {
   companyId: string;
@@ -115,20 +115,31 @@ export async function dailyReport(db: ReportDatabase, context: DailyReportContex
     } };
 }
 
-export async function dailyExportReport(db: ReportDatabase, context: DailyReportContext) {
-  const { companyId, startDate, endDate, useOriginalCleanupValues } = context, sql = dailySourceSections(context);
-  const billTotal = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_grand_total,0),b.grand_total)' : 'b.grand_total';
-  const billSubtotal = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_subtotal,0),b.subtotal)' : 'b.subtotal';
-  const [money, financial, [sales, expense, salary, purchase, billsRes, expenseRowsRes, duesRes]] = await Promise.all([
-    dailyMoneyActivity(db, companyId, startDate, endDate), accountingFundMovement(db, [companyId], startDate, endDate),
-    reportSections(db, [sql.sales, sql.expenses, salaryExportSql, sql.purchase, `
-      SELECT b.invoice_number AS invoice,b.created_at AS date,${billSubtotal} AS subtotal,
-        ${billSubtotal}-${billTotal} AS discount,${billTotal} AS total,b.payment_method AS payment
-      FROM bills b WHERE b.company_id=$1 AND b.deleted=false AND b.payment_status IN ('PAID','PENDING') AND b.is_markit=false
-        AND b.created_at BETWEEN $2 AND $3 AND ($4=true OR b.precedence IS NOT TRUE) ORDER BY b.created_at DESC`, `
-      SELECT e.expense_date AS date,ec.name AS category,e.payment_mode AS mode,e.note,e.total_amount AS amount
+export function dailyExportSections(context: DailyReportContext) {
+  const billTotal = context.useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_grand_total,0),b.grand_total)' : 'b.grand_total';
+  return {
+    sales: billSalesByDaySql(billTotal),
+    expenses: `SELECT date,SUM(expenses) AS expenses,SUM(salary) AS salary,SUM(expenses+salary) AS total
+      FROM (
+        SELECT ${reportDaySql('expense_date')} AS date,total_amount AS expenses,0::numeric AS salary
+        FROM expenses WHERE company_id=$1 AND UPPER(status)='PAID' AND expense_date BETWEEN $2 AND $3
+        UNION ALL
+        SELECT ${reportDaySql('payment_date')} AS date,0::numeric AS expenses,amount AS salary
+        FROM salary_payments WHERE company_id=$1 AND payment_date BETWEEN $2 AND $3
+      ) activity GROUP BY date ORDER BY date`,
+    expenseCategories: `SELECT ec.name AS category,SUM(e.total_amount) AS amount
       FROM expenses e JOIN expense_categories ec ON ec.id=e.expense_category_id
-      WHERE e.company_id=$1 AND e.expense_date BETWEEN $2 AND $3 ORDER BY e.expense_date DESC`, `
+      WHERE e.company_id=$1 AND e.expense_date BETWEEN $2 AND $3 GROUP BY ec.name ORDER BY ec.name`,
+  };
+}
+
+export async function dailyExportReport(db: ReportDatabase, context: DailyReportContext) {
+  const { companyId, startDate, endDate } = context, sql = dailySourceSections(context), daily = dailyExportSections(context);
+  const [money, financial, [sales, expense, salary, purchase, dailySalesRes, dailyExpensesRes, expenseCategories, duesRes]] = await Promise.all([
+    dailyMoneyActivity(db, companyId, startDate, endDate), accountingFundMovement(db, [companyId], startDate, endDate),
+    reportSections(db, [sql.sales, sql.expenses,
+      `SELECT COALESCE(SUM(amount),0) AS total_salary_expense FROM salary_payments WHERE company_id=$1 AND payment_date BETWEEN $2 AND $3`,
+      sql.purchase, daily.sales, daily.expenses, daily.expenseCategories, `
       SELECT COALESCE(SUM(CASE l.side WHEN 'DEBIT' THEN round(l.amount*j.exchange_rate,2)
         ELSE -round(l.amount*j.exchange_rate,2) END),0)::text AS amount
       FROM accountant_v2_accounting_accounts a
@@ -138,9 +149,10 @@ export async function dailyExportReport(db: ReportDatabase, context: DailyReport
         AND l.deleted_at IS NULL AND j.status='PUBLISHED' AND j.deleted_at IS NULL AND j.journal_date<=$3`
     ], dailyArgs(context)),
   ]);
-  const expenseRows = expenseRowsRes.rows.map(row => ({ ...row, amount: Number(row.amount) }));
-  const expenseByCategory: Record<string, number> = {};
-  for (const row of expenseRows) expenseByCategory[row.category] = (expenseByCategory[row.category] || 0) + row.amount;
+  const dailySales = dailySalesRes.rows.map(row => ({ date: row.date as string, amount: Number(row.amount || 0) }));
+  const dailyExpenses = dailyExpensesRes.rows.map(row => ({ date: row.date as string,
+    expenses: Number(row.expenses || 0), salary: Number(row.salary || 0), total: Number(row.total || 0) }));
+  const expenseByCategory = Object.fromEntries(expenseCategories.rows.map(row => [row.category, Number(row.amount || 0)]));
   const movement = (rows: typeof money.transfers) => ({ cash_debit: rows.cash.debit, cash_credit: rows.cash.credit,
     bank_debit: rows.bank.debit, bank_credit: rows.bank.credit });
   // SQL numeric values arrive as strings; exports keep their numeric cell contract.
@@ -150,7 +162,7 @@ export async function dailyExportReport(db: ReportDatabase, context: DailyReport
       ...Object.fromEntries(['cash', 'upi', 'card', 'bank', 'cheque'].map(key => [key, Number(salesRow[key] || 0)])) },
     totalCollections: Number(salesRow.total_collections || 0),
     collectionsByPaymentMethod: methods(sales.rows[0], 'collected_'), expenses: numeric(expense.rows[0]),
-    salaryPayments: dailySalaryPayments(salary.rows[0].payments), salaryGiven: Number(salary.rows[0].total_salary_expense),
+    salaryGiven: Number(salary.rows[0].total_salary_expense),
     purchase: numeric(purchase.rows[0]), transfers: movement(money.transfers), transferCashNet: money.transfers.cash.net,
     transferBankNet: money.transfers.bank.net, transactions: movement(money.transactions),
     transactionCashNet: money.transactions.cash.net, transactionBankNet: money.transactions.bank.net,
@@ -158,5 +170,5 @@ export async function dailyExportReport(db: ReportDatabase, context: DailyReport
     selectedPeriodTotal: financial.balances.total.delta,
     moneyAccounts: financial.accounts.map(({ name, debit, credit, movement }) => ({ name, debit, credit, movement })),
     investments: money.investments,
-    customerDues: reportNumber(duesRes.rows[0]?.amount), billsRes, expenseRows, expenseByCategory };
+    customerDues: reportNumber(duesRes.rows[0]?.amount), dailySales, dailyExpenses, expenseByCategory };
 }

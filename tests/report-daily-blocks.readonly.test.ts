@@ -79,6 +79,9 @@ try {
         assert.equal(exported.sales.total_sales, full.totalSales);
         assert.equal(exported.totalCollections, full.totalCollections);
         assert.equal(exported.salaryGiven, full.salaryExpense);
+        const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 0.000001);
+        near(exported.dailySales.reduce((sum, row) => sum + row.amount, 0), full.totalSales);
+        near(exported.dailyExpenses.reduce((sum, row) => sum + row.total, 0), full.totalExpenses);
         assert.deepEqual(normalize(exported.investments), normalize(full.investments));
         for (const [source, exportedRows] of [[full.transfers, exported.transfers], [full.transactions, exported.transactions]]) {
           assert.deepEqual(exportedRows, { cash_debit: source.cash.debit, cash_credit: source.cash.credit,
