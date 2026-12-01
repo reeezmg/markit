@@ -50,7 +50,7 @@ export const authLogout = async () => {
 
     });
     await useAuth().updateSession();
-    await navigateTo('/login');
+    await navigateTo('/');
 };
 
 export const checkEmailExist = async (email: string) => {

@@ -1,12 +1,12 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { dailyReport, type DailyReportContext } from '../server/utils/report-daily';
+import { dailyReport, dailyExportReport, type DailyReportContext } from '../server/utils/report-daily';
 import { dailyReportBlock, dailyReportBlocks } from '../server/utils/report-daily-blocks';
 import { accountingMoneyActivity } from '../server/utils/report-accounting';
 
 // No fixtures, writes, or schema application. Fail closed at the PostgreSQL session.
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 6,
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8,
   connectionTimeoutMillis: 10000 });
 const normalize = (value: any): any => Array.isArray(value)
   ? value.map(normalize).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
@@ -28,6 +28,7 @@ try {
     for (const [from, to] of (process.env.REPORT_BENCHMARK_ONLY ? [] : [
       ['2026-07-08T00:00:00Z', '2026-07-09T23:59:59.999Z'],
       ['2025-11-16T00:00:00Z', '2026-11-16T23:59:59.999Z'],
+      ['2026-10-31T18:30:00.000Z', '2026-11-30T18:29:59.999Z'],
       ['1900-01-01T00:00:00Z', '1900-01-02T23:59:59.999Z'],
     ])) {
       for (const [useOriginalCleanupValues, includeCleanupPrecedence] of [[false, false], [true, true]]) {
@@ -36,13 +37,32 @@ try {
         const full = await dailyReport(db, context);
         for (const block of dailyReportBlocks) {
           const part: any = await dailyReportBlock(db, context, block);
+          if (block === 'print') {
+            assert.deepEqual(normalize(part.creditBills), normalize(full.creditBills));
+            const expected = (await db.query('SELECT COALESCE(SUM(total_amount),0) AS amount FROM expenses WHERE company_id=$1 AND expense_date BETWEEN $2 AND $3', [companyId, from, to])).rows[0];
+            assert.equal(part.expenses.reduce((sum, row) => sum + row.totalAmount, 0), Number(expected.amount));
+            assert.ok(part.expenses.every(row => !('createdAt' in row)));
+            continue;
+          }
           for (const [key, value] of Object.entries(part)) {
             if (key === 'salaryByPaymentMethod') {
               const expected: Record<string, number> = {};
               for (const row of full.salaryPayments) expected[row.paymentMode] = (expected[row.paymentMode] || 0) + row.amount;
               assert.deepEqual(normalize(value), normalize(expected));
+            } else if (key === 'salaryPayments') {
+              assert.deepEqual(normalize(value), normalize(full.salaryPayments.map(({ note, ...row }) => row)));
             } else if (key === 'financial') {
               const financial = value as any;
+              if (block === 'movement') {
+                for (const field of ['cash', 'bank']) for (const amount of ['debit', 'credit', 'delta'])
+                  assert.equal(financial.balances[field][amount], full.financial.balances[field][amount]);
+                assert.equal(financial.balances.total.delta, full.financial.balances.total.delta);
+                assert.equal(financial.balances.total.opening, undefined);
+                const expected = full.financial.accounts.filter(account => ['CASH', 'BANK'].includes(account.type))
+                  .map(({ opening, closing, code, category, ...account }) => account);
+                assert.deepEqual(normalize(financial.accounts), normalize(expected));
+                continue;
+              }
               for (const field of ['cash', 'bank', 'receivable', 'total'])
                 assert.deepEqual(normalize(financial.balances[field]), normalize(full.financial.balances[field]), field);
               assert.deepEqual(normalize(financial.accounts), normalize(full.financial.accounts.filter(
@@ -52,11 +72,27 @@ try {
             } else assert.deepEqual(normalize(value), normalize(full[key]), `${block}.${key}`);
           }
         }
+        const exportQueries: string[] = [];
+        const exported = await dailyExportReport({ query: (sql, args) => { exportQueries.push(sql); return db.query(sql, args); } }, context);
+        assert.equal(exportQueries.length, 3);
+        assert.ok(exportQueries.every(sql => !/daily_item_sales|JOIN brands|JOIN categories|AS "accountName"/.test(sql)), 'downloads do not fetch unused item or credit-bill sections');
+        assert.equal(exported.sales.total_sales, full.totalSales);
+        assert.equal(exported.totalCollections, full.totalCollections);
+        assert.equal(exported.salaryGiven, full.salaryExpense);
+        assert.deepEqual(normalize(exported.investments), normalize(full.investments));
+        for (const [source, exportedRows] of [[full.transfers, exported.transfers], [full.transactions, exported.transactions]]) {
+          assert.deepEqual(exportedRows, { cash_debit: source.cash.debit, cash_credit: source.cash.credit,
+            bank_debit: source.bank.debit, bank_credit: source.bank.credit });
+        }
+        const { note: ignored, ...firstSalary } = full.salaryPayments[0] || {};
+        assert.ok(!('type' in firstSalary) && !('userPhone' in firstSalary));
         // Compare SQL grouping with the previous per-line accumulation, including FX/reversals.
         const rawDb = { query: (sql: string, args?: any[]) => {
           const start = sql.indexOf('FROM (SELECT ');
           const end = sql.indexOf(') activity GROUP BY');
-          return db.query(sql.slice(start + 6, end), args);
+          // Retain the import CTE while removing only the final grouping.
+          const aggregate = sql.indexOf('SELECT id,name,type,kind,party,side,SUM');
+          return db.query(sql.slice(0, aggregate) + sql.slice(start + 6, end), args);
         } };
         assert.deepEqual(normalize(await accountingMoneyActivity(db, [companyId], context.startDate, context.endDate)),
           normalize(await accountingMoneyActivity(rawDb, [companyId], context.startDate, context.endDate)));
@@ -76,7 +112,7 @@ try {
       return await connection.query(sql, args);
     } finally { await connection.query('ROLLBACK'); connection.release(); }
   } };
-  const timings = await Promise.all(dailyReportBlocks.filter(block => block !== 'details').map(async block => {
+  const timings = await Promise.all(dailyReportBlocks.filter(block => block !== 'details' && block !== 'print' && block !== 'money' && block !== 'balances').map(async block => {
     const start = performance.now();
     await dailyReportBlock(readOnlyDb, context, block);
     return { block, ms: Math.round(performance.now() - start) };

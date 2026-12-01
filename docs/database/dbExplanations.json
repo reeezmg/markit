@@ -325,6 +325,7 @@
         "accountantDistributorSources": "",
         "accountantAccountingAccountRows": "",
         "accountantManualJournalRows": "",
+        "accountantMoneySourceRows": "Receive/Pay source documents owned by this company (prepared migration).",
         "accountantManualJournalLineRows": "",
         "accountantJournalTemplateRows": "",
         "accountantRecurringJournalProfileRows": "",
@@ -3704,6 +3705,8 @@
     "AccountantAccountingAccount": {
       "purpose": "Independent Accountant books: categorized chart, parent hierarchy, bank metadata, status and dashboard flag. Stored separately from the existing finance system.",
       "fields": {
+        "moneySourceReceipts": "Receive/Pay source documents whose money leg uses this cash/bank account.",
+        "moneySourcePurposes": "Receive/Pay source documents whose balancing leg uses this account.",
         "retainerInvoices": "Advance requests using this frozen liability account.",
         "retainerEvents": "Advance collections/refunds using this cash or bank account.",
         "distributorMappings": "",
@@ -3735,6 +3738,7 @@
     "AccountantManualJournal": {
       "purpose": "Independent Accountant books: draft/published journal header, source identity, reversal, creator and approval records. Stored separately from the existing finance system.",
       "fields": {
+        "moneySource": "Prepared one-to-one Receive/Pay source snapshot sharing this journal ID.",
         "retainerEvent": "Retainer financial event owning this system-generated journal.",
         "distributorSources": "",
         "createdById": "Session user who created this journal; used to enforce self-approval rules.",
@@ -4033,6 +4037,36 @@
         "createdAt": "Time this record was created.",
         "updatedAt": "Time this record was last updated.",
         "deletedAt": "Soft-delete timestamp; null means the record is visible."
+      }
+    },
+    "AccountantMoneySource": {
+      "purpose": "Prepared journal-linked Receive/Pay source snapshot for direct page/report reads; synchronized and backfilled atomically from current journals, never archive tables. Migration is not applied.",
+      "fields": {
+        "id": "Shares the associated current journal ID and preserves existing document URLs.",
+        "journal": "One-to-one current financial posting; financial journal deletion cascades to its snapshot.",
+        "companyId": "Authorized company owning this source; document company identity cannot move.",
+        "company": "Company that owns this Receive/Pay source document.",
+        "documentNumber": "Original journal entry number, retained when editing.",
+        "transactionDate": "Effective journal posting date, including separate dated reversal documents.",
+        "direction": "RECEIVE for the cash/bank debit leg; PAY for its credit leg.",
+        "moneyAccountId": "Current company cash/bank account for the single money leg.",
+        "moneyAccount": "Cash/bank account relation; report joins it for current account name/type.",
+        "purposeAccountId": "Current company balancing account, retained by native edits.",
+        "purposeAccount": "Non-cash/bank balancing account relation.",
+        "amount": "Positive source-currency amount matching both opposite journal lines and journal total.",
+        "currency": "Original journal currency, preserved by backfill and reversals.",
+        "exchangeRate": "Positive original journal rate; report rounds each converted source amount to two decimals.",
+        "referenceNumber": "Optional descriptive receipt/payment reference.",
+        "note": "Posting note copied from the current journal.",
+        "partyKind": "Polymorphic client, user, distributor or contact kind when present on the money line.",
+        "partyId": "Linked person identifier from the current posting dimensions.",
+        "partyName": "Display snapshot resolved from scoped person records or journal person metadata.",
+        "status": "Current PUBLISHED/DRAFT posting state; reports include only published documents.",
+        "reversedFromId": "Original journal/source document ID for an explicit reversal; original rows retain their dates.",
+        "imported": "Imported current history is read/reversed but protected from native edit/delete.",
+        "createdAt": "Original journal creation timestamp.",
+        "updatedAt": "Last source synchronization timestamp.",
+        "deletedAt": "Withdrawal timestamp; both journal and source are excluded from current totals."
       }
     },
     "AccountantAccountTransfer": {

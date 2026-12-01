@@ -161,18 +161,24 @@ try {
       await import('../server/api/report/generate-sales.excel.get')
     ).default
   );
-  assert.equal(queryCount - beforeExport, 4);
+  assert.equal(queryCount - beforeExport, 3);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(dailyExcel);
   assert.equal(
     book.getWorksheet('Summary')!.getCell('B7').value,
     results[company + ':account'].balances.total.delta
   );
-  assert.equal(book.getWorksheet('Summary')!.getCell('B10').value, results[company + ':account'].balances.total.closing);
-  assert.ok(book.getWorksheet('Cash and bank position'));
+  assert.equal(book.getWorksheet('Summary')!.getCell('B9').value, results[company + ':account'].balances.receivable.closing);
+  const movementSheet = book.getWorksheet('Cash and bank movement')!;
+  assert.ok(movementSheet);
+  assert.deepEqual((movementSheet.getRow(1).values as any[]).slice(1), ['Account', 'Debits', 'Credits', 'Net movement']);
+  for (const sheet of book.worksheets) sheet.eachRow(row => row.eachCell(cell => {
+    if (typeof cell.value === 'string') assert.doesNotMatch(cell.value, /^(Opening|Closing)( cash \+ banks)?$/i);
+  }));
   for (const name of ['generate-profit.pdf', 'generate-sales.pdf', 'generate-summary.pdf']) {
     const buffer = await call((await import('../server/api/report/' + name + '.get')).default);
     assert.ok(Buffer.from(buffer).subarray(0, 4).toString() === '%PDF');
+    if (name === 'generate-sales.pdf') assert.doesNotMatch(Buffer.from(buffer).toString('latin1'), /\((Opening|Closing)\) Tj/);
   }
   recordBaseline = false;
   // Cleanup reports must remain read-only; the schema is managed by migrations.

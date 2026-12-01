@@ -1,0 +1,819 @@
+{
+  "company": {
+    "id": "f3f1d8cf-60e2-464d-9416-36e5fad087ec",
+    "name": "City Center"
+  },
+  "counts": {
+    "import_audits": "0",
+    "period_journals": "5560"
+  },
+  "indexes": [
+    {
+      "tablename": "accountant_v2_accountant_audit",
+      "indexname": "accountant_v2_accountant_audit_company_id_idx",
+      "indexdef": "CREATE INDEX accountant_v2_accountant_audit_company_id_idx ON public.accountant_v2_accountant_audit USING btree (company_id)"
+    },
+    {
+      "tablename": "accountant_v2_accountant_audit",
+      "indexname": "accountant_v2_accountant_audit_pkey",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_accountant_audit_pkey ON public.accountant_v2_accountant_audit USING btree (id)"
+    },
+    {
+      "tablename": "accountant_v2_accounting_accounts",
+      "indexname": "accountant_v2_accounting_accounts_company_id_category_is_ac_idx",
+      "indexdef": "CREATE INDEX accountant_v2_accounting_accounts_company_id_category_is_ac_idx ON public.accountant_v2_accounting_accounts USING btree (company_id, category, is_active)"
+    },
+    {
+      "tablename": "accountant_v2_accounting_accounts",
+      "indexname": "accountant_v2_accounting_accounts_company_id_code_key",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_accounting_accounts_company_id_code_key ON public.accountant_v2_accounting_accounts USING btree (company_id, code)"
+    },
+    {
+      "tablename": "accountant_v2_accounting_accounts",
+      "indexname": "accountant_v2_accounting_accounts_company_id_name_key",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_accounting_accounts_company_id_name_key ON public.accountant_v2_accounting_accounts USING btree (company_id, name)"
+    },
+    {
+      "tablename": "accountant_v2_accounting_accounts",
+      "indexname": "accountant_v2_accounting_accounts_company_id_parent_id_idx",
+      "indexdef": "CREATE INDEX accountant_v2_accounting_accounts_company_id_parent_id_idx ON public.accountant_v2_accounting_accounts USING btree (company_id, parent_id)"
+    },
+    {
+      "tablename": "accountant_v2_accounting_accounts",
+      "indexname": "accountant_v2_accounting_accounts_pkey",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_accounting_accounts_pkey ON public.accountant_v2_accounting_accounts USING btree (id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journal_lines",
+      "indexname": "accountant_v2_journal_lines_distributor_idx",
+      "indexdef": "CREATE INDEX accountant_v2_journal_lines_distributor_idx ON public.accountant_v2_manual_journal_lines USING btree (company_id, distributor_id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journal_lines",
+      "indexname": "accountant_v2_journal_lines_source_parties_idx",
+      "indexdef": "CREATE INDEX accountant_v2_journal_lines_source_parties_idx ON public.accountant_v2_manual_journal_lines USING gin (source_parties)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journal_lines",
+      "indexname": "accountant_v2_manual_journal_lines_company_id_account_id_idx",
+      "indexdef": "CREATE INDEX accountant_v2_manual_journal_lines_company_id_account_id_idx ON public.accountant_v2_manual_journal_lines USING btree (company_id, account_id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journal_lines",
+      "indexname": "accountant_v2_manual_journal_lines_company_id_journal_id_idx",
+      "indexdef": "CREATE INDEX accountant_v2_manual_journal_lines_company_id_journal_id_idx ON public.accountant_v2_manual_journal_lines USING btree (company_id, journal_id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journal_lines",
+      "indexname": "accountant_v2_manual_journal_lines_pkey",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_manual_journal_lines_pkey ON public.accountant_v2_manual_journal_lines USING btree (id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journals",
+      "indexname": "accountant_v2_manual_journals_company_id_entry_number_key",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_manual_journals_company_id_entry_number_key ON public.accountant_v2_manual_journals USING btree (company_id, entry_number)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journals",
+      "indexname": "accountant_v2_manual_journals_company_id_journal_date_statu_idx",
+      "indexdef": "CREATE INDEX accountant_v2_manual_journals_company_id_journal_date_statu_idx ON public.accountant_v2_manual_journals USING btree (company_id, journal_date, status)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journals",
+      "indexname": "accountant_v2_manual_journals_company_id_source_type_source_key",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_manual_journals_company_id_source_type_source_key ON public.accountant_v2_manual_journals USING btree (company_id, source_type, source_id)"
+    },
+    {
+      "tablename": "accountant_v2_manual_journals",
+      "indexname": "accountant_v2_manual_journals_pkey",
+      "indexdef": "CREATE UNIQUE INDEX accountant_v2_manual_journals_pkey ON public.accountant_v2_manual_journals USING btree (id)"
+    }
+  ],
+  "stats": [
+    {
+      "relname": "accountant_v2_accountant_audit",
+      "n_live_tup": "209134",
+      "last_analyze": "2026-10-05T17:53:50.810Z",
+      "last_autoanalyze": "2026-10-05T17:49:06.346Z"
+    },
+    {
+      "relname": "accountant_v2_accounting_accounts",
+      "n_live_tup": "1473",
+      "last_analyze": null,
+      "last_autoanalyze": "2026-10-06T13:20:39.022Z"
+    },
+    {
+      "relname": "accountant_v2_manual_journal_lines",
+      "n_live_tup": "471591",
+      "last_analyze": "2026-10-05T17:53:50.471Z",
+      "last_autoanalyze": "2026-10-05T17:49:10.444Z"
+    },
+    {
+      "relname": "accountant_v2_manual_journals",
+      "n_live_tup": "203544",
+      "last_analyze": "2026-10-05T17:53:50.179Z",
+      "last_autoanalyze": "2026-10-14T14:25:27.470Z"
+    }
+  ],
+  "nodes": [
+    {
+      "depth": 0,
+      "node": "Aggregate",
+      "rows": 1,
+      "cost": 10873.41
+    },
+    {
+      "depth": 1,
+      "node": "Sort",
+      "rows": 1,
+      "cost": 10873.35
+    },
+    {
+      "depth": 2,
+      "node": "Nested Loop",
+      "join": "Left",
+      "rows": 1,
+      "cost": 10873.34,
+      "filter": "((COALESCE(parent.source_type, j.source_type) = ANY ('{ACCOUNT_TRANSFER,MONEY_RECEIVE,MONEY_PAY,LEGACY_MONEY_RECEIVE,LEGACY_MONEY_PAY,INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) OR (audit.id IS NOT NULL))",
+      "joinFilter": "((audit.after ->> 'journalId'::text) = COALESCE(parent.id, j.id))"
+    },
+    {
+      "depth": 3,
+      "node": "Nested Loop",
+      "join": "Left",
+      "rows": 1,
+      "cost": 25.67,
+      "filter": "(((a.account_type = ANY ('{CASH,BANK}'::\"AccountantAccountingAccountType\"[])) OR (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text)) AND (CASE WHEN (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text) THEN 'transfer'::text WHEN (COALESCE(parent.source_type, j.source_type) = ANY ('{INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) THEN 'investment'::text ELSE 'money'::text END = 'money'::text))"
+    },
+    {
+      "depth": 4,
+      "node": "Nested Loop",
+      "join": "Inner",
+      "rows": 1,
+      "cost": 17.21,
+      "joinFilter": "(j.company_id = a.company_id)"
+    },
+    {
+      "depth": 5,
+      "node": "Nested Loop",
+      "join": "Inner",
+      "rows": 1,
+      "cost": 16.9
+    },
+    {
+      "depth": 6,
+      "node": "Index Scan",
+      "relation": "accountant_v2_manual_journals",
+      "index": "accountant_v2_manual_journals_company_id_journal_date_statu_idx",
+      "rows": 1,
+      "cost": 8.45,
+      "indexCondition": "((company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_date >= '2026-10-31 18:30:00'::timestamp without time zone) AND (journal_date <= '2026-11-30 18:29:59.999'::timestamp without time zone) AND (status = 'PUBLISHED'::\"AccountantManualJournalStatus\"))",
+      "filter": "(deleted_at IS NULL)"
+    },
+    {
+      "depth": 6,
+      "node": "Index Scan",
+      "relation": "accountant_v2_manual_journal_lines",
+      "index": "accountant_v2_manual_journal_lines_company_id_journal_id_idx",
+      "rows": 1,
+      "cost": 8.44,
+      "indexCondition": "((company_id = j.company_id) AND (company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_id = j.id))",
+      "filter": "(deleted_at IS NULL)"
+    },
+    {
+      "depth": 5,
+      "node": "Index Scan",
+      "relation": "accountant_v2_accounting_accounts",
+      "index": "accountant_v2_accounting_accounts_pkey",
+      "rows": 1,
+      "cost": 0.3,
+      "indexCondition": "(id = l.account_id)",
+      "filter": "(l.company_id = company_id)"
+    },
+    {
+      "depth": 4,
+      "node": "Index Scan",
+      "relation": "accountant_v2_manual_journals",
+      "index": "accountant_v2_manual_journals_pkey",
+      "rows": 1,
+      "cost": 8.44,
+      "indexCondition": "(id = j.reversed_from_id)",
+      "filter": "(company_id = j.company_id)"
+    },
+    {
+      "depth": 3,
+      "node": "Index Scan",
+      "relation": "accountant_v2_accountant_audit",
+      "index": "accountant_v2_accountant_audit_company_id_idx",
+      "rows": 1,
+      "cost": 10847.62,
+      "indexCondition": "(company_id = j.company_id)",
+      "filter": "((resource = 'transaction-history-import'::text) AND (action = 'imported'::text))"
+    }
+  ],
+  "plan": [
+    {
+      "Plan": {
+        "Node Type": "Aggregate",
+        "Strategy": "Sorted",
+        "Partial Mode": "Simple",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 10873.35,
+        "Total Cost": 10873.41,
+        "Plan Rows": 1,
+        "Plan Width": 177,
+        "Group Key": [
+          "a.id",
+          "(CASE WHEN (l.distributor_id IS NOT NULL) THEN 'SUPPLIER'::text WHEN (l.source_parties ? 'user'::text) THEN 'EMPLOYEE'::text WHEN (l.source_parties ? 'client'::text) THEN 'CUSTOMER'::text ELSE COALESCE(((audit.after -> 'sourceRow'::text) ->> 'party_type'::text), 'OTHER'::text) END)",
+          "l.side",
+          "((a.account_type)::text)"
+        ],
+        "Plans": [
+          {
+            "Node Type": "Sort",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 10873.35,
+            "Total Cost": 10873.35,
+            "Plan Rows": 1,
+            "Plan Width": 165,
+            "Sort Key": [
+              "a.id",
+              "(CASE WHEN (l.distributor_id IS NOT NULL) THEN 'SUPPLIER'::text WHEN (l.source_parties ? 'user'::text) THEN 'EMPLOYEE'::text WHEN (l.source_parties ? 'client'::text) THEN 'CUSTOMER'::text ELSE COALESCE(((audit.after -> 'sourceRow'::text) ->> 'party_type'::text), 'OTHER'::text) END)",
+              "l.side",
+              "((a.account_type)::text)"
+            ],
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Left",
+                "Startup Cost": 1.96,
+                "Total Cost": 10873.34,
+                "Plan Rows": 1,
+                "Plan Width": 165,
+                "Inner Unique": false,
+                "Join Filter": "((audit.after ->> 'journalId'::text) = COALESCE(parent.id, j.id))",
+                "Filter": "((COALESCE(parent.source_type, j.source_type) = ANY ('{ACCOUNT_TRANSFER,MONEY_RECEIVE,MONEY_PAY,LEGACY_MONEY_RECEIVE,LEGACY_MONEY_PAY,INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) OR (audit.id IS NOT NULL))",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Left",
+                    "Startup Cost": 1.54,
+                    "Total Cost": 25.67,
+                    "Plan Rows": 1,
+                    "Plan Width": 311,
+                    "Inner Unique": true,
+                    "Filter": "(((a.account_type = ANY ('{CASH,BANK}'::\"AccountantAccountingAccountType\"[])) OR (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text)) AND (CASE WHEN (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text) THEN 'transfer'::text WHEN (COALESCE(parent.source_type, j.source_type) = ANY ('{INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) THEN 'investment'::text ELSE 'money'::text END = 'money'::text))",
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 1.12,
+                        "Total Cost": 17.21,
+                        "Plan Rows": 1,
+                        "Plan Width": 290,
+                        "Inner Unique": true,
+                        "Join Filter": "(j.company_id = a.company_id)",
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.84,
+                            "Total Cost": 16.9,
+                            "Plan Rows": 1,
+                            "Plan Width": 304,
+                            "Inner Unique": false,
+                            "Plans": [
+                              {
+                                "Node Type": "Index Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Scan Direction": "Forward",
+                                "Index Name": "accountant_v2_manual_journals_company_id_journal_date_statu_idx",
+                                "Relation Name": "accountant_v2_manual_journals",
+                                "Alias": "j",
+                                "Startup Cost": 0.42,
+                                "Total Cost": 8.45,
+                                "Plan Rows": 1,
+                                "Plan Width": 115,
+                                "Index Cond": "((company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_date >= '2026-10-31 18:30:00'::timestamp without time zone) AND (journal_date <= '2026-11-30 18:29:59.999'::timestamp without time zone) AND (status = 'PUBLISHED'::\"AccountantManualJournalStatus\"))",
+                                "Filter": "(deleted_at IS NULL)"
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Scan Direction": "Forward",
+                                "Index Name": "accountant_v2_manual_journal_lines_company_id_journal_id_idx",
+                                "Relation Name": "accountant_v2_manual_journal_lines",
+                                "Alias": "l",
+                                "Startup Cost": 0.42,
+                                "Total Cost": 8.44,
+                                "Plan Rows": 1,
+                                "Plan Width": 215,
+                                "Index Cond": "((company_id = j.company_id) AND (company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_id = j.id))",
+                                "Filter": "(deleted_at IS NULL)"
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "accountant_v2_accounting_accounts_pkey",
+                            "Relation Name": "accountant_v2_accounting_accounts",
+                            "Alias": "a",
+                            "Startup Cost": 0.28,
+                            "Total Cost": 0.3,
+                            "Plan Rows": 1,
+                            "Plan Width": 86,
+                            "Index Cond": "(id = l.account_id)",
+                            "Filter": "(l.company_id = company_id)"
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "accountant_v2_manual_journals_pkey",
+                        "Relation Name": "accountant_v2_manual_journals",
+                        "Alias": "parent",
+                        "Startup Cost": 0.42,
+                        "Total Cost": 8.44,
+                        "Plan Rows": 1,
+                        "Plan Width": 84,
+                        "Index Cond": "(id = j.reversed_from_id)",
+                        "Filter": "(company_id = j.company_id)"
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "accountant_v2_accountant_audit_company_id_idx",
+                    "Relation Name": "accountant_v2_accountant_audit",
+                    "Alias": "audit",
+                    "Startup Cost": 0.42,
+                    "Total Cost": 10847.62,
+                    "Plan Rows": 1,
+                    "Plan Width": 248,
+                    "Index Cond": "(company_id = j.company_id)",
+                    "Filter": "((resource = 'transaction-history-import'::text) AND (action = 'imported'::text))"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "variantMs": 314,
+  "variantPlan": [
+    {
+      "Plan": {
+        "Node Type": "Aggregate",
+        "Strategy": "Sorted",
+        "Partial Mode": "Simple",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 12916.04,
+        "Total Cost": 12916.1,
+        "Plan Rows": 1,
+        "Plan Width": 177,
+        "Actual Startup Time": 121.282,
+        "Actual Total Time": 121.403,
+        "Actual Rows": 0,
+        "Actual Loops": 1,
+        "Group Key": [
+          "a.id",
+          "(CASE WHEN (l.distributor_id IS NOT NULL) THEN 'SUPPLIER'::text WHEN (l.source_parties ? 'user'::text) THEN 'EMPLOYEE'::text WHEN (l.source_parties ? 'client'::text) THEN 'CUSTOMER'::text ELSE COALESCE(((audit.after -> 'sourceRow'::text) ->> 'party_type'::text), 'OTHER'::text) END)",
+          "l.side",
+          "((a.account_type)::text)"
+        ],
+        "Shared Hit Blocks": 93190,
+        "Shared Read Blocks": 2234,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Gather",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE money_import_audits",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 1000,
+            "Total Cost": 12890.26,
+            "Plan Rows": 2,
+            "Plan Width": 348,
+            "Actual Startup Time": 48.476,
+            "Actual Total Time": 48.596,
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Workers Planned": 2,
+            "Workers Launched": 2,
+            "Single Copy": false,
+            "Shared Hit Blocks": 8179,
+            "Shared Read Blocks": 2234,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": true,
+                "Async Capable": false,
+                "Relation Name": "accountant_v2_accountant_audit",
+                "Alias": "accountant_v2_accountant_audit",
+                "Startup Cost": 0,
+                "Total Cost": 11890.06,
+                "Plan Rows": 1,
+                "Plan Width": 348,
+                "Actual Startup Time": 36.447,
+                "Actual Total Time": 36.447,
+                "Actual Rows": 0,
+                "Actual Loops": 3,
+                "Filter": "((company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (resource = 'transaction-history-import'::text) AND (action = 'imported'::text))",
+                "Rows Removed by Filter": 69711,
+                "Shared Hit Blocks": 8179,
+                "Shared Read Blocks": 2234,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Workers": []
+              }
+            ]
+          },
+          {
+            "Node Type": "Sort",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 25.78,
+            "Total Cost": 25.78,
+            "Plan Rows": 1,
+            "Plan Width": 165,
+            "Actual Startup Time": 121.28,
+            "Actual Total Time": 121.282,
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Sort Key": [
+              "a.id",
+              "(CASE WHEN (l.distributor_id IS NOT NULL) THEN 'SUPPLIER'::text WHEN (l.source_parties ? 'user'::text) THEN 'EMPLOYEE'::text WHEN (l.source_parties ? 'client'::text) THEN 'CUSTOMER'::text ELSE COALESCE(((audit.after -> 'sourceRow'::text) ->> 'party_type'::text), 'OTHER'::text) END)",
+              "l.side",
+              "((a.account_type)::text)"
+            ],
+            "Sort Method": "quicksort",
+            "Sort Space Used": 25,
+            "Sort Space Type": "Memory",
+            "Shared Hit Blocks": 93190,
+            "Shared Read Blocks": 2234,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Left",
+                "Startup Cost": 1.54,
+                "Total Cost": 25.77,
+                "Plan Rows": 1,
+                "Plan Width": 165,
+                "Actual Startup Time": 121.274,
+                "Actual Total Time": 121.275,
+                "Actual Rows": 0,
+                "Actual Loops": 1,
+                "Inner Unique": false,
+                "Join Filter": "((audit.company_id = j.company_id) AND ((audit.after ->> 'journalId'::text) = COALESCE(parent.id, j.id)))",
+                "Rows Removed by Join Filter": 0,
+                "Filter": "((COALESCE(parent.source_type, j.source_type) = ANY ('{ACCOUNT_TRANSFER,MONEY_RECEIVE,MONEY_PAY,LEGACY_MONEY_RECEIVE,LEGACY_MONEY_PAY,INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) OR (audit.id IS NOT NULL))",
+                "Rows Removed by Filter": 5669,
+                "Shared Hit Blocks": 93190,
+                "Shared Read Blocks": 2234,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Left",
+                    "Startup Cost": 1.54,
+                    "Total Cost": 25.67,
+                    "Plan Rows": 1,
+                    "Plan Width": 311,
+                    "Actual Startup Time": 0.059,
+                    "Actual Total Time": 70.828,
+                    "Actual Rows": 5669,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Filter": "(((a.account_type = ANY ('{CASH,BANK}'::\"AccountantAccountingAccountType\"[])) OR (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text)) AND (CASE WHEN (COALESCE(parent.source_type, j.source_type) = 'ACCOUNT_TRANSFER'::text) THEN 'transfer'::text WHEN (COALESCE(parent.source_type, j.source_type) = ANY ('{INVESTOR,LEGACY_INVESTOR,INVESTOR_REVERSAL}'::text[])) THEN 'investment'::text ELSE 'money'::text END = 'money'::text))",
+                    "Rows Removed by Filter": 10284,
+                    "Shared Hit Blocks": 85011,
+                    "Shared Read Blocks": 0,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 1.12,
+                        "Total Cost": 17.21,
+                        "Plan Rows": 1,
+                        "Plan Width": 290,
+                        "Actual Startup Time": 0.049,
+                        "Actual Total Time": 57.814,
+                        "Actual Rows": 15953,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Join Filter": "(j.company_id = a.company_id)",
+                        "Rows Removed by Join Filter": 0,
+                        "Shared Hit Blocks": 72375,
+                        "Shared Read Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.84,
+                            "Total Cost": 16.9,
+                            "Plan Rows": 1,
+                            "Plan Width": 304,
+                            "Actual Startup Time": 0.035,
+                            "Actual Total Time": 34.982,
+                            "Actual Rows": 15953,
+                            "Actual Loops": 1,
+                            "Inner Unique": false,
+                            "Shared Hit Blocks": 24516,
+                            "Shared Read Blocks": 0,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Index Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Scan Direction": "Forward",
+                                "Index Name": "accountant_v2_manual_journals_company_id_journal_date_statu_idx",
+                                "Relation Name": "accountant_v2_manual_journals",
+                                "Alias": "j",
+                                "Startup Cost": 0.42,
+                                "Total Cost": 8.45,
+                                "Plan Rows": 1,
+                                "Plan Width": 115,
+                                "Actual Startup Time": 0.022,
+                                "Actual Total Time": 3.084,
+                                "Actual Rows": 5560,
+                                "Actual Loops": 1,
+                                "Index Cond": "((company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_date >= '2026-10-31 18:30:00'::timestamp without time zone) AND (journal_date <= '2026-11-30 18:29:59.999'::timestamp without time zone) AND (status = 'PUBLISHED'::\"AccountantManualJournalStatus\"))",
+                                "Rows Removed by Index Recheck": 0,
+                                "Filter": "(deleted_at IS NULL)",
+                                "Rows Removed by Filter": 0,
+                                "Shared Hit Blocks": 1807,
+                                "Shared Read Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Scan Direction": "Forward",
+                                "Index Name": "accountant_v2_manual_journal_lines_company_id_journal_id_idx",
+                                "Relation Name": "accountant_v2_manual_journal_lines",
+                                "Alias": "l",
+                                "Startup Cost": 0.42,
+                                "Total Cost": 8.44,
+                                "Plan Rows": 1,
+                                "Plan Width": 215,
+                                "Actual Startup Time": 0.004,
+                                "Actual Total Time": 0.005,
+                                "Actual Rows": 3,
+                                "Actual Loops": 5560,
+                                "Index Cond": "((company_id = j.company_id) AND (company_id = ANY ('{f3f1d8cf-60e2-464d-9416-36e5fad087ec}'::text[])) AND (journal_id = j.id))",
+                                "Rows Removed by Index Recheck": 0,
+                                "Filter": "(deleted_at IS NULL)",
+                                "Rows Removed by Filter": 0,
+                                "Shared Hit Blocks": 22709,
+                                "Shared Read Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "accountant_v2_accounting_accounts_pkey",
+                            "Relation Name": "accountant_v2_accounting_accounts",
+                            "Alias": "a",
+                            "Startup Cost": 0.28,
+                            "Total Cost": 0.3,
+                            "Plan Rows": 1,
+                            "Plan Width": 86,
+                            "Actual Startup Time": 0.001,
+                            "Actual Total Time": 0.001,
+                            "Actual Rows": 1,
+                            "Actual Loops": 15953,
+                            "Index Cond": "(id = l.account_id)",
+                            "Rows Removed by Index Recheck": 0,
+                            "Filter": "(l.company_id = company_id)",
+                            "Rows Removed by Filter": 0,
+                            "Shared Hit Blocks": 47859,
+                            "Shared Read Blocks": 0,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "accountant_v2_manual_journals_pkey",
+                        "Relation Name": "accountant_v2_manual_journals",
+                        "Alias": "parent",
+                        "Startup Cost": 0.42,
+                        "Total Cost": 8.44,
+                        "Plan Rows": 1,
+                        "Plan Width": 84,
+                        "Actual Startup Time": 0,
+                        "Actual Total Time": 0,
+                        "Actual Rows": 0,
+                        "Actual Loops": 15953,
+                        "Index Cond": "(id = j.reversed_from_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Filter": "(company_id = j.company_id)",
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 12636,
+                        "Shared Read Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "CTE Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "CTE Name": "money_import_audits",
+                    "Alias": "audit",
+                    "Startup Cost": 0,
+                    "Total Cost": 0.05,
+                    "Plan Rows": 1,
+                    "Plan Width": 96,
+                    "Actual Startup Time": 0.009,
+                    "Actual Total Time": 0.009,
+                    "Actual Rows": 0,
+                    "Actual Loops": 5669,
+                    "Filter": "((resource = 'transaction-history-import'::text) AND (action = 'imported'::text))",
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 8179,
+                    "Shared Read Blocks": 2234,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 160,
+        "Shared Read Blocks": 1,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 8.291,
+      "Triggers": [],
+      "Execution Time": 121.487
+    }
+  ],
+  "note": "Original EXPLAIN is estimates only. Materialized-audit diagnostic uses EXPLAIN ANALYZE in a read-only transaction; production code unchanged."
+}

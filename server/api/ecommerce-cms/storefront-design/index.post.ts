@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
     companyDescription, designDirection, figmaUrl, assetNotes, notes, model, conversationId,
   })
   const prompt = `[MARKIT_INITIAL_DESIGN]
-Create the storefront's canonical design system and apply it to the complete customer-facing project.
+Create the storefront's canonical design system and apply it to the complete customer-facing project. This is a full creative redesign, not a light restyle of the starter.
 
 ## Company and products
 ${companyDescription}
@@ -59,7 +59,7 @@ ${assets.length ? `Uploaded files are available in .markit/design-inputs/: ${ass
 ## Other notes
 ${notes || 'None supplied'}
 
-First inspect the entire storefront. Create .agents/skills/storefront-design/SKILL.md with the verified brand voice, colour tokens, typography scale and font usage, spacing, buttons, inputs, cards, borders/radii, shadows, imagery, icons, layout, responsive behaviour, accessibility rules and reusable component patterns. Then apply it consistently across every customer-facing route and shared component. Treat attached images as visual references. Do not invent facts about the company.`
+First inspect the storefront API contracts and company facts, then derive .agents/skills/storefront-design/SKILL.md and the design files from the owner's brief and any supplied visual references. You may replace the starter's entire presentation: page composition, shared components, navigation, layouts, typography, styling and interactions. You may refactor API clients, state and routing too, provided company scoping, authentication, product/variant/item IDs, prices, inventory, cart persistence, checkout idempotency, payment ordering and order access remain correct. Preserve external route compatibility through aliases if routing changes. A build alone is not success: actual public API reads, isolated customer-flow contract tests, mobile/desktop checks and screenshot-based review against the brief must pass. Never send real OTPs, place live test orders or submit real payments during verification.`
   try {
     const result = await startStorefrontInteraction({
       runtime: useRuntimeConfig(event), companyId: session.data.companyId, userId: session.data.id, conversationId,

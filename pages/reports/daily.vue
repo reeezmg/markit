@@ -34,9 +34,11 @@ const canUseCleanupToggle = computed(
 const showCleanedValues = ref(false);
 const dashboard = ref<any>(null);
 const loading = ref(true);
-const initialBlocks: DailyReportBlock[] = ['sales', 'expenses', 'money', 'balances', 'items'];
-const blockLabels: Record<DailyReportBlock, string> = {
-    sales: 'Sales', expenses: 'Expenses', money: 'Money movements', balances: 'Balances',
+const initialBlocks: DailyReportBlock[] = ['sales', 'expenses', 'transfers', 'transactions', 'investments', 'movement', 'items'];
+const blockLabels: Partial<Record<DailyReportBlock, string>> = {
+    sales: 'Sales', expenses: 'Expenses',
+    transfers: 'Account transfers', transactions: 'Receive/Pay', investments: 'Investments',
+    movement: 'Cash and bank movement',
     items: 'Category and brand sales', details: 'Transaction details',
 };
 const blockStatus = ref<Partial<Record<DailyReportBlock, 'loading' | 'ready' | 'error'>>>({});
@@ -74,7 +76,7 @@ const money = (value: any) =>
 const financial = computed(() => dashboard.value?.financial);
 const position = computed(
     () =>
-        financial.value?.balances?.total || { opening: 0, delta: 0, closing: 0 }
+        financial.value?.balances?.total || { delta: 0 }
 );
 const hasActivity = computed(() =>
     Boolean(
@@ -82,6 +84,9 @@ const hasActivity = computed(() =>
             (dashboard.value.totalSales ||
                 dashboard.value.totalExpenses ||
                 dashboard.value.totalPurchaseExpense ||
+                dashboard.value.totalCollections ||
+                ['transfersDisplay', 'transactionsDisplay', 'investmentsDisplay'].some(key =>
+                    (dashboard.value[key] || []).some((row: any) => row.debit || row.credit)) ||
                 (financial.value?.accounts || []).some((a: any) => a.debit || a.credit))
     )
 );
@@ -238,12 +243,12 @@ const expensesRows = computed(() =>
 );
 const otherTransactionRows = computed(() => {
     const data = dashboard.value;
-    return ['cash', 'bank'].map(key => {
+    const rows = ['cash', 'bank'].map(key => {
         const isCash = key === 'cash';
         const receiptMethods = isCash ? ['Cash'] : ['UPI', 'Card', 'Bank', 'Cheque'];
         const purchaseMethods = isCash ? ['Cash'] : ['UPI', 'Card', 'BankTransfer', 'Cheque'];
         const receipts = receiptMethods.reduce(
-            (sum, method) => sum + Number(data?.creditCollectionsByPaymentMethod?.[method] || 0), 0
+            (sum, method) => sum + Number(data?.collectionsByPaymentMethod?.[method] || 0), 0
         );
         const salaryMethods = isCash ? ['CASH'] : ['UPI', 'CARD', 'BANK', 'CHEQUE'];
         const salary = salaryMethods.reduce((sum, method) => sum + Number(data?.salaryByPaymentMethod?.[method] || 0), 0);
@@ -255,6 +260,8 @@ const otherTransactionRows = computed(() => {
         );
         return { name: isCash ? 'Cash' : 'Bank', amount: receipts - salary - purchases + movement };
     });
+    if (data?.investments?.unassigned) rows.push({ name: 'Unassigned investments', amount: Number(data.investments.unassigned.net || 0) });
+    return rows;
 });
 const finalBalanceRows = computed(() => {
     const banks = accountRows.value.filter((account: any) => account.type === 'BANK');
@@ -274,12 +281,14 @@ const movementColumns: any[] = [
 const transactionDetailGroups = computed(() => [
     {
         title: 'Salary payments',
+        blocks: ['details', 'expenses'] as DailyReportBlock[],
         amount: dashboard.value?.salaryExpense || 0,
         rows: dashboard.value?.salaryPayments || [],
         columns: salaryColumns,
     },
     {
         title: 'Purchase payments',
+        blocks: ['expenses'] as DailyReportBlock[],
         amount: dashboard.value?.totalPurchaseExpense || 0,
         rows: paymentModes.map(([key]) => ({
             name: key === 'BankTransfer' ? 'Bank transfer' : key,
@@ -287,19 +296,21 @@ const transactionDetailGroups = computed(() => [
         })),
         columns: amountColumns,
     },
-    { title: 'Account transfers', rows: dashboard.value?.transfersDisplay || [], columns: movementColumns },
-    { title: 'Receive / Pay money', rows: dashboard.value?.transactionsDisplay || [], columns: movementColumns },
-    { title: 'Investments', rows: dashboard.value?.investmentsDisplay || [], columns: movementColumns },
+    { title: 'Account transfers', blocks: ['transfers'] as DailyReportBlock[], rows: dashboard.value?.transfersDisplay || [], columns: movementColumns },
+    { title: 'Receive / Pay money', blocks: ['transactions'] as DailyReportBlock[], rows: dashboard.value?.transactionsDisplay || [], columns: movementColumns },
+    { title: 'Investments', blocks: ['investments'] as DailyReportBlock[], rows: dashboard.value?.investmentsDisplay || [], columns: movementColumns },
     {
         title: 'Credit repayments',
-        amount: dashboard.value?.creditCollections || 0,
+        blocks: ['sales'] as DailyReportBlock[],
+        amount: dashboard.value?.totalCollections || 0,
         rows: ['Cash', 'UPI', 'Card', 'Bank', 'Cheque'].map(name => ({
-            name, amount: dashboard.value?.creditCollectionsByPaymentMethod?.[name] || 0,
+            name, amount: dashboard.value?.collectionsByPaymentMethod?.[name] || 0,
         })),
         columns: amountColumns,
     },
     {
         title: 'Collections',
+        blocks: ['sales'] as DailyReportBlock[],
         amount: dashboard.value?.totalCollections || 0,
         rows: ['Cash', 'UPI', 'Card', 'Bank', 'Cheque'].map(name => ({
             name, amount: dashboard.value?.collectionsByPaymentMethod?.[name] || 0,
@@ -328,14 +339,14 @@ const summaryCards = computed(() => [
         note: 'Salary is included in Other transactions.',
     },
     {
-        name: 'Other transactions', blocks: ['sales', 'expenses', 'money'] as DailyReportBlock[],
+        name: 'Other transactions', blocks: ['sales', 'expenses', 'transfers', 'transactions', 'investments'] as DailyReportBlock[],
         amount: otherTransactionRows.value.reduce((sum, row) => sum + row.amount, 0),
         rows: otherTransactionRows.value,
         columns: amountColumns,
         note: '',
     },
     {
-        name: 'Final balance', blocks: ['balances'] as DailyReportBlock[],
+        name: 'Final balance', blocks: ['movement'] as DailyReportBlock[],
         amount: position.value.delta,
         rows: finalBalanceRows.value,
         columns: amountColumns,
@@ -373,23 +384,25 @@ async function print() {
     const printVersion = version;
     exportLoading.value = 'print';
     try {
-        if (!ready('details') && controller) {
-            await loadBlock('details', version, { ...params.value }, controller.signal);
-        }
+        const printController = controller;
+        if (!printController || printController.signal.aborted) return;
+        const printParams = { ...params.value };
+        const [, printDetails] = await Promise.all([
+            ready('details') ? Promise.resolve() : loadBlock('details', printVersion, printParams, printController.signal),
+            $fetch('/api/report/report', { params: { ...printParams, block: 'print' }, signal: printController.signal, retry: 0 }),
+        ]);
         if (printVersion !== version) return;
         if (!ready('details')) throw new Error('Transaction details could not be loaded.');
-        const expenses = await $fetch('/api/report/expenses', {
-            params: params.value,
-        });
-        if (printVersion !== version) return;
         await printReport({
             ...dashboard.value,
+            ...printDetails,
             companyName: companyName.value,
             dateRange: period.value,
-            expenses,
-            moneyPosition: position.value,
+            balances: { cashBalance: financial.value?.balances?.cash?.delta || 0,
+                bankBalance: financial.value?.balances?.bank?.delta || 0, totalBalance: position.value.delta },
         });
     } catch {
+        if (printVersion !== version) return;
         toast.add({
             title: 'Print failed',
             description: 'Please try again.',
@@ -568,23 +581,24 @@ const exportActions = [
                 </section>
                 <details :open="detailsOpen" @toggle="detailsOpen = ($event.target as HTMLDetailsElement).open" class="rounded-lg border border-gray-200 dark:border-gray-800">
                     <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Transaction details</summary>
-                    <div v-if="ready('details', 'sales', 'expenses', 'money')" class="space-y-3 p-3">
+                    <div v-if="detailsOpen" class="space-y-3 p-3">
                         <div v-for="(row, index) in transactionDetailRows" :key="index"
                             class="transaction-details-grid grid grid-cols-1 gap-3"
                             :class="row.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'">
                         <section v-for="group in row" :key="group.title" class="min-w-0 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
-                            <div class="flex items-center justify-between gap-3 px-3 py-3"><h2 class="text-sm font-medium">{{ group.title }}</h2><strong v-if="group.amount !== undefined" class="text-sm tabular-nums">{{ money(group.amount) }}</strong></div>
+                            <div class="flex items-center justify-between gap-3 px-3 py-3"><h2 class="text-sm font-medium">{{ group.title }}</h2><strong v-if="ready(...group.blocks) && group.amount !== undefined" class="text-sm tabular-nums">{{ money(group.amount) }}</strong></div>
                             <ReportsDailyTable
+                                v-if="ready(...group.blocks)"
                                 :rows="group.rows"
                                 :columns="group.columns"
                                 :currency="currency"
                                 :caption="group.title"
                             />
+                            <p v-else-if="group.blocks.some(block => blockStatus[block] === 'error')" class="p-3 text-sm text-red-500">Could not load {{ group.title }}.</p>
+                            <USkeleton v-else class="m-3 h-40 rounded-lg" role="status" :aria-label="`Loading ${group.title}`" />
                         </section>
                         </div>
                     </div>
-                    <p v-else-if="(['details', 'sales', 'expenses', 'money'] as DailyReportBlock[]).some(block => blockStatus[block] === 'error')" class="p-4 text-sm text-red-500">Could not load transaction details.</p>
-                    <USkeleton v-else-if="detailsOpen" class="m-3 h-40 rounded-lg" role="status" aria-label="Loading transaction details" />
                 </details>
                 <section
                     id="money-position"
@@ -602,7 +616,7 @@ const exportActions = [
                         >
                     </div>
                     <ReportsDailyTable
-                        v-if="ready('balances')"
+                        v-if="ready('movement')"
                         :rows="accountRows"
                         :columns="balanceColumns"
                         :total="accountTotal"
@@ -610,8 +624,8 @@ const exportActions = [
                         caption="Actual dated money movement; unpaid sales are excluded"
                         empty="No fund accounts to show for this period."
                     />
-                    <p v-if="blockStatus.balances === 'error'" class="p-4 text-sm text-red-500">Could not load balances.</p>
-                    <USkeleton v-else-if="!ready('balances')" class="m-3 h-40 rounded-lg" role="status" aria-label="Loading balances" />
+                    <p v-if="blockStatus.movement === 'error'" class="p-4 text-sm text-red-500">Could not load balances.</p>
+                    <USkeleton v-else-if="!ready('movement')" class="m-3 h-40 rounded-lg" role="status" aria-label="Loading balances" />
                 </section>
                 <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     <section
@@ -645,10 +659,8 @@ const exportActions = [
                     </section>
                 </div>
                 <p class="px-1 text-xs leading-5 text-gray-500"
-                    >Sales, expenses, supplier payments and item details use
-                    source records. Account balances use posted journals,
-                    including imported history and reversals. Unposted history
-                    is excluded.</p
+                    >Activity uses source records where available. Fund movement
+                    uses posted journals, including imported history and reversals.</p
                 >
             </template>
         </div>

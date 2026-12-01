@@ -32,6 +32,31 @@ migration or deletion of historical financial data.
 
 # Markit v1 - Project Architecture Guide
 
+## Receive/Pay source documents (applied 2026-12-01)
+
+`AccountantMoneySource` in `schema.zmodel` is a one-to-one journal-linked source
+snapshot for current Receive/Pay, including migrated journal history. Its shared
+ID retains existing document URLs and journal identity. Company, cash/bank and
+balancing account relations are explicit. Date, direction, amount/currency/rate,
+reference/note, person snapshot, posting/deletion state, reversal parent and import
+flag make source-only page/report reads independent of journal/audit scans.
+
+Migration `20261201120000_accountant_money_sources` installs the table,
+company/date/status and reversal indexes, atomic synchronizer and deferred
+journal/line/import-audit triggers. Current published documents must have exactly
+two equal/opposite lines, one cash/bank line, matching journal total, positive amount
+and exchange rate. Unsupported shapes and company moves abort. Withdrawn documents
+retain their last valid source with updated posting/deletion state. Dated reversals
+are separate documents. Source synchronization never reposts or rewrites journals.
+
+The installer defaults to read-only preview and, only after separate authorization,
+backs up the frozen financial inputs, backfills current journals and verifies
+unchanged financial records in the same schema transaction. Archive tables are
+never a backfill source. Applied with explicit approval on 2026-12-01: six source
+documents across two companies, with existing journals/lines verified unchanged.
+Read-only checks matched installed documents and report totals/account breakdowns
+against current journals. See `ARCH-pages-accounts.md` for lifecycle/tests.
+
 ## Row timestamps (local preparation)
 
 `schema.zmodel` declares `createdAt` and `updatedAt` for every concrete application

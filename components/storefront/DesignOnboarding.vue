@@ -11,6 +11,8 @@ const stageLabels: Record<string, string> = {
   applying_and_verifying_design: 'Applying the generated design across your storefront',
   building_design: 'Building and checking the updated storefront',
   checking_design_in_browser: 'Testing the design on mobile and desktop',
+  checking_commerce_contracts: 'Testing the shopping journey',
+  reviewing_design_visually: 'Reviewing screenshots for design quality and accessibility',
   deploying_design_preview: 'Deploying your verified design preview',
 }
 const stageLabel = computed(() => stageLabels[stage.value] || 'Preparing your company storefront and design workspace')

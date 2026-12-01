@@ -503,15 +503,8 @@ export function buildReportReceiptBytes(r: any): Uint8Array {
     .rule({ style: 'single' });
 
   // ── Selected Period Balance ──────────────────────────────────────────────
-  if (r.moneyPosition) {
-    sectionHeader('CASH + BANK POSITION', encoder);
-    reportRow('Opening', r.moneyPosition.opening, encoder);
-    reportRow('Net Movement', r.moneyPosition.delta, encoder);
-    reportRow('Closing', r.moneyPosition.closing, encoder);
-    encoder.rule({ style: 'single' });
-  }
-  const hasClosing = !!r.balances;
-  if (hasClosing) {
+  const hasMovement = !!r.balances;
+  if (hasMovement) {
     sectionHeader('POSTED CASH/BANK MOVEMENT', encoder);
     reportRow('Cash', r.balances?.cashBalance || 0, encoder);
     reportRow('Bank', r.balances?.bankBalance || 0, encoder);
@@ -608,6 +601,17 @@ export function buildReportReceiptBytes(r: any): Uint8Array {
   }
 
   // ── Money Transactions ────────────────────────────────────────────────────
+  const investmentRows: any[] = r.investmentsDisplay || [];
+  if (investmentRows.some(row => (row.debit || 0) + (row.credit || 0) > 0)) {
+    sectionHeader('INVESTMENTS', encoder);
+    encoder.text(textStart('ACCOUNT', 20) + textStart('MONEY IN', 12) + textStart('MONEY OUT', 12)).newline(1);
+    for (const row of investmentRows) {
+      if (!(Number(row.debit || 0) + Number(row.credit || 0))) continue;
+      encoder.text(textStart(row.name || '', 20) + textStart(fmtAmt(row.debit || 0), 12) + textStart(fmtAmt(row.credit || 0), 12)).newline(1);
+    }
+    encoder.rule({ style: 'single' });
+  }
+
   const tx = r.transactions || {};
   const cashTx = tx.cash || {};
   const bankTx = tx.bank || {};

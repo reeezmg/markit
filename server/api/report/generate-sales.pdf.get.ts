@@ -28,7 +28,6 @@ export default defineEventHandler(async (event) => {
   const {
     sales,
     totalCollections,
-    creditCollections,
     collectionsByPaymentMethod,
     expenses,
     salaryPayments,
@@ -44,7 +43,6 @@ export default defineEventHandler(async (event) => {
     selectedPeriodCash,
     selectedPeriodBank,
     selectedPeriodTotal,
-    moneyPosition,
     moneyAccounts,
     customerDues,
     billsRes,
@@ -99,12 +97,13 @@ export default defineEventHandler(async (event) => {
 
   y = doc.lastAutoTable.finalY + 8;
 
-  doc.text('Cash and bank position', MARGIN, y);
+  doc.text('Cash and bank movement', MARGIN, y);
   autoTable(doc, {
     startY: y + 4,
-    head: [['Account', 'Opening', 'Net movement', 'Closing']],
-    body: [...moneyAccounts.map(a => [a.name, rs(a.opening), rs(a.movement), rs(a.closing)]),
-      ['Total', rs(moneyPosition.opening), rs(moneyPosition.delta), rs(moneyPosition.closing)]],
+    head: [['Account', 'Debits', 'Credits', 'Net movement']],
+    body: [...moneyAccounts.map(a => [a.name, rs(a.debit), rs(a.credit), rs(a.movement)]),
+      ['Total', rs(moneyAccounts.reduce((sum, a) => sum + a.debit, 0)),
+        rs(moneyAccounts.reduce((sum, a) => sum + a.credit, 0)), rs(selectedPeriodTotal)]],
     theme: 'grid',
   });
   y = doc.lastAutoTable.finalY + 8;
@@ -135,7 +134,7 @@ export default defineEventHandler(async (event) => {
 
   if (y > 240) {doc.addPage();y=MARGIN;}
   doc.text('Collections by payment date', MARGIN, y);
-  autoTable(doc,{startY:y+4,head:[['Type','Amount']],body:[['Total collections',rs(totalCollections)],['Credit repayments (net)',rs(creditCollections)],...Object.entries(collectionsByPaymentMethod).map(([method,amount])=>[method,rs(amount)])],theme:'grid'});
+  autoTable(doc,{startY:y+4,head:[['Type','Amount']],body:[['Total collections',rs(totalCollections)],['Credit repayments (net)',rs(totalCollections)],...Object.entries(collectionsByPaymentMethod).map(([method,amount])=>[method,rs(amount)])],theme:'grid'});
   y=doc.lastAutoTable.finalY+8;
   if(y>245){doc.addPage();y=MARGIN;}
   doc.text('Expense Breakdown', MARGIN, y);
@@ -232,9 +231,8 @@ export default defineEventHandler(async (event) => {
   autoTable(doc, {
     startY: y,
     head: [['Account', 'Money in', 'Money out', 'Net']],
-    body: ['cash', 'bank'].map(key => {
-      const row = investments[key as 'cash' | 'bank'];
-      return [key === 'cash' ? 'Cash' : 'Bank', rs(row.debit), rs(row.credit), rs(row.net)];
+    body: Object.entries(investments).map(([key, row]) => {
+      return [key === 'cash' ? 'Cash' : key === 'bank' ? 'Bank' : 'Unassigned', rs(row.debit), rs(row.credit), rs(row.net)];
     }),
     theme: 'grid',
   });

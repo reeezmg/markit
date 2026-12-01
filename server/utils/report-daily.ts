@@ -1,4 +1,6 @@
-import { accountingReport, accountingMoneyActivity } from './report-accounting';
+import { accountingReport, reportNumber } from './report-accounting';
+import { dailyMoneyActivity } from './report-daily-money';
+import { accountingFundMovement } from './report-fund-movement';
 import { reportSections, type ReportDatabase } from './report-query';
 import { billSalesSql, billCreditSql } from './report-bill-sales';
 
@@ -10,318 +12,151 @@ export type DailyReportContext = {
   includeCleanupPrecedence: boolean;
 };
 
-const paidExpensesSql = `
-        SELECT
-          SUM(total_amount) AS total_expense,
+export const dailyArgs = (context: DailyReportContext) => [context.companyId,
+  context.startDate.toISOString(), context.endDate.toISOString(), context.includeCleanupPrecedence];
+const methods = (row: any, prefix = '') => Object.fromEntries(
+  ['Cash', 'UPI', 'Card', 'Bank', 'Cheque'].map(method => [method, Number(row[prefix + method.toLowerCase()] || 0)])
+);
+const expenseMethods = (row: any) => ({ Cash: Number(row.cash || 0), UPI: Number(row.upi || 0),
+  Card: Number(row.card || 0), BankTransfer: Number(row.bank || 0), Cheque: Number(row.cheque || 0) });
+export function dailySales(row: any) {
+  return { totalSales: Number(row.total_sales || 0), totalCollections: Number(row.total_collections || 0),
+    collectionsByPaymentMethod: methods(row, 'collected_'),
+    salesByPaymentMethod: { ...methods(row), Credit: Number(row.credit || 0) } };
+}
+export function dailyExpenses(expense: any, salary: any[], purchase: any) {
+  const salaryExpense = salary.reduce((sum, row) => sum + Number(row.amount), 0);
+  return { totalExpenses: Number(expense.total_expense || 0) + salaryExpense, salaryExpense,
+    salaryByPaymentMethod: Object.fromEntries(salary.map(row => [row.payment_mode, Number(row.amount)])),
+    expensesByPaymentMethod: expenseMethods(expense), totalPurchaseExpense: Number(purchase.total_purchase || 0),
+    purchaseExpensesByPaymentMethod: expenseMethods(purchase) };
+}
+export const dailyItems = (rows: any[]) => rows.map(row => ({ name: row.name, qty: Number(row.qty), sales: Number(row.total) }));
+export const dailyCreditBills = (rows: any[]) => rows.map(row => ({ invoiceNumber: row.invoiceNumber,
+  accountName: row.accountName || 'Unknown', amount: Number(row.amount || 0) }));
+export const dailySalaryPayments = (rows: any[]) => rows.map(row => ({ ...row, date: new Date(row.date),
+  amount: Number(row.amount || 0), ...(row.note !== undefined ? { note: row.note || '' } : {}) }));
 
-          SUM(CASE WHEN payment_mode = 'CASH' THEN total_amount ELSE 0 END) AS cash,
-          SUM(CASE WHEN payment_mode = 'UPI' THEN total_amount ELSE 0 END) AS upi,
-          SUM(CASE WHEN payment_mode = 'CARD' THEN total_amount ELSE 0 END) AS card,
-          SUM(CASE WHEN payment_mode = 'BANK' THEN total_amount ELSE 0 END) AS bank,
-          SUM(CASE WHEN payment_mode = 'CHEQUE' THEN total_amount ELSE 0 END) AS cheque
-
-        FROM expenses
-        WHERE company_id = $1
-          AND UPPER(status) = 'PAID'
-          AND expense_date BETWEEN $2 AND $3
-        `;
-
-const salaryPaymentsSql = `
-        SELECT
-          sp.id,
-          sp.payment_date AS date, SUM(sp.amount) OVER () AS total_salary_expense,
-          sp.amount,
-          sp.type,
-          sp.payment_mode AS "paymentMode",
-          COALESCE(cu.name, 'Staff') AS "userName",
-          COALESCE(cu.phone, '') AS "userPhone",
-          sp.note
-        FROM salary_payments sp
-        LEFT JOIN company_users cu
-          ON cu.company_id = sp.company_id
-         AND cu.user_id = sp.user_id
-        WHERE sp.company_id = $1
-          AND sp.payment_date BETWEEN $2 AND $3
-        ORDER BY sp.payment_date ASC, sp.id ASC
-        `;
-
-const purchasePaymentsSql = `
-        SELECT
-          SUM(CASE WHEN payment_type = 'CASH' THEN amount ELSE 0 END) AS cash,
-          SUM(CASE WHEN payment_type = 'UPI' THEN amount ELSE 0 END) AS upi,
-          SUM(CASE WHEN payment_type = 'CARD' THEN amount ELSE 0 END) AS card,
-          SUM(CASE WHEN payment_type = 'BANK' THEN amount ELSE 0 END) AS bank,
-          SUM(CASE WHEN payment_type = 'CHEQUE' THEN amount ELSE 0 END) AS cheque,
-          SUM(amount) AS total_purchase
-        FROM distributor_payments
-        WHERE company_id = $1
-          AND created_at BETWEEN $2 AND $3
-        `;
-export function dailySourceSections(context: DailyReportContext) {
-  const { useOriginalCleanupValues } = context;
-  const billTotalExpr = useOriginalCleanupValues
-    ? 'COALESCE(NULLIF(b.original_grand_total, 0), b.grand_total)'
-    : 'b.grand_total';
-  const entryValueExpr = useOriginalCleanupValues
-    ? 'COALESCE(NULLIF(e.original_value, 0), e.value)'
-    : 'e.value';
-  return [
-        billSalesSql(billTotalExpr),
-        `
-        SELECT 
-          COALESCE(br.name, 'Unbranded') AS name,
-          ROUND(SUM(${entryValueExpr})::numeric,2) AS total,
-          COALESCE(SUM(e.qty),0) AS qty
-
-        FROM entries e
-
-        JOIN bills b 
-          ON e.bill_id = b.id
-
-        LEFT JOIN variants v 
-          ON e.variant_id = v.id
-
-        LEFT JOIN products p 
-          ON v.product_id = p.id
-
-        LEFT JOIN brands br 
-          ON p.brand_id = br.id
-
-        WHERE b.company_id = $1
-          AND b.deleted = false
-          AND b.payment_status IN ('PAID','PENDING')
-          AND b.is_markit = false
-          AND b.created_at BETWEEN $2 AND $3
-          AND ($4 = true OR b.precedence IS NOT TRUE)
-
-        GROUP BY br.name
-        ORDER BY total DESC
-        `,
-        `
-        SELECT
-          b.invoice_number AS "invoiceNumber",
-          ${billCreditSql('b',billTotalExpr)} AS amount,
-          a.name AS "accountName",
-          a.phone AS "accountPhone"
-        FROM bills b
-        LEFT JOIN accounts a ON a.id = b.account_id
-        WHERE b.company_id = $1
-          AND b.deleted = false
-          AND ${billCreditSql('b',billTotalExpr)} > 0
-          AND b.payment_status IN ('PAID','PENDING')
-          AND b.is_markit = false
-          AND b.created_at BETWEEN $2 AND $3
-          AND ($4 = true OR b.precedence IS NOT TRUE)
-        ORDER BY a.name ASC
-        `,
-        paidExpensesSql,
-        salaryPaymentsSql,
-        purchasePaymentsSql,
-        `
-        SELECT 
-          COALESCE(c.name, 'Uncategorized') AS name,
-          ROUND(SUM(${entryValueExpr})::numeric,2) AS total,
-          COALESCE(SUM(e.qty),0) AS qty
-
-        FROM entries e
-        JOIN bills b ON e.bill_id = b.id
-        LEFT JOIN categories c ON e.category_id = c.id
-
-        WHERE b.company_id = $1
-          AND b.deleted = false
-          AND b.payment_status IN ('PAID','PENDING')
-          AND b.is_markit = false
-          AND b.created_at BETWEEN $2 AND $3
-          AND ($4 = true OR b.precedence IS NOT TRUE)
-
-        GROUP BY c.name
-        ORDER BY total DESC
-        `,
-      ];
+/** Category and brand sections share one company/date-filtered entry scan. */
+export function dailyItemSalesWithClause(context: DailyReportContext) {
+  const value = context.useOriginalCleanupValues ? 'COALESCE(NULLIF(e.original_value,0),e.value)' : 'e.value';
+  return `WITH daily_item_sales AS MATERIALIZED (
+    SELECT e.qty,e.variant_id,e.category_id,${value} AS value FROM entries e JOIN bills b ON e.bill_id=b.id
+    WHERE b.company_id=$1 AND b.deleted=false AND b.payment_status IN ('PAID','PENDING')
+      AND b.is_markit=false AND b.created_at BETWEEN $2 AND $3 AND ($4=true OR b.precedence IS NOT TRUE)
+  ) `;
 }
 
-export async function dailyReport(db: ReportDatabase, context: DailyReportContext) {
-  const { companyId, startDate, endDate, useOriginalCleanupValues, includeCleanupPrecedence } =
-    context;
-  const [
-    financial,
-    moneyActivity,
-    [
-      salesRes,
-      brandRes,
-      creditBillsRes,
-      expenseRes,
-      salaryPaymentsRes,
-      purchaseRes,
-      categoryRes,
-    ],
-  ] = await Promise.all([
-    accountingReport(db, [companyId], startDate, endDate),
-    accountingMoneyActivity(db, [companyId], startDate, endDate),
-    reportSections(
-      db,
-      dailySourceSections(context),
-      [companyId, startDate.toISOString(), endDate.toISOString(), includeCleanupPrecedence]
-    ),
-  ]);
-  const cashOpening = financial.balances.cash.opening,
-    bankOpening = financial.balances.bank.opening,
-    creditOpening = financial.balances.receivable.opening;
-  const cashBalance = financial.balances.cash.delta,
-    bankBalance = financial.balances.bank.delta,
-    creditBalance = financial.balances.receivable.delta;
-  const sales = salesRes.rows[0];
-  const exp = expenseRes.rows[0];
-  const salaryExpense = Number(salaryPaymentsRes.rows[0]?.total_salary_expense || 0);
-  const salaryPayments = salaryPaymentsRes.rows;
-  const purchase = purchaseRes.rows[0];
-  const categories = categoryRes.rows;
-  const brands = brandRes.rows;
-
-  const totalBalance = financial.balances.total.delta;
-
+/** Named sections let each consumer select only the data it renders. */
+export function dailySourceSections(context: DailyReportContext) {
+  const billTotal = context.useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_grand_total,0),b.grand_total)' : 'b.grand_total';
   return {
-    financial,
-    /* ---------- SALES ---------- */
-
-    totalSales: Number(sales.total_sales || 0),
-
-    totalCreditSales: Number(sales.credit || 0),
-    totalCollections: Number(sales.total_collections || 0),
-    creditCollections: Number(sales.credit_collections || 0),
-    creditCollectionsByPaymentMethod: Object.fromEntries(['Cash','UPI','Card','Bank','Cheque'].map(m => [m, Number(sales['credit_collected_'+m.toLowerCase()] || 0)])),
-    collectionsByPaymentMethod: Object.fromEntries(['Cash','UPI','Card','Bank','Cheque'].map(m => [m, Number(sales['collected_'+m.toLowerCase()] || 0)])),
-
-    creditBills: creditBillsRes.rows.map((r) => ({
-      invoiceNumber: r.invoiceNumber,
-      accountName: r.accountName || 'Unknown',
-      accountPhone: r.accountPhone || '',
-      amount: Number(r.amount || 0),
-    })),
-
-    salesByPaymentMethod: {
-      Cash: Number(sales.cash || 0),
-      UPI: Number(sales.upi || 0),
-      Card: Number(sales.card || 0),
-      Credit: Number(sales.credit || 0),
-      Bank: Number(sales.bank || 0),
-      Cheque: Number(sales.cheque || 0),
-    },
-
-    /* ---------- EXPENSES ---------- */
-
-    totalExpenses: Number(exp.total_expense || 0) + salaryExpense,
-    salaryExpense,
-    salaryPayments: salaryPayments.map((r) => ({
-      id: r.id,
-      date: new Date(r.date),
-      amount: Number(r.amount || 0),
-      type: r.type || 'SALARY',
-      paymentMode: r.paymentMode || 'CASH',
-      userName: r.userName || 'Staff',
-      userPhone: r.userPhone || '',
-      note: r.note || '',
-    })),
-
-    expensesByPaymentMethod: {
-      Cash: Number(exp.cash || 0),
-      Card: Number(exp.card || 0),
-      BankTransfer: Number(exp.bank || 0),
-      UPI: Number(exp.upi || 0),
-      Cheque: Number(exp.cheque || 0),
-    },
-
-    /* ---------- PURCHASE ---------- */
-
-    totalPurchaseExpense: Number(purchase.total_purchase || 0),
-
-    purchaseExpensesByPaymentMethod: {
-      Cash: Number(purchase.cash || 0),
-      Card: Number(purchase.card || 0),
-      BankTransfer: Number(purchase.bank || 0),
-      UPI: Number(purchase.upi || 0),
-      Cheque: Number(purchase.cheque || 0),
-    },
-
-    /* ---------- TRANSFERS ---------- */
-
-    transfers: moneyActivity.transfers,
-
-    transfersDisplay: moneyActivity.transfersDisplay,
-    transactions: moneyActivity.transactions,
-    investments: moneyActivity.investments,
-    transactionsDisplay: moneyActivity.transactionsDisplay,
-    investmentsDisplay: moneyActivity.investmentsDisplay,
-
-    /* ---------- BALANCES ---------- */
-
-    balances: {
-      opening: {
-        cash: cashOpening,
-        bank: bankOpening,
-        credit: creditOpening,
-        total: financial.balances.total.opening,
-      },
-      cashBalance,
-      bankBalance,
-      creditBalance,
-      totalBalance,
-    },
-
-    /* ---------- CATEGORY ---------- */
-
-    revenueByCategory: categories.map((r) => ({
-      name: r.name,
-      value: Number(r.total),
-    })),
-
-    categorySales: categories.map((r) => ({
-      name: r.name,
-      qty: Number(r.qty),
-      sales: Number(r.total),
-    })),
-
-    /* ---------- BRAND ---------- */
-
-    brandSales: brands.map((r) => ({
-      name: r.name,
-      qty: Number(r.qty),
-      sales: Number(r.total),
-    })),
+    sales: billSalesSql(billTotal, false, true),
+    brands: `SELECT COALESCE(br.name,'Unbranded') AS name,ROUND(SUM(e.value)::numeric,2) AS total,COALESCE(SUM(e.qty),0) AS qty
+      FROM daily_item_sales e LEFT JOIN variants v ON e.variant_id=v.id LEFT JOIN products p ON v.product_id=p.id
+      LEFT JOIN brands br ON p.brand_id=br.id GROUP BY br.name ORDER BY total DESC`,
+    categories: `SELECT COALESCE(c.name,'Uncategorized') AS name,ROUND(SUM(e.value)::numeric,2) AS total,COALESCE(SUM(e.qty),0) AS qty
+      FROM daily_item_sales e LEFT JOIN categories c ON e.category_id=c.id GROUP BY c.name ORDER BY total DESC`,
+    creditBills: `SELECT b.invoice_number AS "invoiceNumber",${billCreditSql('b', billTotal)} AS amount,a.name AS "accountName"
+      FROM bills b LEFT JOIN accounts a ON a.id=b.account_id
+      WHERE b.company_id=$1 AND b.deleted=false AND ${billCreditSql('b', billTotal)}>0
+        AND b.payment_status IN ('PAID','PENDING') AND b.is_markit=false AND b.created_at BETWEEN $2 AND $3
+        AND ($4=true OR b.precedence IS NOT TRUE) ORDER BY a.name ASC`,
+    expenses: `SELECT SUM(total_amount) AS total_expense,
+      SUM(total_amount) FILTER (WHERE payment_mode='CASH') AS cash,
+      SUM(total_amount) FILTER (WHERE payment_mode='UPI') AS upi,
+      SUM(total_amount) FILTER (WHERE payment_mode='CARD') AS card,
+      SUM(total_amount) FILTER (WHERE payment_mode='BANK') AS bank,
+      SUM(total_amount) FILTER (WHERE payment_mode='CHEQUE') AS cheque
+      FROM expenses WHERE company_id=$1 AND UPPER(status)='PAID' AND expense_date BETWEEN $2 AND $3`,
+    salaryTotals: `SELECT payment_mode,SUM(amount) AS amount FROM salary_payments
+      WHERE company_id=$1 AND payment_date BETWEEN $2 AND $3 GROUP BY payment_mode`,
+    purchase: `SELECT SUM(amount) AS total_purchase,
+      SUM(amount) FILTER (WHERE payment_type='CASH') AS cash,
+      SUM(amount) FILTER (WHERE payment_type='UPI') AS upi,
+      SUM(amount) FILTER (WHERE payment_type='CARD') AS card,
+      SUM(amount) FILTER (WHERE payment_type='BANK') AS bank,
+      SUM(amount) FILTER (WHERE payment_type='CHEQUE') AS cheque
+      FROM distributor_payments WHERE company_id=$1 AND created_at BETWEEN $2 AND $3`,
+    printExpenses: `SELECT e.note,e.total_amount AS "totalAmount",ec.name AS "categoryName",COALESCE(cu.name,'') AS "userName"
+      FROM expenses e LEFT JOIN expense_categories ec ON ec.id=e.expense_category_id
+      LEFT JOIN company_users cu ON cu.company_id=e.company_id AND cu.user_id=e.from_id
+      WHERE e.company_id=$1 AND e.expense_date BETWEEN $2 AND $3 ORDER BY e.expense_date DESC`,
   };
 }
 
+export const dailySalarySql = (includeNotes = false) => `SELECT sp.id,sp.payment_date AS date,sp.amount,
+  sp.payment_mode AS "paymentMode",COALESCE(cu.name,'Staff') AS "userName"${includeNotes ? ',sp.note' : ''}
+  FROM salary_payments sp LEFT JOIN company_users cu ON cu.company_id=sp.company_id AND cu.user_id=sp.user_id
+  WHERE sp.company_id=$1 AND sp.payment_date BETWEEN $2 AND $3 ORDER BY sp.payment_date ASC,sp.id ASC`;
+const salaryExportSql = `SELECT COALESCE(SUM(amount),0) AS total_salary_expense,
+  COALESCE(json_agg(salary),'[]'::json) AS payments FROM (${dailySalarySql(true)}) salary`;
+
+// The no-block endpoint retains its documented financial/collection aliases.
+export async function dailyReport(db: ReportDatabase, context: DailyReportContext) {
+  const { companyId, startDate, endDate } = context, sql = dailySourceSections(context);
+  const [financial, money, [sales, brands, credit, expense, salary, purchase, categories]] = await Promise.all([
+    accountingReport(db, [companyId], startDate, endDate), dailyMoneyActivity(db, companyId, startDate, endDate),
+    reportSections(db, [sql.sales, sql.brands, sql.creditBills, sql.expenses, salaryExportSql, sql.purchase, sql.categories],
+      dailyArgs(context), dailyItemSalesWithClause(context)),
+  ]);
+  const salesData = dailySales(sales.rows[0]), salaryExpense = Number(salary.rows[0].total_salary_expense);
+  return { ...salesData, totalCreditSales: salesData.salesByPaymentMethod.Credit,
+    creditCollections: salesData.totalCollections, creditCollectionsByPaymentMethod: salesData.collectionsByPaymentMethod,
+    totalExpenses: Number(expense.rows[0].total_expense || 0) + salaryExpense, salaryExpense,
+    salaryPayments: dailySalaryPayments(salary.rows[0].payments), expensesByPaymentMethod: expenseMethods(expense.rows[0]),
+    totalPurchaseExpense: Number(purchase.rows[0].total_purchase || 0), purchaseExpensesByPaymentMethod: expenseMethods(purchase.rows[0]),
+    creditBills: dailyCreditBills(credit.rows), ...money,
+    categorySales: dailyItems(categories.rows), brandSales: dailyItems(brands.rows), financial, balances: {
+      opening: { cash: financial.balances.cash.opening, bank: financial.balances.bank.opening,
+        credit: financial.balances.receivable.opening, total: financial.balances.total.opening },
+      cashBalance: financial.balances.cash.delta, bankBalance: financial.balances.bank.delta,
+      creditBalance: financial.balances.receivable.delta, totalBalance: financial.balances.total.delta,
+    } };
+}
+
 export async function dailyExportReport(db: ReportDatabase, context: DailyReportContext) {
-  const daily = await dailyReport(db,context);
-  const {companyId,startDate,endDate,useOriginalCleanupValues,includeCleanupPrecedence} = context;
-  const billTotalExpr = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_grand_total,0),b.grand_total)' : 'b.grand_total';
-  const billSubtotalExpr = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_subtotal,0),b.subtotal)' : 'b.subtotal';
-  const [billsRes,expenseRowsRes] = await reportSections(db,[`
-    SELECT b.invoice_number AS invoice,b.created_at AS date,${billSubtotalExpr} AS subtotal,
-      ${billSubtotalExpr}-${billTotalExpr} AS discount,${billTotalExpr} AS total,b.payment_method AS payment
-    FROM bills b WHERE b.company_id=$1 AND b.deleted=false AND b.payment_status IN ('PAID','PENDING') AND b.is_markit=false
-      AND b.created_at BETWEEN $2 AND $3 AND ($4=true OR b.precedence IS NOT TRUE) ORDER BY b.created_at DESC`,`
-    SELECT e.expense_date AS date,ec.name AS category,e.payment_mode AS mode,e.note,e.total_amount AS amount
-    FROM expenses e JOIN expense_categories ec ON ec.id=e.expense_category_id
-    WHERE e.company_id=$1 AND e.expense_date BETWEEN $2 AND $3 ORDER BY e.expense_date DESC`
-  ],[companyId,startDate.toISOString(),endDate.toISOString(),includeCleanupPrecedence]);
-  const sales = {total_sales:daily.totalSales,credit:daily.totalCreditSales,
-    cash:daily.salesByPaymentMethod.Cash,upi:daily.salesByPaymentMethod.UPI,card:daily.salesByPaymentMethod.Card,
-    bank:daily.salesByPaymentMethod.Bank,cheque:daily.salesByPaymentMethod.Cheque};
-  const expenseRows = expenseRowsRes.rows.map(r => ({...r,amount:Number(r.amount)}));
-  const expenseByCategory: Record<string,number> = {};
-  for (const row of expenseRows) expenseByCategory[row.category] = (expenseByCategory[row.category] || 0)+row.amount;
-  const oldMovement = (rows:any) => ({cash_debit:rows.cash.debit,cash_credit:rows.cash.credit,bank_debit:rows.bank.debit,bank_credit:rows.bank.credit});
-  const exp=daily.expensesByPaymentMethod, purchase=daily.purchaseExpensesByPaymentMethod;
-  return {sales,
-    totalCollections:daily.totalCollections,creditCollections:daily.creditCollections,collectionsByPaymentMethod:daily.collectionsByPaymentMethod,
-    expenses:{total_expense:daily.totalExpenses-daily.salaryExpense,cash:exp.Cash,upi:exp.UPI,card:exp.Card,bank:exp.BankTransfer,cheque:exp.Cheque},
-    salaryPayments:daily.salaryPayments,salaryGiven:daily.salaryExpense,
-    purchase:{total_purchase:daily.totalPurchaseExpense,cash:purchase.Cash,upi:purchase.UPI,card:purchase.Card,bank:purchase.BankTransfer,cheque:purchase.Cheque},
-    transfers:oldMovement(daily.transfers),transferCashNet:daily.transfers.cash.net,transferBankNet:daily.transfers.bank.net,
-    transactions:oldMovement(daily.transactions),transactionCashNet:daily.transactions.cash.net,transactionBankNet:daily.transactions.bank.net,
-    selectedPeriodCash:daily.balances.cashBalance,selectedPeriodBank:daily.balances.bankBalance,selectedPeriodTotal:daily.balances.totalBalance,
-    moneyPosition:daily.financial.balances.total,moneyAccounts:daily.financial.accounts.filter(a=>a.type==='CASH'||a.type==='BANK'),
-    investments:daily.investments,
-    customerDues:daily.financial.balances.receivable.closing,billsRes,expenseRows,expenseByCategory};
+  const { companyId, startDate, endDate, useOriginalCleanupValues } = context, sql = dailySourceSections(context);
+  const billTotal = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_grand_total,0),b.grand_total)' : 'b.grand_total';
+  const billSubtotal = useOriginalCleanupValues ? 'COALESCE(NULLIF(b.original_subtotal,0),b.subtotal)' : 'b.subtotal';
+  const [money, financial, [sales, expense, salary, purchase, billsRes, expenseRowsRes, duesRes]] = await Promise.all([
+    dailyMoneyActivity(db, companyId, startDate, endDate), accountingFundMovement(db, [companyId], startDate, endDate),
+    reportSections(db, [sql.sales, sql.expenses, salaryExportSql, sql.purchase, `
+      SELECT b.invoice_number AS invoice,b.created_at AS date,${billSubtotal} AS subtotal,
+        ${billSubtotal}-${billTotal} AS discount,${billTotal} AS total,b.payment_method AS payment
+      FROM bills b WHERE b.company_id=$1 AND b.deleted=false AND b.payment_status IN ('PAID','PENDING') AND b.is_markit=false
+        AND b.created_at BETWEEN $2 AND $3 AND ($4=true OR b.precedence IS NOT TRUE) ORDER BY b.created_at DESC`, `
+      SELECT e.expense_date AS date,ec.name AS category,e.payment_mode AS mode,e.note,e.total_amount AS amount
+      FROM expenses e JOIN expense_categories ec ON ec.id=e.expense_category_id
+      WHERE e.company_id=$1 AND e.expense_date BETWEEN $2 AND $3 ORDER BY e.expense_date DESC`, `
+      SELECT COALESCE(SUM(CASE l.side WHEN 'DEBIT' THEN round(l.amount*j.exchange_rate,2)
+        ELSE -round(l.amount*j.exchange_rate,2) END),0)::text AS amount
+      FROM accountant_v2_accounting_accounts a
+      JOIN accountant_v2_manual_journal_lines l ON l.account_id=a.id AND l.company_id=a.company_id
+      JOIN accountant_v2_manual_journals j ON j.id=l.journal_id AND j.company_id=l.company_id
+      WHERE a.company_id=$1 AND l.company_id=$1 AND a.account_type='ACCOUNTS_RECEIVABLE'
+        AND l.deleted_at IS NULL AND j.status='PUBLISHED' AND j.deleted_at IS NULL AND j.journal_date<=$3`
+    ], dailyArgs(context)),
+  ]);
+  const expenseRows = expenseRowsRes.rows.map(row => ({ ...row, amount: Number(row.amount) }));
+  const expenseByCategory: Record<string, number> = {};
+  for (const row of expenseRows) expenseByCategory[row.category] = (expenseByCategory[row.category] || 0) + row.amount;
+  const movement = (rows: typeof money.transfers) => ({ cash_debit: rows.cash.debit, cash_credit: rows.cash.credit,
+    bank_debit: rows.bank.debit, bank_credit: rows.bank.credit });
+  // SQL numeric values arrive as strings; exports keep their numeric cell contract.
+  const numeric = (row: any) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value || 0)]));
+  const salesRow = sales.rows[0];
+  return { sales: { total_sales: Number(salesRow.total_sales || 0), credit: Number(salesRow.credit || 0),
+      ...Object.fromEntries(['cash', 'upi', 'card', 'bank', 'cheque'].map(key => [key, Number(salesRow[key] || 0)])) },
+    totalCollections: Number(salesRow.total_collections || 0),
+    collectionsByPaymentMethod: methods(sales.rows[0], 'collected_'), expenses: numeric(expense.rows[0]),
+    salaryPayments: dailySalaryPayments(salary.rows[0].payments), salaryGiven: Number(salary.rows[0].total_salary_expense),
+    purchase: numeric(purchase.rows[0]), transfers: movement(money.transfers), transferCashNet: money.transfers.cash.net,
+    transferBankNet: money.transfers.bank.net, transactions: movement(money.transactions),
+    transactionCashNet: money.transactions.cash.net, transactionBankNet: money.transactions.bank.net,
+    selectedPeriodCash: financial.balances.cash.delta, selectedPeriodBank: financial.balances.bank.delta,
+    selectedPeriodTotal: financial.balances.total.delta,
+    moneyAccounts: financial.accounts.map(({ name, debit, credit, movement }) => ({ name, debit, credit, movement })),
+    investments: money.investments,
+    customerDues: reportNumber(duesRes.rows[0]?.amount), billsRes, expenseRows, expenseByCategory };
 }

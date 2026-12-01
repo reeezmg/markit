@@ -424,6 +424,20 @@ test('built-in printer receipts include customer notes and terms', () => {
   assert.ok(text.includes('Terms and conditions: Keep receipt'));
 });
 
+test('daily report receipt prints period movement without opening or closing balances', () => {
+  const text = Buffer.from(buildReportReceiptBytes({
+    companyName: 'Test', dateRange: 'November 2026',
+    moneyPosition: { opening: 999, delta: 25, closing: 1024 },
+    investmentsDisplay: [{ name: 'Unassigned', debit: 7, credit: 0, net: 7 }],
+    balances: { cashBalance: 15, bankBalance: 10, totalBalance: 25 },
+  })).toString('latin1');
+  assert.ok(text.includes('POSTED CASH/BANK MOVEMENT'));
+  assert.ok(text.includes('Rs.15.00') && text.includes('Rs.10.00') && text.includes('Rs.25.00'));
+  assert.ok(!text.includes('Opening') && !text.includes('Closing'));
+  assert.match(text, /INVESTMENTS/);
+  assert.match(text, /Unassigned/);
+});
+
 test('fixed receipts, coupon slips and reports feed paper before every cut', () => {
   const bill = { companyName: 'Test', entries: [], generatedCoupons: [{ code: 'TEST123', type: 'FLAT', discountValue: 10 }] };
   for (const bytes of [buildBillReceiptBytes(bill), buildReportReceiptBytes({})]) {

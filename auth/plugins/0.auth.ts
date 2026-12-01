@@ -1,7 +1,6 @@
 import type { AuthSession } from '~~/auth/server/utils/session'
 
 export default defineNuxtPlugin(async (nuxtApp) => {
-  const config = useRuntimeConfig()
   // Skip on error pages
   if (nuxtApp.payload.error) {
     return {}
@@ -21,16 +20,13 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   const redirectTo = useState<string>('redirectTo', () => '/erp/billing')
 
-  // ✅ Route persistence key
-  const LAST_ROUTE_KEY = 'lastRoute'
-
   // Apply auth and plan redirects before SSR and on client navigation.
   addRouteMiddleware(
     'auth',
     (to) => {
       const plan = session.value?.plan
 
-      if (loggedIn.value && ['/login', '/register'].includes(to.path)) {
+      if (loggedIn.value && ['/', '/login', '/register'].includes(to.path)) {
         return fallbackUrl.value
       }
 
@@ -49,9 +45,9 @@ export default defineNuxtPlugin(async (nuxtApp) => {
         return '/erp/billing'
       }
 
-      if (to.meta.auth && !loggedIn.value && session.value?.type !== 'USER') {
+      if (to.meta.auth && !loggedIn.value) {
         redirectTo.value = to.path
-        return '/login'
+        return '/'
       }
     },
     { global: true }
@@ -59,61 +55,19 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
 
   if (process.client) {
-    // 🔹 Save last route on each navigation
-    addRouteMiddleware(
-      'persist-last-route',
-      (to) => {
-        // Don’t persist auth-related pages
-        if (!['/login', '/register'].includes(to.path) && !to.path.startsWith('/receipt/') && !to.path.startsWith('/quote/')) {
-          localStorage.setItem(LAST_ROUTE_KEY, to.fullPath)
-        }
-      },
-      { global: true }
-    )
-
     // React to login/logout after the initial navigation.
     const route = useRoute()
     watch(loggedIn, async (isLoggedIn) => {
-      const isStoreRoute = route.path.startsWith('/store/')
-
-      if (!isLoggedIn && route.meta.auth && !isStoreRoute) {
+      if (!isLoggedIn && route.meta.auth) {
         redirectTo.value = route.path
-        await navigateTo('/login')
+        await navigateTo('/')
       } else if (
         isLoggedIn &&
-        ['/login', '/register'].includes(route.path)
+        ['/', '/login', '/register'].includes(route.path)
       ) {
-        await navigateTo(redirectTo.value || '/erp/billing')
+        await navigateTo(route.path === '/' ? fallbackUrl.value : redirectTo.value || fallbackUrl.value)
       }
     })
-
-    // 🔹 Initial restore of last route
-    if (loggedIn.value) {
-      const savedRoute = localStorage.getItem(LAST_ROUTE_KEY)
-      const currentRoute = useRoute()
-
-      if (
-        currentRoute.path === '/' &&
-        savedRoute &&
-        savedRoute !== currentRoute.fullPath &&
-        !currentRoute.path.startsWith('/receipt/') &&
-        !['/login', '/register'].includes(currentRoute.path)
-      ) {
-        await navigateTo(savedRoute)
-      } else if (['/login', '/register'].includes(currentRoute.path)) {
-        const query = currentRoute.query
-        const queryString =
-          Object.keys(query).length > 0
-            ? '?' +
-              new URLSearchParams(query as Record<string, string>).toString()
-            : ''
-
-        const target = redirectTo.value || '/erp/billing'
-        if (target !== currentRoute.path) {
-          await navigateTo(`${target}${queryString}`)
-        }
-      }
-    }
   }
 
   return {

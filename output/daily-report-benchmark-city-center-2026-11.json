@@ -1,0 +1,260 @@
+﻿{
+    "measuredAt":  "2026-12-01T05:18:27.277Z",
+    "company":  {
+                    "id":  "f3f1d8cf-60e2-464d-9416-36e5fad087ec",
+                    "name":  "City Center"
+                },
+    "from":  "2026-10-31T18:30:00.000Z",
+    "to":  "2026-11-30T18:29:59.999Z",
+    "cleanup":  false,
+    "scope":  "API loader timing, includes database network/pool wait and read-only transaction setup/rollback; excludes HTTP authorization, browser rendering, PDF/Excel formatting",
+    "individual":  [
+                       {
+                           "name":  "sales",
+                           "ms":  404,
+                           "queryMs":  403,
+                           "queryCount":  1,
+                           "bytes":  339
+                       },
+                       {
+                           "name":  "expenses",
+                           "ms":  613,
+                           "queryMs":  612,
+                           "queryCount":  1,
+                           "bytes":  278
+                       },
+                       {
+                           "name":  "transfers",
+                           "ms":  821,
+                           "queryMs":  820,
+                           "queryCount":  1,
+                           "bytes":  113
+                       },
+                       {
+                           "name":  "transactions",
+                           "ms":  60517,
+                           "queryMs":  60517,
+                           "queryCount":  1,
+                           "error":  "57014"
+                       },
+                       {
+                           "name":  "investments",
+                           "ms":  717,
+                           "queryMs":  717,
+                           "queryCount":  1,
+                           "bytes":  117
+                       },
+                       {
+                           "name":  "balances",
+                           "ms":  1233,
+                           "queryMs":  1230,
+                           "queryCount":  1,
+                           "bytes":  1530
+                       },
+                       {
+                           "name":  "items",
+                           "ms":  716,
+                           "queryMs":  713,
+                           "queryCount":  1,
+                           "bytes":  3559
+                       },
+                       {
+                           "name":  "details",
+                           "ms":  405,
+                           "queryMs":  404,
+                           "queryCount":  1,
+                           "bytes":  38
+                       },
+                       {
+                           "name":  "money",
+                           "ms":  60420,
+                           "queryMs":  60419,
+                           "queryCount":  1,
+                           "error":  "57014"
+                       }
+                   ],
+    "parallel":  [
+                     {
+                         "run":  1,
+                         "ms":  61629,
+                         "otherTransactionsMs":  61627,
+                         "results":  [
+                                         {
+                                             "name":  "sales",
+                                             "ms":  542,
+                                             "queryMs":  541,
+                                             "queryCount":  1,
+                                             "bytes":  339
+                                         },
+                                         {
+                                             "name":  "expenses",
+                                             "ms":  1431,
+                                             "queryMs":  1430,
+                                             "queryCount":  1,
+                                             "bytes":  278
+                                         },
+                                         {
+                                             "name":  "transfers",
+                                             "ms":  2045,
+                                             "queryMs":  2045,
+                                             "queryCount":  1,
+                                             "bytes":  113
+                                         },
+                                         {
+                                             "name":  "transactions",
+                                             "ms":  61627,
+                                             "queryMs":  61627,
+                                             "queryCount":  1,
+                                             "error":  "57014"
+                                         },
+                                         {
+                                             "name":  "investments",
+                                             "ms":  2047,
+                                             "queryMs":  2045,
+                                             "queryCount":  1,
+                                             "bytes":  117
+                                         },
+                                         {
+                                             "name":  "balances",
+                                             "ms":  2863,
+                                             "queryMs":  2862,
+                                             "queryCount":  1,
+                                             "bytes":  1530
+                                         },
+                                         {
+                                             "name":  "items",
+                                             "ms":  2047,
+                                             "queryMs":  2047,
+                                             "queryCount":  1,
+                                             "bytes":  3559
+                                         }
+                                     ]
+                     },
+                     {
+                         "run":  2,
+                         "ms":  61356,
+                         "otherTransactionsMs":  61356,
+                         "results":  [
+                                         {
+                                             "name":  "sales",
+                                             "ms":  539,
+                                             "queryMs":  539,
+                                             "queryCount":  1,
+                                             "bytes":  339
+                                         },
+                                         {
+                                             "name":  "expenses",
+                                             "ms":  1143,
+                                             "queryMs":  1142,
+                                             "queryCount":  1,
+                                             "bytes":  278
+                                         },
+                                         {
+                                             "name":  "transfers",
+                                             "ms":  1452,
+                                             "queryMs":  1452,
+                                             "queryCount":  1,
+                                             "bytes":  113
+                                         },
+                                         {
+                                             "name":  "transactions",
+                                             "ms":  61356,
+                                             "queryMs":  61355,
+                                             "queryCount":  1,
+                                             "error":  "57014"
+                                         },
+                                         {
+                                             "name":  "investments",
+                                             "ms":  1453,
+                                             "queryMs":  1452,
+                                             "queryCount":  1,
+                                             "bytes":  117
+                                         },
+                                         {
+                                             "name":  "balances",
+                                             "ms":  1812,
+                                             "queryMs":  1811,
+                                             "queryCount":  1,
+                                             "bytes":  1530
+                                         },
+                                         {
+                                             "name":  "items",
+                                             "ms":  1654,
+                                             "queryMs":  1653,
+                                             "queryCount":  1,
+                                             "bytes":  3559
+                                         }
+                                     ]
+                     },
+                     {
+                         "run":  3,
+                         "ms":  61545,
+                         "otherTransactionsMs":  61544,
+                         "results":  [
+                                         {
+                                             "name":  "sales",
+                                             "ms":  626,
+                                             "queryMs":  626,
+                                             "queryCount":  1,
+                                             "bytes":  339
+                                         },
+                                         {
+                                             "name":  "expenses",
+                                             "ms":  1444,
+                                             "queryMs":  1444,
+                                             "queryCount":  1,
+                                             "bytes":  278
+                                         },
+                                         {
+                                             "name":  "transfers",
+                                             "ms":  1744,
+                                             "queryMs":  1744,
+                                             "queryCount":  1,
+                                             "bytes":  113
+                                         },
+                                         {
+                                             "name":  "transactions",
+                                             "ms":  61544,
+                                             "queryMs":  61544,
+                                             "queryCount":  1,
+                                             "error":  "57014"
+                                         },
+                                         {
+                                             "name":  "investments",
+                                             "ms":  1744,
+                                             "queryMs":  1744,
+                                             "queryCount":  1,
+                                             "bytes":  117
+                                         },
+                                         {
+                                             "name":  "balances",
+                                             "ms":  2150,
+                                             "queryMs":  2150,
+                                             "queryCount":  1,
+                                             "bytes":  1530
+                                         },
+                                         {
+                                             "name":  "items",
+                                             "ms":  1833,
+                                             "queryMs":  1833,
+                                             "queryCount":  1,
+                                             "bytes":  3559
+                                         }
+                                     ]
+                     }
+                 ],
+    "complete":  {
+                     "name":  "complete report",
+                     "ms":  61236,
+                     "queryMs":  65697,
+                     "queryCount":  3,
+                     "error":  "57014"
+                 },
+    "exports":  {
+                    "name":  "export data loader",
+                    "ms":  61313,
+                    "queryMs":  64901,
+                    "queryCount":  3,
+                    "error":  "57014"
+                }
+}

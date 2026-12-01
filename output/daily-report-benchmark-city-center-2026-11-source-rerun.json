@@ -1,0 +1,267 @@
+{
+  "measuredAt": "2026-12-01T06:21:56.749Z",
+  "company": {
+    "id": "f3f1d8cf-60e2-464d-9416-36e5fad087ec",
+    "name": "City Center"
+  },
+  "from": "2026-10-31T18:30:00.000Z",
+  "to": "2026-11-30T18:29:59.999Z",
+  "cleanup": false,
+  "scope": "API loader timing, includes database network/pool wait and read-only transaction setup/rollback; excludes HTTP authorization, browser rendering, PDF/Excel formatting",
+  "individual": [
+    {
+      "name": "sales",
+      "ms": 402,
+      "queryMs": 399,
+      "queryCount": 1,
+      "bytes": 339
+    },
+    {
+      "name": "expenses",
+      "ms": 410,
+      "queryMs": 409,
+      "queryCount": 1,
+      "bytes": 278
+    },
+    {
+      "name": "transfers",
+      "ms": 409,
+      "queryMs": 407,
+      "queryCount": 1,
+      "bytes": 113
+    },
+    {
+      "name": "transactions",
+      "ms": 510,
+      "queryMs": 510,
+      "queryCount": 1,
+      "bytes": 119
+    },
+    {
+      "name": "investments",
+      "ms": 385,
+      "queryMs": 385,
+      "queryCount": 1,
+      "bytes": 117
+    },
+    {
+      "name": "movement",
+      "ms": 537,
+      "queryMs": 535,
+      "queryCount": 1,
+      "bytes": 817
+    },
+    {
+      "name": "items",
+      "ms": 433,
+      "queryMs": 432,
+      "queryCount": 1,
+      "bytes": 3559
+    },
+    {
+      "name": "balances",
+      "ms": 899,
+      "queryMs": 895,
+      "queryCount": 1,
+      "bytes": 1530
+    },
+    {
+      "name": "details",
+      "ms": 407,
+      "queryMs": 407,
+      "queryCount": 1,
+      "bytes": 38
+    },
+    {
+      "name": "money",
+      "ms": 427,
+      "queryMs": 427,
+      "queryCount": 1,
+      "bytes": 347
+    }
+  ],
+  "parallel": [
+    {
+      "run": 1,
+      "ms": 1586,
+      "otherTransactionsMs": 1519,
+      "results": [
+        {
+          "name": "sales",
+          "ms": 575,
+          "queryMs": 575,
+          "queryCount": 1,
+          "bytes": 339
+        },
+        {
+          "name": "expenses",
+          "ms": 1313,
+          "queryMs": 1313,
+          "queryCount": 1,
+          "bytes": 278
+        },
+        {
+          "name": "transfers",
+          "ms": 1313,
+          "queryMs": 1312,
+          "queryCount": 1,
+          "bytes": 113
+        },
+        {
+          "name": "transactions",
+          "ms": 1519,
+          "queryMs": 1519,
+          "queryCount": 1,
+          "bytes": 119
+        },
+        {
+          "name": "investments",
+          "ms": 1374,
+          "queryMs": 1374,
+          "queryCount": 1,
+          "bytes": 117
+        },
+        {
+          "name": "movement",
+          "ms": 1584,
+          "queryMs": 1584,
+          "queryCount": 1,
+          "bytes": 817
+        },
+        {
+          "name": "items",
+          "ms": 1520,
+          "queryMs": 1519,
+          "queryCount": 1,
+          "bytes": 3559
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "ms": 641,
+      "otherTransactionsMs": 510,
+      "results": [
+        {
+          "name": "sales",
+          "ms": 508,
+          "queryMs": 508,
+          "queryCount": 1,
+          "bytes": 339
+        },
+        {
+          "name": "expenses",
+          "ms": 510,
+          "queryMs": 509,
+          "queryCount": 1,
+          "bytes": 278
+        },
+        {
+          "name": "transfers",
+          "ms": 509,
+          "queryMs": 509,
+          "queryCount": 1,
+          "bytes": 113
+        },
+        {
+          "name": "transactions",
+          "ms": 509,
+          "queryMs": 509,
+          "queryCount": 1,
+          "bytes": 119
+        },
+        {
+          "name": "investments",
+          "ms": 508,
+          "queryMs": 508,
+          "queryCount": 1,
+          "bytes": 117
+        },
+        {
+          "name": "movement",
+          "ms": 640,
+          "queryMs": 640,
+          "queryCount": 1,
+          "bytes": 817
+        },
+        {
+          "name": "items",
+          "ms": 564,
+          "queryMs": 562,
+          "queryCount": 1,
+          "bytes": 3559
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "ms": 708,
+      "otherTransactionsMs": 593,
+      "results": [
+        {
+          "name": "sales",
+          "ms": 511,
+          "queryMs": 511,
+          "queryCount": 1,
+          "bytes": 339
+        },
+        {
+          "name": "expenses",
+          "ms": 512,
+          "queryMs": 511,
+          "queryCount": 1,
+          "bytes": 278
+        },
+        {
+          "name": "transfers",
+          "ms": 486,
+          "queryMs": 486,
+          "queryCount": 1,
+          "bytes": 113
+        },
+        {
+          "name": "transactions",
+          "ms": 593,
+          "queryMs": 592,
+          "queryCount": 1,
+          "bytes": 119
+        },
+        {
+          "name": "investments",
+          "ms": 431,
+          "queryMs": 430,
+          "queryCount": 1,
+          "bytes": 117
+        },
+        {
+          "name": "movement",
+          "ms": 707,
+          "queryMs": 707,
+          "queryCount": 1,
+          "bytes": 817
+        },
+        {
+          "name": "items",
+          "ms": 648,
+          "queryMs": 647,
+          "queryCount": 1,
+          "bytes": 3559
+        }
+      ]
+    }
+  ],
+  "complete": {
+    "name": "complete report",
+    "ms": 1868,
+    "queryMs": 3120,
+    "queryCount": 3,
+    "bytes": 10369
+  },
+  "exports": {
+    "name": "export data loader",
+    "ms": 1603,
+    "queryMs": 2675,
+    "queryCount": 4,
+    "bytes": 370304
+  }
+}

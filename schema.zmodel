@@ -537,6 +537,7 @@ model Company extends Base {
     accountantDistributorSources AccountantDistributorSource[]
     accountantAccountingAccountRows AccountantAccountingAccount[]
     accountantManualJournalRows AccountantManualJournal[]
+    accountantMoneySourceRows AccountantMoneySource[]
     accountantManualJournalLineRows AccountantManualJournalLine[]
     accountantJournalTemplateRows AccountantJournalTemplate[]
     accountantRecurringJournalProfileRows AccountantRecurringJournalProfile[]
@@ -5138,6 +5139,8 @@ enum AccountantJournalEntrySide {
 }
 
 model AccountantAccountingAccount {
+  moneySourceReceipts AccountantMoneySource[] @relation("MoneySourceCashAccount")
+  moneySourcePurposes AccountantMoneySource[] @relation("MoneySourcePurposeAccount")
   retainerInvoices RetainerInvoice[]
   retainerEvents RetainerEvent[]
   distributorMappings AccountantDistributorMapping[]
@@ -5181,6 +5184,7 @@ model AccountantAccountingAccount {
 // PostgreSQL implementation: prisma/migrations/20261022180000_source_posting_edits.
 // This policy adds no fields. New source/account edit auditing is deferred.
 model AccountantManualJournal {
+  moneySource AccountantMoneySource?
   retainerEvent RetainerEvent?
   distributorSources AccountantDistributorSource[]
   createdById String? @map("created_by_id")
@@ -5525,6 +5529,52 @@ model AccountantClient {
   @@unique([companyId, partyId])
   @@index([companyId, engagementStatus])
   @@map("accountant_v2_accountant_clients")
+  @@deny('all', true)
+}
+
+// Receive/Pay source contract (migration applied with approval 2026-12-01):
+// One source document per qualifying current journal, sharing its ID. Native and
+// migrated Receive/Pay journals are included; archive tables are never read.
+// The document snapshots its one cash/bank leg and one balancing leg. Unsupported
+// published journal shapes fail backfill/posting rather than losing amounts.
+// Journal/line/import-audit triggers synchronize this source in the same database
+// transaction. Create/edit/delete/reverse APIs also synchronize before returning.
+// Edits retain journal identity; deletion withdraws both records. Explicit dated
+// reversals remain separate documents linked through reversedFromId.
+// SQL checks require positive amount/rate, distinct accounts, RECEIVE/PAY direction.
+// Document/journal company identity is immutable; cross-company moves abort.
+// SQL: prisma/migrations/20261201120000_accountant_money_sources/migration.sql.
+model AccountantMoneySource {
+  id String @id
+  journal AccountantManualJournal @relation(fields: [id], references: [id], onDelete: Cascade)
+  companyId String @map("company_id")
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documentNumber String @map("document_number")
+  transactionDate DateTime @map("transaction_date")
+  direction String
+  moneyAccountId String @map("money_account_id")
+  moneyAccount AccountantAccountingAccount @relation("MoneySourceCashAccount", fields: [moneyAccountId], references: [id], onDelete: Restrict)
+  purposeAccountId String @map("purpose_account_id")
+  purposeAccount AccountantAccountingAccount @relation("MoneySourcePurposeAccount", fields: [purposeAccountId], references: [id], onDelete: Restrict)
+  amount Decimal @db.Decimal(18, 2)
+  currency String @default("INR")
+  exchangeRate Decimal @default(1) @db.Decimal(18, 6) @map("exchange_rate")
+  referenceNumber String? @map("reference_number")
+  note String @default("")
+  partyKind String? @map("party_kind")
+  partyId String? @map("party_id")
+  partyName String? @map("party_name")
+  status AccountantManualJournalStatus @default(PUBLISHED)
+  reversedFromId String? @map("reversed_from_id")
+  imported Boolean @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([companyId, documentNumber])
+  @@index([companyId, transactionDate, status], map: "accountant_v2_money_sources_company_date_status_idx")
+  @@index([companyId, reversedFromId], map: "accountant_v2_money_sources_company_id_reversed_from_id_idx")
+  @@map("accountant_v2_money_sources")
   @@deny('all', true)
 }
 

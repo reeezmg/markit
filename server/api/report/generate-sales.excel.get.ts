@@ -27,7 +27,6 @@ export default defineEventHandler(async (event) => {
   const {
     sales,
     totalCollections,
-    creditCollections,
     collectionsByPaymentMethod,
     expenses,
     salaryPayments,
@@ -43,7 +42,6 @@ export default defineEventHandler(async (event) => {
     selectedPeriodCash,
     selectedPeriodBank,
     selectedPeriodTotal,
-    moneyPosition,
     moneyAccounts,
     customerDues,
     billsRes,
@@ -80,12 +78,10 @@ export default defineEventHandler(async (event) => {
   summarySheet.addRow(['Total', selectedPeriodTotal]);
 
   summarySheet.addRow([]);
-  summarySheet.addRow(['Opening cash + banks', moneyPosition.opening]);
-  summarySheet.addRow(['Closing cash + banks', moneyPosition.closing]);
   summarySheet.addRow(['Customer dues (separate)', customerDues]);
-  const positionSheet = workbook.addWorksheet('Cash and bank position');
-  positionSheet.addRow(['Account', 'Opening', 'Debits', 'Credits', 'Net movement', 'Closing']);
-  for (const account of moneyAccounts) positionSheet.addRow([account.name, account.opening, account.debit, account.credit, account.movement, account.closing]);
+  const positionSheet = workbook.addWorksheet('Cash and bank movement');
+  positionSheet.addRow(['Account', 'Debits', 'Credits', 'Net movement']);
+  for (const account of moneyAccounts) positionSheet.addRow([account.name, account.debit, account.credit, account.movement]);
 
   const salesSheet = workbook.addWorksheet('Sales');
 
@@ -100,7 +96,7 @@ export default defineEventHandler(async (event) => {
   salesSheet.addRow(['Credit', sales.credit]);
   const collectionsSheet = workbook.addWorksheet('Collections');
   collectionsSheet.addRow(['Total collections', totalCollections]);
-  collectionsSheet.addRow(['Credit repayments (net of reversals)', creditCollections]);
+  collectionsSheet.addRow(['Credit repayments (net of reversals)', totalCollections]);
   for (const [method,amount] of Object.entries(collectionsByPaymentMethod)) collectionsSheet.addRow([method,amount]);
 
   const expenseSheet = workbook.addWorksheet('Expenses');
@@ -161,6 +157,10 @@ export default defineEventHandler(async (event) => {
   for (const key of ['cash', 'bank'] as const) {
     const row = investments[key];
     investmentSheet.addRow([key === 'cash' ? 'Cash' : 'Bank', row.debit, row.credit, row.net]);
+  }
+  if (investments.unassigned) {
+    const row = investments.unassigned;
+    investmentSheet.addRow(['Unassigned', row.debit, row.credit, row.net]);
   }
 
   const billsSheet = workbook.addWorksheet('Bills');

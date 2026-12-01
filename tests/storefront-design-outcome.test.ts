@@ -23,3 +23,53 @@ test('running and queued work waits; stopped/failed work is retryable', () => {
   for (const status of ['queued', 'in_progress', 'requires_action']) assert.equal(storefrontDesignOutcome({ status }), 'WAITING')
   for (const status of ['failed', 'cancelled', 'canceled', 'incomplete']) assert.equal(storefrontDesignOutcome({ status }), 'FAILED')
 })
+
+
+test('v2 requires passing commerce and independent visual evidence', () => {
+  const run: any = verified()
+  const proof = run.runtimeResult.designValidation
+  proof.version = 2
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+  proof.commerceChecks = [{ width: 390, passed: true }, { width: 1440, passed: true }]
+  proof.visualReview = { passed: true, scores: Object.fromEntries(['brand', 'hierarchy', 'typography', 'spacing', 'consistency', 'responsive', 'usability'].map(key => [key, 4])), findings: [] }
+  assert.equal(storefrontDesignOutcome(run), 'VERIFIED')
+  proof.visualReview.scores.responsive = 2
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+  proof.visualReview.scores.responsive = 4
+  proof.visualReview.findings.push({ severity: 'blocking', detail: 'Checkout CTA is clipped' })
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+})
+
+test('v3 requires compiled layout, complete coverage and reusable commerce checks without paid review', () => {
+  const run: any = verified()
+  const proof = run.runtimeResult.designValidation
+  proof.version = 3
+  proof.commerceChecks = [{ width: 390, passed: true }, { width: 1440, passed: true }]
+  proof.designChecks = { passed: true, compiled: true, mode: 'deterministic-layout-and-coverage', automatedAiReview: false }
+  proof.coverage = { passed: true, total: 30, verified: 30 }
+  assert.equal(storefrontDesignOutcome(run), 'VERIFIED')
+  proof.coverage.verified--
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+  proof.coverage.verified++
+  proof.designChecks.compiled = false
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+})
+
+test('v4 additionally requires inspection of every requested page and at most two design corrections', () => {
+  const run: any = verified()
+  const proof = run.runtimeResult.designValidation
+  proof.version = 4
+  proof.commerceChecks = [{ width: 390, passed: true }, { width: 1440, passed: true }]
+  proof.coverage = { passed: true, total: 30, verified: 30 }
+  proof.designChecks = { passed: true, compiled: true, mode: 'deterministic-layout-and-coverage' }
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+  const visual = { passed: true, correctionPasses: 2, maxCorrectionPasses: 2, findings: [],
+    reviewed: ['/', '/login', '/cart', '/wishlist', '/checkout', '/account/profile'].flatMap(route => [390, 1440].map(width => `${route}@${width}`)) }
+  proof.designChecks.visualInspection = visual
+  assert.equal(storefrontDesignOutcome(run), 'VERIFIED')
+  visual.correctionPasses = 3
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+  visual.correctionPasses = 2
+  visual.reviewed.pop()
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+})

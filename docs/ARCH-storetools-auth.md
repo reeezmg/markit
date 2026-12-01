@@ -285,18 +285,27 @@ Runs on every app init (SSR + client). Provides `nuxtApp.$auth`.
 - Exposes: `{ session, loggedIn: computed(() => !!session.email), updateSession }`
 - `redirectTo` — `useState<string>('redirectTo')`, default `'/erp/billing'`
 
-**Route middleware:** Auth and plan guards run during SSR and client navigation; route persistence uses browser storage only.
-
-1. `persist-last-route` (client only) — saves `to.fullPath` to `localStorage('lastRoute')` unless on `/login` or `/register`
-2. `auth` (server and client) — plan-aware route guard:
-   - Logged-in user at `/login`/`/register` → redirect to `homeUrl`
+**Route middleware:** The global `auth` guard runs during SSR and client navigation:
+   - Logged-in user at `/`, `/login` or `/register` → redirect to the plan's billing destination
    - `free`/`lite` plan hitting `/erp/billing` → redirect to `/offline`
    - `pro` plan hitting `/offline` → redirect to `/erp/billing`
-   - Route with `meta.auth` and not logged in → redirect to `/login`, saves `redirectTo`
+   - Route with `meta.auth` and no seller email session → redirect to `/`, saves `redirectTo`; a session `type` alone does not bypass the guard
 
-**Session restore on init:** A saved last route is restored from browser storage only when entering `/`. Explicit seller deep links keep their requested path. Logged-in login/register navigation uses the plan fallback; the root page handles its normal authenticated entry redirect.
+**Entry and session changes:** The auth guard owns the authenticated `/` redirect;
+the landing page itself remains public. Saved `lastRoute` values are not restored,
+so an old browser entry cannot override billing. The legacy
+`middleware/lastRoute.global.ts` still writes that key but the auth plugin does not
+consume it. Explicit seller deep links keep their requested path, subject to auth
+and plan gates. Login/register, password recovery and public receipt/quote pages
+remain accessible without a seller session.
 
-`homeUrl`: `/offline` for `free`/`lite` plans, `/erp/billing` for `pro`.
+The client watches login state: session loss on a protected page navigates to `/`;
+login on `/` opens the plan's billing destination. Login on `/login` or `/register`
+uses the remembered protected path or the default billing destination. Logout also
+explicitly navigates to `/` after clearing and refreshing the session. Regression
+coverage: `tests/auth-ssr-navigation.test.ts` (mocked sessions, no database writes).
+
+`fallbackUrl`: `/offline` for `free`/`lite` plans, `/erp/billing` otherwise.
 
 ### `auth/plugins/1.auth.ts` — `$authClient`
 
@@ -319,7 +328,7 @@ Client-side wrappers for all seller auth API calls. All call `useAuth().updateSe
 | `authLogin(email, password)` | `POST /api/auth/login` | Login + update session |
 | `authRegister(email, name, companyname, password, plan, type)` | `POST /api/auth/register` → `authLogin` | Register then auto-login |
 | `authForgetPassword(current_password, password)` | `POST /api/auth/forgetPassword` | Password change |
-| `authLogout()` | `POST /api/auth/logout` | Logout + navigate to `/login` |
+| `authLogout()` | `POST /api/auth/logout` | Logout + refresh session + navigate to `/` |
 | `checkEmailExist(email)` | `POST /api/auth/existinguser` | Returns boolean |
 | `updateCompanySession(params)` | `PUT /api/auth/session` | Full bulk session update — now takes a **single object** with 50+ optional typed fields (was positional args). Simply calls `$fetch('/api/auth/session', { method: 'PUT', body: params })`. New fields added: `cleanupCode`, `commissionRate`, `printerLabelSize`, `isAiImage`, `deliveryType`, `deliveryMode`, `fundDeliveryFees`, `deliveryRadius`, `deliveryFeesPerKm`, `waitingTime`, `waitingChargesPerMin`, `minDeliveryCharges`, `deliveryDiscountThreshold`, `deliveryDiscountAmount`, `isCostIncluded`, `openTime`, `closeTime`, `ifsc`, `accountNo`, `bankName`, `email`, `purchaseExpenseCategoryId` |
 | `updateStoreUniqueName(storeUniqueName)` | `PUT /api/auth/changeStoreUniqueName` | — |
