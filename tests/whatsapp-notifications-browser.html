@@ -5,8 +5,8 @@ import {normalizeNotificationRules,notificationEvents} from '../utils/whatsapp-n
 const {createApp,ref,nextTick,h}=Vue,requests=[],scope={busy:ref(false)}
 const clone=value=>JSON.parse(JSON.stringify(value))
 window.useCompanyScope=()=>scope
-const settings={ready:true,enabled:false,rules:normalizeNotificationRules({})}
-let clients=[{id:'client-a',name:'Alex Demo',phone:'9876543210'}],installations=[{id:'unit-a',reference:'PR-000001',name:'Demo purifier',client_name:'Alex Demo'}],queue=[]
+const settings={ready:true,manualOnly:true,enabled:false,rules:normalizeNotificationRules({})}
+let clients=[{id:'client-a',name:'Alex Demo',phone:'9876543210'}],installations=[{id:'unit-a',reference:'PR-000001',name:'Demo purifier',client_name:'Alex Demo'}],queue=[{id:'queue-a',event_type:'service_completed',client_name:'Alex Demo',status:'ACCEPTED',delivery_status:'DELIVERED',available_at:new Date().toISOString(),meta_id:'wamid.example',recipient:'919876543210'}]
 window.$fetch=async(url,options={})=>{
  if(options.headers['x-company-id']!=='branch-company')throw Error('Selected company was lost')
  requests.push({url,...clone(options)});const action=url.split('/').pop(),method=options.method||'GET'
@@ -28,15 +28,15 @@ function set(el,value){assert(el,'Input missing');el.value=value;el.dispatchEven
 try{
  await until(()=>document.querySelector('[aria-label="Default update template"]'),'Settings loaded')
  assert(document.querySelectorAll('input[type=checkbox]').length===notificationEvents.length+1,'Every event is configurable')
- set(document.querySelector('[aria-label="Default update template"]'),'300');set(document.querySelector('[aria-label="Service feedback request template"]'),'301')
- input('Enable automatic').click();await nextTick();await click('Save notifications')
- const saved=requests.find(r=>r.url.endsWith('/settings')&&r.method==='PUT');assert(saved,'Settings request missing: '+JSON.stringify(requests));assert(saved.body.enabled&&saved.body.rules.sale_created.templateId==='300'&&saved.body.rules.feedback.templateId==='301','Rules and templates persist')
+ assert(document.querySelector('[aria-label="Default update template"]').matches(':disabled'),'Automation template control is disabled')
+ assert(button('Save notifications').matches(':disabled'),'Automation cannot be enabled or saved')
+ assert(document.body.textContent.includes('Automatic WhatsApp messages and replies are disabled'),'Manual-only status is visible')
  await click('Client permissions');await click('Edit permissions');set(input('WhatsApp number'),'919876543210');input('Client permits purchase').click();set(input('Permission record'),'Client requested service updates at the counter.');await nextTick();await click('Save client permissions')
  const consent=requests.find(r=>r.url.endsWith('/contacts')&&r.method==='POST');assert(consent,'Permission request missing: '+JSON.stringify(requests));assert(consent.body.serviceConsent&&!consent.body.marketingConsent,'Service permission does not silently enable marketing')
  await click('Installation appointments');await click('Book / reschedule');set(input('Installation date'),'2027-01-05T10:30');set(input('Technician'),'Alex Technician');await nextTick();await click('Save installation appointment');assert(requests.some(r=>r.url.endsWith('/installations')&&r.body?.technician==='Alex Technician'),'Installation appointment saved')
  await click('Cancel appointment');assert(requests.some(r=>r.url.endsWith('/installations')&&r.body?.status==='CANCELLED'),'Cancellation persisted')
- await click('Delivery activity');await click('Process notifications now');await until(()=>document.body.textContent.includes('DELIVERED'),'Webhook delivery state shown');assert(document.body.textContent.includes('wamid.example'),'Message ID shown')
+ await click('Delivery activity');assert(button('Process notifications now').disabled,'Queue processing is disabled');button('Process notifications now').click();assert(!requests.some(r=>r.url.endsWith('/process')),'No worker request is sent');await until(()=>document.body.textContent.includes('DELIVERED'),'Webhook delivery state shown');assert(document.body.textContent.includes('wamid.example'),'Message ID shown')
  assert(!scope.busy.value,'Company scope unlocks when actions finish')
- document.querySelector('#result').textContent='ALL PASSED: event settings, templates, client permissions, installations, cancellation and delivery activity'
+ document.querySelector('#result').textContent='ALL PASSED: automation disabled, permissions, appointments and historical delivery activity'
 }catch(e){document.querySelector('#result').textContent='FAILED: '+e.stack}
 </script></body></html>

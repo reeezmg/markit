@@ -1,6 +1,11 @@
 # AI Chat System
+WhatsApp automatic replies are disabled. The legacy webhook acknowledges messages
+and processes signed delivery statuses without invoking AI, creating chats,
+downloading media or sending replies. The retained WhatsApp helper/session
+implementation below is no longer called by that webhook. Web AI chat is unchanged.
 
-The AI chat is a slideover panel in storetools that lets users interact with store data via natural language (text, voice, images, files). It connects to a Markit MCP server through Gemini as the LLM. WhatsApp now reuses the same `AiChat` / `AiChatMessage` store through a separate webhook flow, with sessions separated by `channel`.
+
+The AI chat is a slideover panel in storetools that lets users interact with store data via natural language (text, voice, images, files). It connects to a Markit MCP server through Gemini as the LLM. Retained WhatsApp helpers use the shared chat store; webhook execution of these helpers is disabled.
 
 ---
 
@@ -21,13 +26,9 @@ ChatBox.vue (frontend)
         ├── R2 upload (server/utils/r2.ts)
         └── Prisma persistence (AiChat + AiChatMessage)
 
-WhatsApp webhook
-  └── server/api/whatsapp/webhook.ts
-        └── server/utils/whatsappAi.ts
-              ├── phone → CompanyUser lookup
-              ├── pending company selection or ACTIVE session binding
-              └── shared AiChat + AiChatMessage persistence
-                  └── text / voice note / image / PDF media handling
+WhatsApp webhook (receive-only)
+  -> server/api/whatsapp/webhook.ts
+       -> signed delivery status logging and acknowledgement; no replies
 ```
 
 ---
@@ -88,7 +89,7 @@ WhatsApp webhook
 | Route | Method | Purpose |
 |---|---|---|
 | `/api/whatsapp/webhook` | GET | Meta webhook verification |
-| `/api/whatsapp/webhook` | POST | Inbound WhatsApp message handling. Resolves `CompanyUser` by sender phone, creates or resumes a WhatsApp `AiChat` session, and routes text, voice note, image, and PDF media through Gemini + MCP |
+| `/api/whatsapp/webhook` | POST | Signed delivery-status logging and receive-only acknowledgement; no AI or replies |
 
 ---
 

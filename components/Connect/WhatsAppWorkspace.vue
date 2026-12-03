@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import WhatsAppNotifications from './WhatsAppNotifications.vue'
+import WhatsAppUsage from './WhatsAppUsage.vue'
 import { templateSendInputs, buildTemplateSendComponents } from '../../utils/whatsapp-template-inputs'
 const scope = useCompanyScope(), route = useRoute()
 const companyId = scope.companyId.value
-const tabs = ['Overview', 'Templates', 'Messages', 'Notifications', 'Settings'] as const
+const tabs = ['Overview', 'Templates', 'Messages', 'Usage', 'Notifications', 'Settings'] as const
 const tab = ref('Overview'), state = ref<any>(null), busy = ref(false), loading = ref(true)
 const error = ref(''), notice = ref(''), sdkReady = ref(false), signupState = ref('')
 const assets = ref<any[]>([]), assetKey = ref(''), manualToken = ref('')
@@ -210,6 +211,7 @@ onBeforeUnmount(() => { disposed = true; window.removeEventListener('message', r
         <button v-for="item in tabs" :key="item" type="button" :aria-current="tab === item ? 'page' : undefined" :disabled="busy || (state.recordingMode && ['Settings', 'Notifications'].includes(item))" class="rounded-lg px-4 py-2 text-sm font-medium" :class="tab === item ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'" @click="tab = item">{{ item }}</button>
       </nav>
       <WhatsAppNotifications v-if="tab==='Notifications'" :key="companyId" :company-id="companyId" :connected="connected" @busy="busy=$event" />
+      <WhatsAppUsage v-if="tab==='Usage'" :key="companyId" :company-id="companyId" />
       <section v-if="tab === 'Overview'" class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-5 lg:col-span-2">
           <div class="wa-card">

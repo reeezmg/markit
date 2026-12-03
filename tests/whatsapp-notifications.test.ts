@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { randomUUID, createHmac } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
-import { notificationEvents, normalizeNotificationRules, planNotifications, notificationStillRelevant, type NotificationFact, type PlannedNotification } from '../utils/whatsapp-notifications'
+import { notificationEvents, normalizeNotificationRules, planNotifications, notificationStillRelevant, type NotificationFact } from '../utils/whatsapp-notifications'
 import { notificationFact } from '../server/utils/whatsapp-notification-sources'
-import { deliverNotification, notificationDetails, validateNotificationTemplate, revokeNotificationContact, scanNotifications } from '../server/utils/whatsapp-notifications'
-import { verifyReceiptShare } from '../server/utils/receiptShare'
-import { sealToken } from '../server/utils/connect-whatsapp-security'
+import { deliverNotification, validateNotificationTemplate, scanNotifications, processNotifications, saveNotificationSettings, enqueueQuoteNotification } from '../server/utils/whatsapp-notifications'
 import { pool } from '../server/db'
-import notificationHandler from '../server/api/whatsapp-notifications/[action]'
 import cronHandler from '../server/api/cron/whatsapp-notifications.get'
 import webhookHandler from '../server/api/connect/whatsapp/webhook'
 
@@ -105,95 +102,30 @@ test('collector distinguishes invoice balance, service invoices and physical-uni
   assert.equal(notificationFact('bill',{...row,source:{...row.source,created_at:'2026-11-18T02:00:00'}}).createdAt,'2026-11-18T02:00:00.000Z')
 })
 
-test('committed-state scanner persists its baseline and deduplicates repeated scheduled runs',async()=>{
-  const original=pool.connect,observations=new Map<string,any>(),keys=new Set<string>()
-  let enabled=true
-  const rules=normalizeNotificationRules({}),source={id:'bill',company_id:'a',client_id:'client',created_at:'2026-11-18T02:00:00Z',grand_total:100,payment_method:'Credit',due_date:'2026-11-20',payment_status:'PENDING'}
-  const rows=(r:any[]=[])=>({rows:r,rowCount:r.length})
-  async function query(sql:string,args:any[]=[]):Promise<any>{
-    if(sql.startsWith('BEGIN')||sql==='COMMIT'||sql==='ROLLBACK')return rows()
-    if(sql.includes('pg_try_advisory'))return rows([{locked:true}])
-    if(sql.startsWith('SELECT * FROM whatsapp_notification_settings'))return rows([{enabled,rules,activated_at:activated}])
-    if(sql.startsWith('SELECT source_type'))return rows([...observations.values()])
-    if(sql.includes('FROM unnest'))return rows(args[0].map((name:string)=>({name,ready:['bills','payments','ecomm_orders'].includes(name)})))
-    if(sql.startsWith('SELECT to_jsonb(b)'))return rows([{source:{...source},collected:0,has_receipts:false}])
-    if(sql.startsWith('SELECT to_jsonb('))return rows()
-    if(sql.startsWith('INSERT INTO whatsapp_notification_outbox')){if(keys.has(args[2]))return rows();keys.add(args[2]);return rows([{id:args[0]}])}
-    if(sql.startsWith('INSERT INTO whatsapp_notification_sources')){observations.set(args[1]+':'+args[2],{source_type:args[1],source_id:args[2],snapshot:JSON.parse(args[3])});return rows()}
-    if(sql.startsWith('UPDATE whatsapp_notification_outbox'))return rows()
-    throw Error('Unexpected scanner SQL '+sql)
-  }
-  ;(pool as any).connect=async()=>({query,release(){}})
+test('manual-only policy blocks every automation entry before database or Meta access',async()=>{
+  const originalQuery=pool.query,originalConnect=pool.connect,originalFetch=globalThis.fetch
+  let sideEffects=0
+  const forbidden=()=>{sideEffects++;throw Error('Unexpected side effect')}
+  ;(pool as any).query=forbidden;(pool as any).connect=forbidden;globalThis.fetch=forbidden as any
   try{
-    const first=await scanNotifications('a',now);assert(first.queued>0);const count=keys.size
-    assert.equal((await scanNotifications('a',now)).queued,0);assert.equal(keys.size,count)
-    enabled=false;source.id='new-bill';assert.equal((await scanNotifications('a',now)).queued,0)
-  }finally{pool.connect=original}
+    await assert.rejects(scanNotifications('company-a'),{statusCode:409})
+    await assert.rejects(deliverNotification('company-a','queued-message'),{statusCode:409})
+    await assert.rejects(processNotifications('company-a'),{statusCode:409})
+    await assert.rejects(saveNotificationSettings('company-a','admin',{enabled:true}),{statusCode:409})
+    await enqueueQuoteNotification({query:forbidden as any},'company-a',{id:'quote'})
+    assert.equal(sideEffects,0)
+  }finally{pool.query=originalQuery;pool.connect=originalConnect;globalThis.fetch=originalFetch}
 })
 
-test('real delivery worker, signed sender and seller routes: no duplicates, wrong companies, opt-out sends or uncertain retries',async()=>{
-  const originalQuery=pool.query,originalConnect=pool.connect,originalFetch=globalThis.fetch,originalAuth=(globalThis as any).requireAuthSession
-  const savedEnv={...process.env};process.env.WHATSAPP_ENCRYPTION_KEY='test-encryption-key-longer-than-thirty-two-characters';process.env.RECEIPT_SHARE_SECRET='test-receipt-key-longer-than-thirty-two-characters';process.env.WHATSAPP_NOTIFICATION_ORIGIN='https://markit.example';process.env.CRON_SECRET='cron-secret-long-enough'
-  const conn={id:'connection-a',company_id:'company-a',active:true,subscribed:true,waba_id:'100',phone_id:'200',token:sealToken('private-token',process.env.WHATSAPP_ENCRYPTION_KEY)}
-  const source={id:'bill-a',client_id:'client-a',company_id:'company-a',created_at:new Date().toISOString(),grand_total:100,payment_method:'Credit',invoice_number:1,deleted:false,due_date:'2026-12-01'}
-  const preferences:any={enabled:true,rules:normalizeNotificationRules({}),activated_at:new Date().toISOString()};for(const r of Object.values<any>(preferences.rules))r.templateId='300'
-  const contact:any={recipient:'919876543210',client_phone:'9876543210',current_phone:'9876543210',client_name:'Alex',service_consent:true,marketing_consent:true}
-  const outbox=new Map<string,any>(),messages=new Map<string,any>();let sends=0,mode='',commits=0,afterIntent:(()=>void)|undefined
-  function add(type='sale_created'){const id=randomUUID(),event:PlannedNotification={type:type as any,key:id,sourceType:'bill',sourceId:'bill-a',clientId:'client-a',guard:{},availableAt:new Date(Date.now()-1000).toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()};outbox.set(id,{id,company_id:'company-a',event_type:type,source_type:'bill',source_id:'bill-a',client_id:'client-a',status:'QUEUED',payload:event});return id}
-  const result=(rows:any[]=[])=>({rows,rowCount:rows.length})
-  async function query(sql:string,args:any[]=[]):Promise<any>{
-    if(sql.startsWith('BEGIN')||sql==='ROLLBACK')return result()
-    if(sql==='COMMIT'){commits++;if(afterIntent&&[...outbox.values()].some(r=>r.status==='SENDING')){const cb=afterIntent;afterIntent=undefined;cb()}return result()}
-    if(sql.includes('FROM unnest'))return result(args[0].map((name:string)=>({name,ready:true})))
-    if(sql.includes('AS ready')&&sql.includes('to_regclass'))return result([{ready:true}])
-    if(sql.startsWith('SELECT * FROM whatsapp_notification_outbox'))return result([...outbox.values()].filter(r=>r.id===args[0]&&r.company_id===args[1]&&r.status==='QUEUED'))
-    if(sql.startsWith('SELECT')&&sql.includes('FROM connect_whatsapp_connections'))return result(args[0]==='company-a'?[conn]:[])
-    if(sql.includes('FROM whatsapp_notification_settings'))return result(args[0]==='company-a'?[preferences]:[])
-    if(sql.includes('FROM whatsapp_notification_contacts'))return result(args[0]==='company-a'?[contact]:[])
-    if(sql.includes('SELECT to_jsonb(b)'))return result([{source:{...source},has_receipts:false,collected:0,order_id:'',service_job_id:''}])
-    if(sql.startsWith('SELECT name FROM companies'))return result([{name:'Demo company'}])
-    if(sql.startsWith('INSERT INTO connect_whatsapp_messages')){assert(!messages.has(args[0]));messages.set(args[0],{status:'PENDING',payload:JSON.parse(args[3])});return result()}
-    if(sql.startsWith('UPDATE connect_whatsapp_messages')){if(mode==='persistence-failure'&&sql.includes("status='ACCEPTED'"))throw Error('simulated persistence error');messages.get(args[0]).status=sql.includes("status='ACCEPTED'")?'ACCEPTED':args[1];return result()}
-    if(sql.startsWith('UPDATE whatsapp_notification_outbox')){const row=outbox.get(args[0]);if(row){if(sql.includes("status='SENDING'"))row.status='SENDING';else if(sql.includes("status='ACCEPTED'"))row.status='ACCEPTED';else if(sql.includes("status='SKIPPED'")){row.status='SKIPPED';row.reason=args[2]}else{row.status=args[2];row.reason=args[3]}}return result()}
-    if(sql.startsWith('UPDATE whatsapp_notification_contacts')){assert(sql.includes("interval '1 second'"),'Second-precision STOP includes consent saved within that second');contact.service_consent=false;contact.marketing_consent=false;return result()}
-    throw Error('Unexpected fixture SQL: '+sql)
+test('cron acknowledges authorized schedules without processing or sending messages',async()=>{
+  const previous=process.env.CRON_SECRET
+  process.env.CRON_SECRET='test-only-cron-secret-32-characters'
+  const event=(authorization?:string)=>{
+    const req:any=Readable.from([]);req.method='GET';req.url='/api/cron/whatsapp-notifications';req.headers=authorization?{authorization}:{}
+    return createEvent(req,{setHeader(){}} as any)
   }
-  ;(pool as any).query=query;(pool as any).connect=async()=>({query,release(){}})
-  globalThis.fetch=(async(url:any,options:any={})=>{
-    const path=new URL(String(url)).pathname
-    assert.equal(new URL(String(url)).hostname,'graph.facebook.com')
-    if(path.endsWith('/message_templates'))return new Response(JSON.stringify({data:mode==='foreign-template'?[]:[{id:'300',name:'customer_update',language:'en_US',status:'APPROVED',category:'UTILITY',components:[{type:'BODY',text:'Hello {{1}}, {{2}} update: {{3}}. {{4}}'}]}]}),{status:200})
-    assert(path.endsWith('/messages'));assert(commits>0,'durable intent commits before Meta POST');sends++
-    if(mode==='timeout')throw Error('private network failure')
-    if(mode==='rejected')return new Response(JSON.stringify({error:{code:131030}}),{status:400})
-    if(mode==='server-error')return new Response(JSON.stringify({error:{code:2}}),{status:500})
-    return new Response(JSON.stringify({messages:[{id:'wamid.'+sends}]}),{status:200})
-  }) as any
   try{
-    const linkFact=fact('bill',{}, {id:'bill-a',fields:{assessment:'x'.repeat(5000)}})
-    const details=notificationDetails({type:'sale_created'} as PlannedNotification,linkFact,'company-a')
-    assert(details.length<=3000,'Long descriptions must preserve the complete signed receipt link')
-    const receiptUrl=new URL(details.match(/https:\/\/\S+$/)![0])
-    assert.equal(receiptUrl.origin,'https://markit.example');assert.equal(receiptUrl.pathname,'/receipt/bill-a')
-    const receiptShare=verifyReceiptShare(receiptUrl.searchParams.get('share')!)
-    assert.equal(receiptShare.billId,'bill-a');assert.equal(receiptShare.companyId,'company-a')
-    const id=add();assert((await deliverNotification('company-a',id)).accepted,JSON.stringify(outbox.get(id)));assert.equal(sends,1);assert.equal(messages.get(id).status,'ACCEPTED');await deliverNotification('company-a',id);assert.equal(sends,1)
-    const other=add();await deliverNotification('company-b',other);assert.equal(sends,1);assert.equal(outbox.get(other).status,'QUEUED')
-    contact.service_consent=false;const optedOut=add();await deliverNotification('company-a',optedOut);assert.equal(sends,1);assert.equal(outbox.get(optedOut).status,'SKIPPED');contact.service_consent=true
-    contact.current_phone='changed';await deliverNotification('company-a',add());assert.equal(sends,1);contact.current_phone=contact.client_phone
-    afterIntent=()=>{contact.service_consent=false};const revoked=add();await deliverNotification('company-a',revoked);assert.equal(sends,1);assert.equal(outbox.get(revoked).status,'FAILED');contact.service_consent=true
-    mode='foreign-template';await deliverNotification('company-a',add());assert.equal(sends,1)
-    mode='timeout';const uncertain=add();assert.equal((await deliverNotification('company-a',uncertain)).status,'UNKNOWN');await deliverNotification('company-a',uncertain);assert.equal(sends,2)
-    mode='rejected';const rejected=add();assert.equal((await deliverNotification('company-a',rejected)).status,'FAILED')
-    mode='persistence-failure';const lost=add();assert.equal((await deliverNotification('company-a',lost)).status,'UNKNOWN');await deliverNotification('company-a',lost);assert.equal(sends,4)
-    mode='server-error';const serverFailure=add();assert.equal((await deliverNotification('company-a',serverFailure)).status,'UNKNOWN');await deliverNotification('company-a',serverFailure);assert.equal(sends,5)
-    await revokeNotificationContact({query},'company-a','919876543210');assert.equal(contact.service_consent,false);assert.equal(contact.marketing_consent,false)
-    ;(globalThis as any).requireAuthSession=async()=>({data:{id:'staff',companyId:'company-a',role:'biller'}})
-    function event(url:string,method='GET',action='settings'){const req:any=Readable.from([]);req.url=url;req.method=method;req.headers={host:'markit.example',origin:'https://markit.example','x-forwarded-proto':'https','x-company-id':'company-a'};const e=createEvent(req,{setHeader(){}} as any);e.context.params={action};e.context.authorizedCompanyIds=Promise.resolve(['company-a']);return e}
-    await assert.rejects(notificationHandler(event('/api/whatsapp-notifications/settings')),{statusCode:403})
-    ;(globalThis as any).requireAuthSession=async()=>({data:{id:'admin',companyId:'company-a',role:'admin'}})
-    const denied=event('/api/whatsapp-notifications/settings');denied.node.req.headers['x-company-id']='company-b';await assert.rejects(notificationHandler(denied),{statusCode:403})
-    const origin=event('/api/whatsapp-notifications/settings','PUT');origin.node.req.headers.origin='https://foreign.example';await assert.rejects(notificationHandler(origin),{statusCode:403})
-    await assert.rejects(cronHandler(event('/api/cron/whatsapp-notifications')),{statusCode:401})
-  }finally{(pool as any).query=originalQuery;(pool as any).connect=originalConnect;globalThis.fetch=originalFetch;(globalThis as any).requireAuthSession=originalAuth;for(const key of ['WHATSAPP_ENCRYPTION_KEY','RECEIPT_SHARE_SECRET','WHATSAPP_NOTIFICATION_ORIGIN','CRON_SECRET']){if(savedEnv[key]===undefined)delete process.env[key];else process.env[key]=savedEnv[key]}}
+    await assert.rejects(cronHandler(event()),{statusCode:401})
+    assert.deepEqual(await cronHandler(event('Bearer '+process.env.CRON_SECRET)),{disabled:true,manualOnly:true,results:[]})
+  }finally{if(previous===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=previous}
 })

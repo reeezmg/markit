@@ -1,5 +1,64 @@
 # Connect / WhatsApp Business
 
+## Usage logs
+
+Connect > WhatsApp > Usage is company-scoped and available to administrators and
+managers through `GET /api/whatsapp-usage`. It includes manual receipt sends,
+pending-payment reminders, ecommerce login OTPs, existing Connect outbound intents
+and older invoice audit records. Filters use inclusive India calendar dates, source
+and result; rows are paginated in groups of 50 with a current-page CSV export.
+Attempt/delivery/failure/unconfirmed counts apply to the selected filters, not billing.
+
+`server/utils/whatsapp-usage.ts` persists shared-sender intent
+metadata in the existing `accountant_v2_accountant_audit` table with resource
+`whatsapp-usage`; no schema installation is needed. Metadata records the source
+record, actor, recipient, template, sender phone ID, UTC times, safe error codes,
+Meta message ID and delivery-event history. All receipt bills are tracked, including
+bills without an invoice code. Existing invoice-list send tracking is retained and
+linked by usage ID to avoid counting it twice. Native Connect sends use their
+existing durable `connect_whatsapp_messages` records; recording-company scope is
+preserved. Usage responses never expose native message content or credentials.
+
+Receipt/reminder/OTP sends stop before Meta if initial logging fails. `ACCEPTED`
+means a message ID was returned; a timeout or missing ID is `UNKNOWN`, with no
+retry. A failed final log update leaves the durable intent visible and reports a
+tracking warning. `PENDING` is not proof of sending or delivery. Older missing
+metadata stays missing; unrecorded past sends cannot be reconstructed.
+
+Both signed webhook routes can update shared-sender usage by Meta message ID and
+sender phone ID. Replayed status/time pairs are ignored, older sent/failed events
+cannot downgrade delivered/read state, and safe Meta pricing category/billable flags
+are retained where supplied. Native Connect receipts also retain event history.
+The legacy webhook verifies `WHATSAPP_APP_SECRET` before processing non-empty
+POSTs; neither webhook sends a reply. Meta must point its callback to one of these
+deployed routes for delivery updates; usage logging alone does not change subscriptions.
+
+The ecommerce API uses the same audit contract in `api/app/whatsapp_usage.py`.
+Customer identity and `{company_id}` are passed from its OTP route. OTP values,
+message bodies, signed receipt links and tokens are excluded from usage records.
+Exact costs are not inferred from counts or template names; use Meta billing.
+
+## Manual sending policy
+
+WhatsApp is manual-only. The legacy `/api/whatsapp/webhook` verifies signed status payloads and acknowledges
+inbound messages without AI, media processing or replies. The signed Connect webhook still
+records inbound messages, delivery receipts and opt-outs without replying.
+The notification cron is a no-op; scanner, processor and delivery entry points
+reject with 409 before database/provider access. Saved settings cannot enable
+automation, quote sharing never queues it, and the notification UI disables it.
+Receipt Send sends one receipt only; automatic coupon follow-ups are removed and
+the old coupon endpoint returns 410. Manual receipt and pending-payment routes
+require a same-origin request, authentication and authorized source-company scope.
+Connect manual sends retain their existing consent, origin, scope and deduplication checks.
+Express WhatsApp OTP sends remain disabled (503). Customer-requested ecommerce
+API login OTPs are enabled as an explicit exception. These
+changes require deploying the relevant services; existing Meta subscriptions are
+not modified by a local edit.
+
+The notification sections below describe the retained feature data/configuration,
+not an available automatic delivery path.
+
+
 `layouts/default.vue` shows **Connect** in expanded and collapsed sidebars for
 administrators/managers when the company selects it and WhatsApp Business under
 Settings → Sidebar. Connect defaults to disabled; direct access remains at
@@ -48,6 +107,7 @@ encryption key belongs in public Nuxt configuration or source control.
 | `WHATSAPP_APP_SECRET` | App secret; token inspection/code exchange and webhook HMAC |
 | `WHATSAPP_SIGNUP_CONFIG_ID` | Facebook Login for Business configuration ID; required only for Embedded Signup, not existing-token connection |
 | `WHATSAPP_ENCRYPTION_KEY` | Dedicated random secret of at least 32 characters; AES-256-GCM credential/cookie encryption |
+| `WHATSAPP_VERIFY_TOKEN` | Optional receive-only legacy webhook verification token; falls back to `WHATSAPP_CONNECT_VERIFY_TOKEN` |
 | `WHATSAPP_CONNECT_VERIFY_TOKEN` | Random webhook verification string; enter the same value in Meta |
 | `WHATSAPP_GRAPH_VERSION` | Optional Graph API version, default `v25.0`; keep compatible with the Meta app |
 | `WHATSAPP_NOTIFICATION_ORIGIN` | Public Markit HTTPS origin for automatic invoice/quote links; no path or credentials |
@@ -240,46 +300,29 @@ replace billing/coupon/OTP routes.
 Message content and recipient numbers are business data. Disconnect retains them;
 company deletion cascades through the connection/message foreign keys. No separate
 retention timer or bulk campaign automation is included. Customer notification
-permissions and STOP processing are described below. Existing manual invoice/OTP
-sends continue using the older shared sender; automatic customer notifications use
-the connected company's sender.
+permissions and STOP processing are described below. Manual invoice sends use the shared sender. Express OTP sends remain disabled;
+customer-requested ecommerce API login OTPs remain enabled.
 
 ## Automatic customer notifications
 
-The **Notifications** tab is implemented by `WhatsAppNotifications.vue`,
-`utils/whatsapp-notifications.ts` and the server notification/source helpers.
-It covers sales/invoices, quote sharing, order/shipping/payment state, grouped
-coverage activation, installation appointments/completion, maintenance and expiry
-reminders, service claims/visits/invoices, receipts/reversals, returns/replacements
-and feedback. Administrators/managers can configure every event and template,
-record client permissions, book installation and inspect delivery activity.
+Automatic delivery is disabled. The Notifications tab in
+`components/Connect/WhatsAppNotifications.vue` retains
+client permission records, installation bookings and historical delivery activity.
+Event/template controls and Process notifications now are disabled. The settings
+API always reports `manualOnly:true` and `enabled:false`, and rejects activation.
+The cron acknowledges authorized runs without processing; scanner, processor and
+delivery functions reject before accessing the database/provider. Quote sharing
+never queues a message. There is no automatic worker send implementation.
 
-`WhatsAppNotificationSettings`, `WhatsAppNotificationContact`,
-`WhatsAppNotificationSource`, `WhatsAppNotificationOutbox` and
-`WhatsAppInstallationAppointment` are authoritative in `schema.zmodel`.
-Migration `20261118160000_whatsapp_notifications` is prepared only and requires
-separate authorization. It depends on the base Connect tables; neither runtime nor
-tests install them. The settings endpoint reports readiness before controls appear.
+The existing `WhatsAppNotification*` and `WhatsAppInstallationAppointment` models
+remain authoritative in `schema.zmodel`; this policy requires no schema changes.
+Client permissions keep an international recipient and saved client-phone
+fingerprint. Signed STOP/UNSUBSCRIBE still revokes permissions once per incoming
+Meta ID. The signed webhook stores inbound messages/statuses without replying.
 
-A five-minute protected cron reads committed business state with keyset pagination,
-so public storefront and carrier updates do not depend on browser sends. Source
-observations baseline historical records on activation and coalesce intermediate
-changes between runs. Stable hashed company event keys deduplicate queue writes.
-Quote share also queues its revision-bound event in the share transaction when this
-company feature is enabled. The worker commits its intent before Meta, checks current
-permissions/source/rule/connection again, and shares the existing webhook connection
-lock. Definite failures, obsolete entries and unknown sends remain visible.
-
-Client permissions record an explicit international recipient and saved client-phone
-fingerprint. Changes to that phone invalidate the record. Service and Marketing
-permissions are separate. Signed STOP/UNSUBSCRIBE revokes both, deduplicated by inbound
-Meta ID and bounded by the permission timestamp. Automatic templates use four body
-values: client, company, update title and details; ownership and approval are checked
-against the company's WABA. Feedback requires a Marketing template/permission.
-
-See [setup, timing and operational contracts](WHATSAPP-NOTIFICATIONS.md).
-`npm run test:whatsapp-notifications` checks types, event and delivery behavior,
-seller/cron/webhook access and the actual notification controls in Chromium.
+See [retained notification data and historical setup](WHATSAPP-NOTIFICATIONS.md).
+`npm run test:whatsapp-notifications` checks manual-only enforcement, signed
+webhook processing, manual sends, authorization and the disabled controls in Chromium.
 
 ## App Review recording
 

@@ -1,5 +1,19 @@
 # Storetools — Nuxt Server API Routes + Server Utilities
 
+WhatsApp is manual-only except customer-requested ecommerce login OTPs. Legacy
+webhooks acknowledge inbound messages and process signed delivery statuses without
+replies. Notification cron sends nothing; automation entry points reject with 409.
+Coupon follow-ups are removed and the retired coupon endpoint returns 410. Manual
+receipt/reminder sends require same-origin authentication and company/source access.
+
+`GET /api/whatsapp-usage` requires administrator/manager company access. Inclusive
+India `from`/`to` dates, source, status and page filter persisted metadata for receipts,
+reminders, ecommerce OTPs, native Connect sends and older invoice logs. Returns
+`{rows,summary,page,pageSize:50,timezone}`. Durable usage intents must be saved before
+shared-sender Meta calls; uncertain responses are not retried. No tokens, OTP values,
+message bodies or signed receipt links are returned. See `ARCH-connect-whatsapp.md`.
+
+
 ## Sidebar settings
 
 `GET/PUT /api/settings/sidebar-navigation` reads/saves company sidebar choices through `server/utils/sidebar-navigation.ts`. Reads require active membership and authorized company scope. Same-origin writes require a live admin/manager role, strict preferences, a company row lock, matching JSON revision and transactional backup under GeneralPreference `sidebar-navigation/defaults-backup`. Generic generated mutations of this namespace are rejected. No runtime DDL or schema migration is involved. See `ARCH-sidebar-navigation.md`.

@@ -471,6 +471,7 @@ const sendPendingWhatsappApi = async (row: any) => {
     await $fetch('/api/whatsapp/send-pending-template', {
       method: 'POST',
       body: {
+        companyId: row?.companyId || useAuth().session.value?.companyId,
         phone,
         name: row?.account?.name || 'Customer',
         billName: useAuth().session.value?.companyName || '',

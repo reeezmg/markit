@@ -648,17 +648,7 @@ const send = async() => {
         },
       })
       if (!sent?.success) throw new Error(sent?.message || 'Could not send the receipt PDF. Please retry.')
-      if (Array.isArray(printData.generatedCoupons) && printData.generatedCoupons.length) {
-        await $fetch('/api/whatsapp/send-coupon-message', {
-          method: 'POST',
-          body: {
-            phone: printData.clientPhone,
-            name: printData.clientName,
-            companyName: printData.companyName,
-            coupons: printData.generatedCoupons,
-          },
-        })
-      }
+
   toast.add({
         title: 'Receipt Sent Success!',
         color: 'green',

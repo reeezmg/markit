@@ -1,5 +1,12 @@
 # Client WhatsApp notifications
 
+**Disabled by the manual-only sending policy.** The cron sends nothing; scanner,
+processor and worker entry points reject with 409, and settings cannot enable
+automation. Quote sharing no longer queues notifications. Contacts, appointments
+and historical activity remain available. Use an explicit document Send action
+or Connect manual sender for each message. The historical installation/event
+description below does not enable delivery.
+
 This is a prepared local feature. Database installation and live company activation
 are separate steps. No request, build or test installs its database structures.
 
@@ -106,8 +113,9 @@ does not send missed historical sales, appointments or feedback.
 All new tables deny generated-model access. Dedicated administrator/manager endpoints
 under `/api/whatsapp-notifications/:action` enforce company access, same-origin writes
 and no-store responses. The protected cron operates only on enabled active companies.
-The original shared-number billing, coupon and OTP actions remain separate from this
-company-owned automation; clicking a manual Send is an additional intentional send.
+Manual billing receipt sends remain separate. Automatic coupon follow-ups and
+Express WhatsApp OTP delivery are disabled. Ecommerce API login OTPs are enabled
+as an explicit exception for customer-requested authentication.
 
 ## Verification
 

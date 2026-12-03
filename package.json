@@ -91,7 +91,7 @@
         "test:sales-after-sales": "node tests/run-sales-after-sales.mjs",
         "test:sales-after-sales:browser": "node tests/run-sales-after-sales.mjs --browser-only",
         "test:after-sales:db": "tsx --tsconfig tests/tsconfig.after-sales.json --test --test-concurrency=1 tests/after-sales.integration.test.ts tests/after-sales-api.integration.test.ts",
-        "test:whatsapp-notifications": "vue-tsc -p tests/tsconfig.connect-whatsapp.json && tsx --tsconfig tests/tsconfig.connect-whatsapp.json --test tests/connect-whatsapp.test.ts tests/whatsapp-notifications.test.ts && node tests/run-connect-whatsapp-browser.mjs whatsapp-notifications-browser.html",
+        "test:whatsapp-notifications": "vue-tsc -p tests/tsconfig.connect-whatsapp.json && tsx --tsconfig tests/tsconfig.connect-whatsapp.json --test tests/connect-whatsapp.test.ts tests/whatsapp-notifications.test.ts tests/whatsapp-manual-only.test.ts tests/whatsapp-usage.test.ts tests/receipt-pdf-sharing.test.ts && node tests/run-connect-whatsapp-browser.mjs whatsapp-notifications-browser.html && node tests/run-connect-whatsapp-browser.mjs whatsapp-usage-browser.html",
         "test:crm": "vue-tsc -p tests/tsconfig.crm.json && tsx --tsconfig tests/tsconfig.crm.json --test --test-concurrency=1 tests/crm.test.ts && node tests/run-crm-browser.mjs",
         "test:crm:mobile": "node tests/run-crm-browser.mjs --mobile",
         "test:sidebar-navigation": "vue-tsc -p tests/tsconfig.sidebar-navigation.json && tsx --tsconfig tests/tsconfig.sidebar-navigation.json --test --test-concurrency=1 tests/sidebar-navigation.test.ts && node tests/run-sidebar-navigation-browser.mjs",

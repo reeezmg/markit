@@ -73,6 +73,7 @@ Marketplace, delivery and Express-server docs are owned by the repository-level 
 | Coupon generation server API | `ARCH-storetools-api.md` — coupons/generate |
 | Cart sync API | `ARCH-storetools-api.md` — cart/ routes |
 | WhatsApp template / webhook | `ARCH-storetools-api.md` — whatsapp/ routes |
+| WhatsApp usage logs / message counts / ecommerce OTP usage / delivery history | `ARCH-connect-whatsapp.md` - Usage logs |
 | Tech Provider / Connect / WhatsApp business onboarding / Embedded Signup | `ARCH-connect-whatsapp.md` |
 | Instagram / Instagram Login / Instagram inbox and replies | `ARCH-connect-instagram.md` |
 | Client WhatsApp automation / service reminders / notification permissions / delivery queue | `ARCH-connect-whatsapp.md` + `WHATSAPP-NOTIFICATIONS.md` |

@@ -1,12 +1,12 @@
-import { randomUUID, createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { createError } from 'h3'
 import { pool } from '../db'
 import { graph, connectionToken } from './connect-whatsapp'
 import { normalizeRecipient } from './connect-whatsapp-security'
-import { readNotificationFacts } from './whatsapp-notification-sources'
-import { notificationEvents, normalizeNotificationRules, planNotifications, notificationStillRelevant, marketingEvent, eventLabel, type NotificationFact, type PlannedNotification } from '../../utils/whatsapp-notifications'
+import { notificationEvents, normalizeNotificationRules, marketingEvent, eventLabel, type NotificationFact, type PlannedNotification } from '../../utils/whatsapp-notifications'
 import { createReceiptShare } from './receiptShare'
 import { createQuoteShare } from './quote-share'
+import { rejectWhatsAppAutomation } from './whatsapp-send-policy'
 
 type Db={query:(sql:string,args?:any[])=>Promise<any>}
 export async function notificationsReady(db:Db=pool){
@@ -46,79 +46,30 @@ export function notificationOrigin(){
   return url.origin
 }
 export async function notificationSettings(company:string){
-  if(!await notificationsReady())return {ready:false,enabled:false,rules:normalizeNotificationRules({}),events:notificationEvents}
+  if(!await notificationsReady())return {ready:false,manualOnly:true,enabled:false,rules:normalizeNotificationRules({}),events:notificationEvents}
   const row=(await pool.query('SELECT * FROM whatsapp_notification_settings WHERE company_id=$1',[company])).rows[0]
-  return {ready:true,enabled:!!row?.enabled,rules:normalizeNotificationRules(row?.rules||{}),activatedAt:row?.activated_at,events:notificationEvents,originConfigured:!!process.env.WHATSAPP_NOTIFICATION_ORIGIN}
+  return {ready:true,manualOnly:true,enabled:false,rules:normalizeNotificationRules(row?.rules||{}),activatedAt:row?.activated_at,events:notificationEvents,originConfigured:!!process.env.WHATSAPP_NOTIFICATION_ORIGIN}
 }
 export async function saveNotificationSettings(company:string,actor:string,body:any){
+  if(body?.enabled)rejectWhatsAppAutomation()
   await requireNotificationsReady()
   if(typeof body.enabled!=='boolean')throw fail('Choose whether notifications are enabled.')
-  const rules=normalizeNotificationRules(body.rules),conn=(await pool.query('SELECT * FROM connect_whatsapp_connections WHERE company_id=$1',[company])).rows[0]
-  if(body.enabled){
-    if(!conn?.active||!conn.subscribed)throw fail('Connect and subscribe this company’s WhatsApp number first.')
-    notificationOrigin()
-    if(['sale_created','service_invoice','payment_received','payment_reversed','return_completed'].some(event=>rules[event].enabled))createReceiptShare('configuration-check',company)
-    if(rules.quote_shared.enabled)createQuoteShare('configuration-check',company,'configuration-check')
-    const checked=new Map<string,any>()
-    for(const [event,rule]of Object.entries(rules))if(rule.enabled){
-      if(!checked.has(rule.templateId))checked.set(rule.templateId,await ownedNotificationTemplate(conn,rule.templateId,event))
-      else validateNotificationTemplate(checked.get(rule.templateId),event)
-    }
-  }
+  const rules=normalizeNotificationRules(body.rules)
   const db=await pool.connect()
   try{
     await db.query('BEGIN');await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',['wa-notifications:'+company])
-    const old=(await db.query('SELECT enabled FROM whatsapp_notification_settings WHERE company_id=$1 FOR UPDATE',[company])).rows[0]
-    // Baseline existing records before activation/re-activation. No historical sale or job blast.
-    if(body.enabled&&!old?.enabled){
-      for(const fact of await readNotificationFacts(db,company))await observeFact(db,company,fact)
-    }
     await db.query(`INSERT INTO whatsapp_notification_settings(company_id,enabled,rules,updated_by,updated_at) VALUES($1,$2,$3::jsonb,$4,now())
       ON CONFLICT(company_id) DO UPDATE SET enabled=excluded.enabled,rules=excluded.rules,updated_by=excluded.updated_by,updated_at=now(),
       activated_at=CASE WHEN NOT whatsapp_notification_settings.enabled AND excluded.enabled THEN now() ELSE whatsapp_notification_settings.activated_at END`,[company,body.enabled,JSON.stringify(rules),actor])
     if(!body.enabled)await db.query("UPDATE whatsapp_notification_outbox SET status='CANCELLED',reason='Notifications paused',updated_at=now() WHERE company_id=$1 AND status='QUEUED'",[company])
-    if(body.enabled&&!old?.enabled)await db.query("UPDATE whatsapp_notification_outbox SET status='QUEUED',reason='',updated_at=now() WHERE company_id=$1 AND status='CANCELLED' AND reason='Notifications paused' AND available_at>now() AND expires_at>now()",[company])
     await db.query('COMMIT')
   }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
   return notificationSettings(company)
 }
-async function observeFact(db:Db,company:string,fact:NotificationFact){
-  await db.query(`INSERT INTO whatsapp_notification_sources(company_id,source_type,source_id,snapshot) VALUES($1,$2,$3,$4::jsonb)
-    ON CONFLICT(company_id,source_type,source_id) DO UPDATE SET snapshot=excluded.snapshot,observed_at=now()`,[company,fact.type,fact.id,JSON.stringify(fact)])
-}
-async function enqueue(db:Db,company:string,event:PlannedNotification){
-  return db.query(`INSERT INTO whatsapp_notification_outbox(id,company_id,event_key,event_type,source_type,source_id,client_id,payload,available_at,expires_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10) ON CONFLICT(company_id,event_key) DO NOTHING RETURNING id`,
-    [randomUUID(),company,createHash('sha256').update(event.key).digest('hex'),event.type,event.sourceType,event.sourceId,event.clientId,JSON.stringify(event),event.availableAt,event.expiresAt])
-}
-/** Called inside a quote-share transaction, never performs an external send. */
-export async function enqueueQuoteNotification(db:Db,company:string,quote:any){
-  if(!await notificationsReady(db))return
-  const settings=(await db.query('SELECT enabled,rules FROM whatsapp_notification_settings WHERE company_id=$1',[company])).rows[0]
-  if(!settings?.enabled||!settings.rules?.quote_shared?.enabled)return
-  const now=Date.now()
-  if(!quote.clientId)return
-  await enqueue(db,company,{type:'quote_shared',key:'quote_shared:quote:'+quote.id+':'+quote.clientId+':'+quote.revision,sourceType:'quote',sourceId:quote.id,clientId:quote.clientId,guard:{revision:quote.revision},availableAt:new Date(now).toISOString(),expiresAt:new Date(now+86400000).toISOString()})
-}
-export async function scanNotifications(company:string,now=new Date()){
-  const db=await pool.connect();let queued=0
-  try{
-    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ')
-    const lock=(await db.query('SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked',['wa-notifications:'+company])).rows[0]
-    if(!lock?.locked){await db.query('ROLLBACK');return {queued:0,busy:true}}
-    const settings=(await db.query('SELECT * FROM whatsapp_notification_settings WHERE company_id=$1',[company])).rows[0]
-    if(!settings?.enabled){await db.query('COMMIT');return {queued:0}}
-    const previous=(await db.query('SELECT source_type,source_id,snapshot FROM whatsapp_notification_sources WHERE company_id=$1',[company])).rows
-    const before=new Map(previous.map((r:any)=>[r.source_type+':'+r.source_id,r.snapshot as NotificationFact]))
-    for(const fact of await readNotificationFacts(db,company)){
-      for(const event of planNotifications(fact,before.get(fact.type+':'+fact.id) as NotificationFact|undefined,now,new Date(settings.activated_at).toISOString())){
-        if(settings.rules?.[event.type]?.enabled)queued+=(await enqueue(db,company,event)).rowCount
-      }
-      await observeFact(db,company,fact)
-    }
-    await db.query("UPDATE whatsapp_notification_outbox SET status='CANCELLED',reason='Notification expired',updated_at=now() WHERE company_id=$1 AND status='QUEUED' AND expires_at<=now()",[company])
-    await db.query('COMMIT');return {queued}
-  }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
+/** Sharing a document never schedules a WhatsApp message. */
+export async function enqueueQuoteNotification(_db:Db,_company:string,_quote:any){ return }
+export async function scanNotifications(_company:string,_now=new Date()):Promise<{queued:number;busy?:boolean}>{
+  rejectWhatsAppAutomation()
 }
 export async function saveNotificationContact(company:string,actor:string,body:any){
   await requireNotificationsReady()
@@ -178,66 +129,10 @@ export function notificationDetails(event:PlannedNotification,fact:NotificationF
   return detail.slice(0,Math.max(0,3000-links.length))+links
 }
 
-async function preflight(db:Db,company:string,row:any,now:Date){
-  const conn=(await db.query('SELECT * FROM connect_whatsapp_connections WHERE company_id=$1 FOR UPDATE',[company])).rows[0]
-  if(!conn?.active||!conn.subscribed)return {reason:'Company WhatsApp connection unavailable'}
-  const settings=(await db.query('SELECT * FROM whatsapp_notification_settings WHERE company_id=$1',[company])).rows[0]
-  const rule=settings?.rules?.[row.event_type]
-  if(!settings?.enabled||!rule?.enabled||!rule.templateId)return {reason:'Notification rule is disabled or incomplete'}
-  const contact=(await db.query(`SELECT n.*,c.name AS client_name,c.phone AS current_phone FROM whatsapp_notification_contacts n
-    JOIN company_clients cc ON cc.company_id=n.company_id AND cc.client_id=n.client_id JOIN clients c ON c.id=n.client_id AND NOT c.deleted
-    WHERE n.company_id=$1 AND n.client_id=$2 FOR UPDATE OF n`,[company,row.client_id])).rows[0]
-  if(!contact||contact.client_phone!==(contact.current_phone||'')||!(marketingEvent(row.event_type)?contact.marketing_consent:contact.service_consent))return {reason:'Client permission is missing, withdrawn or belongs to an earlier phone number'}
-  const fact=(await readNotificationFacts(db,company,{type:row.source_type,id:row.source_id}))[0]
-  if(!notificationStillRelevant(row.payload,fact,now))return {reason:'Source changed, was cancelled or is no longer due'}
-  return {conn,rule,contact,fact}
+/** Legacy callers cannot bypass the manual-only policy. */
+export async function deliverNotification(_company:string,_id:string,_now=new Date()):Promise<{accepted?:boolean;skipped?:boolean;failed?:boolean;status?:string}>{
+  rejectWhatsAppAutomation()
 }
-
-/** Intent commits before POST; uncertain/crashed sends never return to QUEUED. */
-export async function deliverNotification(company:string,id:string,now=new Date()){
-  const db=await pool.connect();let attempted=false,intent=false
-  try{
-    await db.query('BEGIN')
-    await db.query('SELECT id FROM connect_whatsapp_connections WHERE company_id=$1 FOR UPDATE',[company])
-    const row=(await db.query("SELECT * FROM whatsapp_notification_outbox WHERE id=$1 AND company_id=$2 AND status='QUEUED' AND available_at<=now() FOR UPDATE SKIP LOCKED",[id,company])).rows[0]
-    if(!row){await db.query('COMMIT');return {skipped:true}}
-    const state=await preflight(db,company,row,now)
-    if(state.reason){await db.query("UPDATE whatsapp_notification_outbox SET status='SKIPPED',reason=$3,updated_at=now() WHERE id=$1 AND company_id=$2",[id,company,state.reason]);await db.query('COMMIT');return {skipped:true}}
-    const template=await ownedNotificationTemplate(state.conn,state.rule.templateId,row.event_type)
-    if(template.category==='MARKETING'&&!state.contact.marketing_consent)throw fail('Client has not permitted marketing messages.')
-    const companyName=(await db.query('SELECT name FROM companies WHERE id=$1',[company])).rows[0]?.name||''
-    const payload={messaging_product:'whatsapp',to:state.contact.recipient,type:'template',template:{name:template.name,language:{code:template.language},components:[{type:'body',parameters:[state.contact.client_name,companyName,eventLabel(row.event_type),notificationDetails(row.payload,state.fact!,company)].map(text=>({type:'text',text:String(text||'—')}))}]}}
-    await db.query(`INSERT INTO connect_whatsapp_messages(id,connection_id,recipient,direction,kind,content,status,consent_at,actor_id)
-      VALUES($1,$2,$3,'outbound','template',$4::jsonb,'PENDING',now(),'notification-worker')`,[id,state.conn.id,state.contact.recipient,JSON.stringify(payload)])
-    await db.query("UPDATE whatsapp_notification_outbox SET status='SENDING',message_id=$1,updated_at=now() WHERE id=$1 AND company_id=$2",[id,company])
-    await db.query('COMMIT');intent=true
-    await db.query('BEGIN')
-    // Same connection lock as signed receipts and opt-out processing.
-    const current=await preflight(db,company,row,now)
-    if(current.reason||current.contact.recipient!==state.contact.recipient||current.rule.templateId!==state.rule.templateId||template.category==='MARKETING'&&!current.contact.marketing_consent||JSON.stringify(current.fact)!==JSON.stringify(state.fact))throw createError({statusCode:409,statusMessage:'Notification changed before delivery'})
-    attempted=true
-    const result=await graph(`${current.conn.phone_id}/messages`,connectionToken(current.conn),'POST',payload)
-    const metaId=result.messages?.[0]?.id
-    if(!metaId)throw Error('Meta did not confirm a message ID')
-    await db.query("UPDATE connect_whatsapp_messages SET status='ACCEPTED',meta_id=$2,status_at=now() WHERE id=$1",[id,metaId])
-    await db.query("UPDATE whatsapp_notification_outbox SET status='ACCEPTED',reason='',updated_at=now() WHERE id=$1 AND company_id=$2",[id,company])
-    await db.query('COMMIT');return {accepted:true}
-  }catch(error:any){
-    await db.query('ROLLBACK')
-    const definiteRejection=error.statusCode===502&&Number(error.data?.httpStatus)>=400&&Number(error.data?.httpStatus)<500
-    const status=attempted&&!definiteRejection?'UNKNOWN':'FAILED'
-    const reason=attempted?(status==='UNKNOWN'?'Delivery unconfirmed; check activity before another send.':'Meta rejected the message; check its template/account.'):String(error.statusMessage||error.message||'Notification could not be prepared').slice(0,400)
-    if(intent)await db.query('UPDATE connect_whatsapp_messages SET status=$2,status_at=now() WHERE id=$1',[id,status])
-    await db.query("UPDATE whatsapp_notification_outbox SET status=$3,reason=$4,updated_at=now() WHERE id=$1 AND company_id=$2 AND status IN('QUEUED','SENDING')",[id,company,status,reason])
-    return {failed:true,status}
-  }finally{db.release()}
-}
-export async function processNotifications(company:string){
-  await requireNotificationsReady()
-  const scan=await scanNotifications(company)
-  // A worker interrupted after its durable intent may have contacted Meta.
-  await pool.query("UPDATE whatsapp_notification_outbox SET status='UNKNOWN',reason='Worker interrupted; check message activity before sending again.',updated_at=now() WHERE company_id=$1 AND status='SENDING' AND updated_at<now()-interval '10 minutes'",[company])
-  const queued=(await pool.query("SELECT id FROM whatsapp_notification_outbox WHERE company_id=$1 AND status='QUEUED' AND available_at<=now() ORDER BY available_at,id LIMIT 10",[company])).rows
-  const deliveries:any[]=[];for(const row of queued)deliveries.push(await deliverNotification(company,row.id))
-  return {...scan,deliveries}
+export async function processNotifications(_company:string):Promise<{queued:number;deliveries:any[]}>{
+  rejectWhatsAppAutomation()
 }

@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { createError } from 'h3';
 import * as shares from '../server/utils/receiptShare';
+import { sendWithWhatsAppUsage } from '../server/utils/whatsapp-usage';
 import { receiptPdfBuffer } from '../server/utils/receiptPdf';
 
 const require = createRequire(import.meta.url);
@@ -32,6 +33,8 @@ function fixture(invoice = false) {
       return { companyId: 'company-a' };
     } },
     '~/server/utils/receiptShare': shares,
+    '../../utils/whatsapp-usage': { sendWithWhatsAppUsage: (context: any, send: any) => sendWithWhatsAppUsage(context, send, modules['~/server/db'].pool) },
+    '../../utils/whatsapp-send-policy': { requireManualWhatsAppOrigin: () => {} },
     '~/server/db': {pool:{query:async(sql:string,values:any[])=>{
       calls.push(['sql',sql,values]);return {rows:sql.includes('SELECT invoice_code')&&invoice?[{invoice_code:'INV-1'}]:[]}
     }}},
@@ -50,7 +53,7 @@ function fixture(invoice = false) {
       process: { env: { WHATSAPP_PHONE_ID: 'test-phone-id', WHATSAPP_TOKEN: 'test-token' } },
       console: { error: () => {} },
       requireAuthSession:async()=>({data:{id:'staff',companyId:'company-a'}}),
-      $fetch: async (_: string, options: any) => { calls.push(['whatsapp', options.body]); if (whatsappFails) throw Error('Provider unavailable'); return { id: 'mock-message' }; },
+      $fetch: async (_: string, options: any) => { calls.push(['whatsapp', options.body]); if (whatsappFails) throw Error('Provider unavailable'); return { messages: [{ id: 'mock-message' }] }; },
     });
     return exports.default;
   }
@@ -102,10 +105,10 @@ test('invoice sending records its own status without changing the invoice or rec
     const f=fixture(true)
     const share=await f.post({body:{billId:'bill-a',companyId:'company-a',pdf}})
     await f.send({body:{receiptId:share.receiptId,companyId:'company-a',phone:'9999999999'}})
-    let audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes('INSERT INTO accountant_v2_accountant_audit'))
+    let audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes("'invoice-send'"))
     assert.equal(JSON.parse(audit[0][2][4]).status,'Sent')
     f.failWhatsApp();await f.send({body:{receiptId:share.receiptId,companyId:'company-a',phone:'9999999999'}})
-    audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes('INSERT INTO accountant_v2_accountant_audit'))
+    audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes("'invoice-send'"))
     assert.equal(JSON.parse(audit[1][2][4]).status,'Failed')
     for(const call of f.calls.filter(c=>c[0]==='sql'))assert.doesNotMatch(call[1],/(?:UPDATE bills|INSERT INTO payments|UPDATE items)/)
   }finally{if(previous===undefined)delete process.env.RECEIPT_SHARE_SECRET;else process.env.RECEIPT_SHARE_SECRET=previous}

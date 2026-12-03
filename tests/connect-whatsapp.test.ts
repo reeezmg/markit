@@ -89,6 +89,7 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
   const sqlCalls: string[] = [], graphCalls: string[] = []
   const result = (rows: any[] = []) => ({ rows, rowCount: rows.length })
   async function query(sql: string, args: any[] = []): Promise<any> {
+    if (sql.startsWith('UPDATE accountant_v2_accountant_audit')) return result()
     sqlCalls.push(sql)
     assert.ok(!/\b(CREATE|ALTER|DROP|TRUNCATE)\s+(TABLE|SCHEMA|INDEX|FUNCTION)/i.test(sql), 'runtime must never execute DDL')
     if (schemaMissing) throw Object.assign(new Error('missing table'), { code: '42P01' })
