@@ -7,6 +7,14 @@ export const receiptRollSizes = [
   { label: '80 mm roll / 72 mm printable', width: 72 },
   { label: '80 mm printable', width: 80 },
 ];
+export const receiptPaperSizes = [
+  ...receiptRollSizes,
+  ...Object.entries(sheetPaper).map(([name, [width, height]]) => ({
+    label: `${name === 'B5' ? 'ISO B5' : name} sheet (${width} x ${height} mm)`,
+    width,
+    height,
+  })),
+];
 export const labelPaperSizes = [[40, 30], [50, 25], [50, 30], [50, 38], [60, 40], [80, 50], [100, 150]]
   .map(([width, height]) => ({ label: `${width} x ${height} mm`, width, height }));
 

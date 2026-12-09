@@ -104,7 +104,7 @@ Other workflows: [Bank statement upload/classification/execution](<apps/finance/
 
 | Chapter | Find these topics here |
 |---|---|
-| [WhatsApp Business](<apps/connect/whatsapp-business/README.md>) | Company connection, messaging workspace, notification behavior and readiness |
+| [WhatsApp Business](<apps/connect/whatsapp-business/README.md>) | Company connection, messaging workspace, notification behavior and [usage logs](apps/connect/whatsapp-business/WHATSAPP.md#usage-logs) |
 | [Instagram](<apps/connect/instagram/README.md>) | Connection, conversations, replies and channel setup |
 
 ## Similar names: choose the right owner

@@ -18,7 +18,7 @@ const inheritedLock = computed(() => props.node.locked && !props.node.model.lock
       <button type="button" class="layer-action" :aria-label="`${node.model.locked ? 'Unlock' : 'Lock'} layer ${node.id}`" :disabled="disabled || inheritedLock" @click="emit('lock', node.id)"><Lock v-if="node.locked" /><LockOpen v-else /></button>
       <div v-if="!node.key" class="layer-order"><button type="button" :disabled="disabled || node.locked || index === 0" :aria-label="`Move section ${node.id} up`" @click="emit('move', node.id, -1)">↑</button><button type="button" :disabled="disabled || node.locked || index === count - 1" :aria-label="`Move section ${node.id} down`" @click="emit('move', node.id, 1)">↓</button></div>
     </div>
-    <ul v-if="node.children.length" v-show="expanded" class="child-layers"><LayerTree v-for="child in node.children" :key="child.id" :node="child" :depth="depth + 1" :selected-ids="selectedIds" :disabled="disabled" @select="(id, event) => emit('select', id, event)" @visibility="emit('visibility', $event)" @lock="emit('lock', $event)" @move="(id, direction) => emit('move', id, direction)" @drag="emit('drag', $event)" @drop="emit('drop', $event)" /></ul>
+    <ul v-if="node.children.length" v-show="expanded" class="child-layers"><DocumentDesignerLayerTree v-for="child in node.children" :key="child.id" :node="child" :depth="depth + 1" :selected-ids="selectedIds" :disabled="disabled" @select="(id, event) => emit('select', id, event)" @visibility="emit('visibility', $event)" @lock="emit('lock', $event)" @move="(id, direction) => emit('move', id, direction)" @drag="emit('drag', $event)" @drop="emit('drop', $event)" /></ul>
   </li>
 </template>
 <style scoped>

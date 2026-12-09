@@ -46,11 +46,11 @@ test('pending-payment sender checks authentication and source-company access bef
     '../../features/connect/whatsapp/whatsapp-usage': { sendWithWhatsAppUsage: (context: any, send: any) => sendWithWhatsAppUsage(context, send, auditDb) },
     h3: { ...require('h3'), defineEventHandler: (fn: any) => fn, readBody: async (e: any) => e.body },
     '../../features/connect/whatsapp/whatsapp-send-policy': { requireManualWhatsAppOrigin },
-    '../../utils/organizationReadScope': { getReadCompanyId: async () => {
+    '../../../../../server/utils/organizationReadScope': { getReadCompanyId: async () => {
       if (!authorized) throw Object.assign(Error('Unauthorized'), { statusCode: 401 })
       return 'company-a'
     } },
-    '../../db': { pool: { query: async (_sql: string, args: any[]) => {
+    '../../../../../server/db': { pool: { query: async (_sql: string, args: any[]) => {
       assert.deepEqual(Array.from(args), ['bill-a', 'company-a'])
       return { rows: billFound ? [{ id: 'bill-a' }] : [] }
     } } },

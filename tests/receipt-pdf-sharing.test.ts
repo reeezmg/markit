@@ -45,7 +45,7 @@ function fixture(invoice = false) {
     },
   };
   function load(file: string) {
-    const source = readFileSync(new URL('../server/api/' + file, import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../apps/' + file, import.meta.url), 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const exports: any = {};
     vm.runInNewContext(code, {
@@ -57,7 +57,7 @@ function fixture(invoice = false) {
     });
     return exports.default;
   }
-  return { calls, post: load('billSale/share-receipt.post.ts'), get: load('receipt-share.get.ts'), send: load('whatsapp/send-payment-template.post.ts'),
+  return { calls, post: load('erp/server/api/billSale/share-receipt.post.ts'), get: load('erp/server/api/receipt-share.get.ts'), send: load('connect/server/api/whatsapp/send-payment-template.post.ts'),
     deny: () => { allowAccess = false; }, removeBill: () => { billExists = false; }, failUpload: () => { uploadFails = true; }, failWhatsApp: () => { whatsappFails = true; } };
 }
 
