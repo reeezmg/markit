@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { nextTick } from 'vue'
 import { composable, harness, edit, row, plain } from './harness'
-import { billDiscountValue, billAdjustmentValue, splitBillDiscount } from '../../utils/bill-adjustments'
+import { billDiscountValue, billAdjustmentValue, splitBillDiscount } from '../../apps/erp/features/erp/billing/shared/utils/bill-adjustments'
 import { receiptSummary } from '../../utils/receipt-summary'
 
 for (const [discount, expected] of [[0, 200], [10, 180], [-5, 195], ['+50', 200], ['', 200], ['bad', 200]] as const) {
   for (const page of ['billing', 'edit']) test(`${page}: total with discount ${JSON.stringify(discount)}`, async t => {
-    const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
+    const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
     const d = h.result
     d.items.value = [row({ qty: 2, value: 200 })]; d.discount.value = discount
     if (page === 'billing') assert.equal(d.grandTotal.value, expected)
@@ -18,14 +18,14 @@ for (const [discount, expected] of [[0, 200], [10, 180], [-5, 195], ['+50', 200]
   })
 }
 test('returns and redeemed amount reduce totals, blank row does not count', t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
   const d = h.result
   d.items.value = [row({ qty: 3, value: 300 }), row({ qty: 1, return: true, value: 100 }), row({ name: '', category: [], rate: 0, value: 0 })]
   d.redeemedAmt.value = 20
   assert.equal(d.subtotal.value, 200); assert.equal(d.returnAmt.value, 100); assert.equal(d.grandTotal.value, 180); assert.equal(d.tQty.value, 4)
 })
 test('draft bootstrap, persistence, switching, limit, deletion, reset', async t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
   const d = h.result
   assert.equal(d.draftBills.value.length, 1)
   d.items.value = [row()]; d.discount.value = -5; d.adjustment.value = 20; d.customerNotes.value = 'Customer note'; d.termsAndConditions.value = 'Receipt terms'; await nextTick()
@@ -43,7 +43,7 @@ test('draft bootstrap, persistence, switching, limit, deletion, reset', async t 
   assert.equal(d.customerNotes.value, ''); assert.equal(d.termsAndConditions.value, '')
 })
 test('discount and signed adjustment combine independently in billing and edit totals', t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
   const d = h.result; d.items.value = [row({ rate: 200, value: 200 })]
   const e = harness(edit, ['grandTotal'], d); t.after(e.stop)
   for (const [discount, adjustment, expected] of [[2, 2, 198], [2, -2, 194], [-2, 2, 200], [-2, -2, 196], [0, 2, 202], [0, -2, 198], [2.5, 0.25, 195.25]]) {
@@ -59,20 +59,20 @@ test('discount and signed adjustment combine independently in billing and edit t
   assert.equal(receiptSummary({ ttvalue: 200, discount: 0, adjustment: 2 }).discountText, '+2.00')
 })
 test('legacy draft charges move into adjustment while preserving their total on reload', async t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
   const d = h.result
   d.items.value = [row()]; d.discount.value = '+20'; await nextTick()
   d.loadBill('1'); await nextTick()
   assert.equal(d.discount.value, 0); assert.equal(d.adjustment.value, 20); assert.equal(d.grandTotal.value, 120)
 })
 test('draft storage is isolated by company', t => {
-  const a = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(a.stop)
-  const b = composable('composables/useBillingDraft.ts', 'useBillingDraft', [], { useCompanyScope: () => ({ companyId: { value: 'branch' }, fetch() {} }) }); t.after(b.stop)
+  const a = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(a.stop)
+  const b = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft', [], { useCompanyScope: () => ({ companyId: { value: 'branch' }, fetch() {} }) }); t.after(b.stop)
   assert.notEqual(a.result.LOCAL_BILLS_KEY, b.result.LOCAL_BILLS_KEY)
 })
 
 test('billing mode preference survives new drafts, reset, draft switching and remount per company', async t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop); await h.mount()
   const d = h.result
   d.billingMode.value = 'invoice'; await nextTick()
   assert.equal(h.storage.get('markit_billing_mode:company'), 'invoice')
@@ -84,17 +84,17 @@ test('billing mode preference survives new drafts, reset, draft switching and re
   d.billingMode.value = 'paynow'; await nextTick()
   d.loadBill('1'); await nextTick()
   assert.equal(d.billingMode.value, 'paynow'); assert.equal(d.paymentMethod.value, 'Cash')
-  const reloaded = composable('composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage }); t.after(reloaded.stop); await reloaded.mount()
+  const reloaded = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage }); t.after(reloaded.stop); await reloaded.mount()
   assert.equal(reloaded.result.billingMode.value, 'paynow')
   reloaded.result.billingMode.value = 'invoice'; await nextTick()
-  const invoiceReload = composable('composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage }); t.after(invoiceReload.stop); await invoiceReload.mount()
+  const invoiceReload = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage }); t.after(invoiceReload.stop); await invoiceReload.mount()
   assert.equal(invoiceReload.result.billingMode.value, 'invoice'); assert.equal(invoiceReload.result.paymentMethod.value, 'Credit')
-  const branch = composable('composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage, useCompanyScope: () => ({ companyId: { value: 'branch' }, fetch() {} }) }); t.after(branch.stop); await branch.mount()
+  const branch = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft', [], { localStorage: h.context.localStorage, useCompanyScope: () => ({ companyId: { value: 'branch' }, fetch() {} }) }); t.after(branch.stop); await branch.mount()
   assert.equal(branch.result.billingMode.value, 'paynow')
   assert.equal(h.storage.get('markit_billing_mode:company'), 'invoice')
 })
 test('incomplete date snaps back; complete date commits', async t => {
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(h.stop)
   const d = h.result, before = d.date.value
   d.dateInput.value = ''; d.commitDateInput(); assert.equal(d.date.value, before)
   d.dateInput.value = '2026-09-15'; d.commitDateInput(); await nextTick(); assert.equal(d.dateInput.value, '2026-09-15')

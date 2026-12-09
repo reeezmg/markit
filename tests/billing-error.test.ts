@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { billingErrorMessage } from '../utils/billing-error'
+import { billingErrorMessage } from '../apps/erp/features/erp/billing/shared/utils/billing-error'
 
 const fallback = 'Unable to save the bill. Please try again.'
 

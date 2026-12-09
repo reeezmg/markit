@@ -36,6 +36,6 @@ The last NABEEL source amount is stored as 4974.99999999 and rounds to 4975.00; 
 
 - `sql/account-ledger-backfill.sql` inserts Paid expenses and distributor payments independently, without excluding payments linked to expenses. It also treats every non-CASH payment type as PRIMARY_BANK, including RETURN. These rules reproduce the Markit and reezc patterns; this does not establish when that SQL was executed historically.
 - `server/utils/account-ledger.ts`, `distributorPaymentLedgerRows`, also treats non-CASH payment types as PRIMARY_BANK without excluding RETURN.
-- The current `server/api/distributor/payments.post.ts` route assigns payment numbers and writes either the linked expense ledger representation or the payment representation. The unnumbered historical records differ from that current route's normal output.
+- The current `apps/erp/server/api/distributor/payments.post.ts` route assigns payment numbers and writes either the linked expense ledger representation or the payment representation. The unnumbered historical records differ from that current route's normal output.
 
 Record-level journal/source IDs are in `cash-bank-difference-trace.json`; `scripts/trace-cash-bank-differences.mjs` reproduces that trace using a read-only database transaction. Additional expense/date and same-amount candidate checks above were read-only queries. No balances, source rows or journals were changed.

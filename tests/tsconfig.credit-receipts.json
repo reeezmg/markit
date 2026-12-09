@@ -1,11 +1,11 @@
 {
   "extends": "./tsconfig.reports.json",
   "include": [
-    "../server/utils/bill-receipts.ts",
-    "../server/utils/bill-receipt-cleanup.ts",
-    "../utils/bill-credit.ts",
-    "../server/api/billSale/receipts.*.ts",
-    "../server/api/billSale/reverseReceipt.post.ts",
+    "../apps/erp/server/features/erp/billing/bill-receipts.ts",
+    "../apps/erp/server/features/erp/billing/bill-receipt-cleanup.ts",
+    "../apps/erp/features/erp/billing/shared/utils/bill-credit.ts",
+    "../apps/erp/server/api/billSale/receipts.*.ts",
+    "../apps/erp/server/api/billSale/reverseReceipt.post.ts",
     "./credit-receipt-globals.d.ts"
   ]
 }

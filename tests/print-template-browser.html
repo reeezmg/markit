@@ -7,20 +7,20 @@ button, input, select, textarea { font: inherit; color: inherit; } button { curs
 </style></head><body>
 <pre id="result">RUNNING</pre>
 <script type="module">
-import { barcodeFormatOptions } from '../utils/print-codes.ts';
-import { STANDARD_LABEL_ID, activeTemplate, defaultTemplate, monochromeBytes, noTaxReceiptTemplate, newElement, fieldValue, printElementMargins } from '../utils/print-templates.ts';
+import { barcodeFormatOptions } from '../apps/erp/features/print-design/shared/utils/print-codes.ts';
+import { STANDARD_LABEL_ID, activeTemplate, defaultTemplate, monochromeBytes, noTaxReceiptTemplate, newElement, fieldValue, printElementMargins } from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
 import { noTaxReceiptHtml } from '../utils/no-tax-receipt.ts';
-import { classicReceiptTemplate, taxlessReceiptTemplate } from '../utils/print-templates.ts';
+import { classicReceiptTemplate, taxlessReceiptTemplate } from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
 import { receiptPhotoFixture } from './receipt-photo-fixture.ts';
 import { receiptSummary } from '../utils/receipt-summary.ts';
 import { cachePrintSettings } from '../utils/load-print-template.client.ts';
-import { labelSampleData } from '../utils/label-variables.ts';
-import { receiptPaperSizes, labelPaperSizes, resizePrintPaper } from '../utils/print-paper.ts';
-import { renderPrintTemplate, templatePrintBytes, downloadTemplatePDF, createTemplatePDF, renderedTemplatePDF } from '../utils/print-template-renderer.client.ts';
+import { labelSampleData } from '../apps/erp/features/print-design/shared/utils/label-variables.ts';
+import { receiptPaperSizes, labelPaperSizes, resizePrintPaper } from '../apps/erp/features/print-design/shared/utils/print-paper.ts';
+import { renderPrintTemplate, templatePrintBytes, downloadTemplatePDF, createTemplatePDF, renderedTemplatePDF } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
 import { shareReceiptPDF } from '../utils/share-receipt.client.ts';
 import jsPDF from 'jspdf';
 import { createApp, defineComponent, h, nextTick } from 'vue';
-import LabelPreview from '../components/PrintTemplateLabels.vue';
+import LabelPreview from '../apps/erp/features/products/shared/components/PrintTemplateLabels.vue';
 import ReceiptPreview from '../components/PrintTemplateReceipt.vue';
 const check = (value, message) => { if (!value) throw Error(message); };
 const data = { companyName: 'Markit Sample Store', shopname: 'Markit', companyAddress: { street: 'Main Road', city: 'Kochi' }, gstin: 'SAMPLE', invoiceNumber: 'TEST-001', date: '2026-10-07T12:00:00Z', clientName: 'Sample Customer', productName: 'Cotton shirt', size: 'M', name: 'Sample', code: 'TEST-Printer', dprice: 1299, sprice: 1440, barcode: '313063057461', grandTotal: 99, paymentMethod: 'Cash', thankYouNote: 'Thank you for shopping!', entries: [{ description: 'Cotton shirt', qty: 1, mrp: 99, tvalue: 99, unit: 'Nos', tax: 5, hsn: '6109' }] };

@@ -14,6 +14,51 @@ generator client {
     provider      = "prisma-client-js"
 }
 
+// Independent builder control-plane storage. Installed ONLY in the independent
+// platform database, never in company databases or the existing Markit database.
+// Company packaging combines generated model SQL with unchanged native functions,
+// triggers, views and checks captured through read-only PostgreSQL catalogs.
+// Capturing definitions does not change posting behavior or authorize installation.
+// kind partitions validated aggregates; projectId is immutable scope. version is
+// optimistic concurrency; short advisory-locked commands bound launch capacity
+// to 25 projects / 5 coding jobs. Ledger and events are append-only through SQL.
+// No startup DDL; every baseline or posting-function application requires separate
+// explicit operational authorization. Company packages omit this platform model.
+model BuilderRecord {
+    // Independent Builder authentication contract (no company user sharing):
+    // auth_user stores normalized email, original identity ID, scrypt password hash,
+    // verification/admin flags, credential version and optional TOTP secret/counter.
+    // auth_session stores only SHA-256 digests of random bearer tokens, expiry,
+    // user ID, credential version and completed MFA. auth_challenge and auth_setup
+    // are short-lived, single-use hashed grants; auth_limit bounds login attempts.
+    // These are documents in the existing platform record table; no SQL DDL needed.
+    id String @id
+    kind String
+    projectId String? @map("project_id")
+    document Json
+    version Int @default(1)
+    createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+    @@index([kind, projectId], map: "builder_records_scope_idx")
+    @@deny('all', true)
+    @@map("builder_records")
+}
+
+// Company-local installation and approved migration receipts. No platform data.
+// The trusted schema worker inserts a receipt in the same transaction as each
+// approved schema application, so retries cannot apply a revision twice.
+model BuilderInstallation {
+    id String @id
+    projectId String @map("project_id")
+    environment String
+    sourceSha256 String @map("source_sha256")
+    sqlSha256 String @map("sql_sha256")
+    createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+    updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+    @@deny('all', true)
+    @@map("builder_installations")
+}
+
 // Instagram Login: one professional account per company, encrypted server-only
 // token, explicit expiry and refresh time. Raw authenticated Connect APIs only.
 // Inbox reads Meta conversations on demand; replies persist an intent before I/O.
@@ -943,9 +988,13 @@ model GeneralPreference extends Base {
     updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
 
     // sidebar-navigation/defaults stores {version:1,revision,sections}, with each
-    // ERP/CRM/Storetools/Connect section's enabled flag and hidden page paths.
-    // Without saved choices only ERP is enabled; CRM/Storetools/Connect default
-    // to false. Company exceptions use explicit saved flags, never name matching.
+    // ERP/Finance/Payroll/CRM/Storetools/Connect section's enabled flag and hidden page paths.
+    // Without saved choices ERP, Finance and Payroll are enabled; other sections
+    // default to false. Older version-1 JSON missing Finance or Payroll inherits
+    // ERP's enabled flag and the matching hidden financial or /users page paths
+    // during normalization, without a database write. Explicit saved choices
+    // for Finance and Payroll override that compatibility behavior independently.
+    // Company exceptions use explicit saved flags, never name matching.
     // The prior JSON is backed up under defaults-backup. Authorized admin/manager
     // settings APIs own writes; generic generated mutations must reject this key.
     // These are company presentation choices, intersected with existing plan/role
@@ -2261,6 +2310,15 @@ model Item {
     qty           Int?                  @default(0)
     initialQty    Int?                  @default(0) @map("initial_qty")
     soldQty       Int?                  @default(0) @map("sold_qty")
+    // Branch transfers preserve the purchase baseline and sales history.
+    // qty = initialQty - soldQty - supplier returns + transferredInQty - transferredOutQty.
+    // Only the stock-transfer API changes these non-negative counters, atomically
+    // with an immutable StockTransfer document; ordinary edits retain them.
+    // generate_item_barcode preserves a supplied barcode only under the trusted
+    // transaction-local markit.stock_transfer flag. Otherwise existing same-size
+    // item barcodes precede the global registry, so branch copies remain reusable.
+    transferredInQty Int @default(0) @map("transferred_in_qty")
+    transferredOutQty Int @default(0) @map("transferred_out_qty")
     weight        Float?                          // shipping weight in kg (per size)
     length        Float?                          // cm (per size)
     width         Float?                          // cm (per size)
@@ -2277,6 +2335,53 @@ model Item {
     @@allow('read, create, update, delete', true)
     @@index([barcode, companyId])
     @@map("items")
+}
+
+// Stock-only movement between an active head office and its direct branches.
+// API-owned immutable snapshots: never reassign purchases, sales, suppliers or
+// source catalog rows. A request key plus payload signature makes retries safe.
+// Where stock control is enabled, reconcile before movement, then post source
+// Stock credit / interbranch receivable debit and destination Stock debit /
+// interbranch payable credit. This prevents transfers becoming inventory expense.
+// Current-date accounting locks apply; disabled companies receive no journals.
+// Source/destination currencies and linked unit costs must agree (no FX here).
+// Catalog lineage permits repeat, onward and return transfers without new barcodes.
+// Local migration preparation only; installation requires separate authorization.
+model StockTransfer {
+    id String @id @default(uuid())
+    companyId String @map("company_id") // Authorizing head office
+    sourceCompanyId String @map("source_company_id")
+    destinationCompanyId String @map("destination_company_id")
+    requestKey String @map("request_key")
+    signature String
+    reference String @unique
+    note String @default("")
+    createdBy String @map("created_by")
+    snapshot Json
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+    @@unique([companyId, requestKey])
+    @@index([companyId, createdAt])
+    @@deny('all', true)
+    @@map("stock_transfers")
+}
+
+// Polymorphic catalog lineage is deliberately separate from editable model APIs.
+// Unrelated rows sharing a barcode are rejected, never silently combined.
+// No catalog FK: deleted catalog rows must not erase the transfer audit trail.
+model StockTransferCatalogLink {
+    id String @id @default(uuid())
+    headOfficeId String @map("head_office_id")
+    companyId String @map("company_id")
+    kind String
+    familyId String @map("family_id")
+    recordId String @map("record_id")
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+    updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+    @@unique([headOfficeId, kind, recordId])
+    @@unique([headOfficeId, kind, familyId, companyId])
+    @@deny('all', true)
+    @@map("stock_transfer_catalog_links")
 }
 
 
@@ -5831,6 +5936,14 @@ model AccountantProject {
   @@deny('all', true)
 }
 
+// Financial-year workflow contract (no new database objects): append-only
+// resource='financial-year', resourceId=YYYY-MM (start year/month). `after`
+// snapshots hold revision, PREPARING/REVIEWED/CLOSED state, checklist, approvals,
+// report hash and closing statement snapshot. Closing atomically creates an ALL
+// AccountantTransactionLock through the final day; only the year-end reopen
+// action may release that lock. Existing date-based reports carry balances and
+// accumulated results dynamically; closing creates no duplicate opening journals,
+// renumbers no documents and never changes Company.closingDate or CRM records.
 model AccountantAudit {
   id String @id @default(cuid())
   companyId String @map("company_id")

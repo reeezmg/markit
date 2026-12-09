@@ -13,7 +13,7 @@ import { runUiBrowser } from './run-ui-browser.mjs'
 const browser = [process.env.PRINT_TEST_BROWSER, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(file => file && fs.existsSync(file))
 if (!browser) throw Error('A Chromium browser is required')
 const fixtureName=process.argv[2]||'connect-whatsapp-browser.html'
-if(!['connect-whatsapp-browser.html','whatsapp-notifications-browser.html','connect-instagram-browser.html'].includes(fixtureName))throw Error('Unknown Connect browser fixture')
+if(!['connect-whatsapp-browser.html','whatsapp-notifications-browser.html','connect-instagram-browser.html','whatsapp-usage-browser.html'].includes(fixtureName))throw Error('Unknown Connect browser fixture')
 const html = fs.readFileSync('tests/'+fixtureName, 'utf8'), script = html.match(/<script type="module">([\s\S]*?)<\/script>/)
 const bundle = await build({ stdin: { contents: script[1], resolveDir: path.resolve('tests'), loader: 'ts' }, bundle: true, write: false, platform: 'browser', format: 'esm',
   alias: { '#imports': path.resolve('tests/after-sales-ui-runtime.ts'), '#app': path.resolve('tests/after-sales-ui-runtime.ts'), '#build/app.config': path.resolve('tests/after-sales-ui-runtime.ts'), '#ui': path.resolve('node_modules/@nuxt/ui/dist/runtime') },
@@ -29,8 +29,8 @@ const bundle = await build({ stdin: { contents: script[1], resolveDir: path.reso
     return { contents: content, loader: 'ts', resolveDir: path.dirname(args.path) }
   }) } }],
 })
-const rawStyles = '@tailwind base;@tailwind components;@tailwind utilities;' + ['WhatsAppWorkspace.vue','WhatsAppNotifications.vue','InstagramWorkspace.vue'].map(file=>fs.readFileSync('components/Connect/'+file,'utf8').match(/<style scoped>([\s\S]*?)<\/style>/)[1]).join('\n')
-const css = await postcss([tailwind({ content: ['components/Connect/**/*.vue','node_modules/@nuxt/ui/dist/runtime/components/**/*.vue','node_modules/@nuxt/ui/dist/runtime/ui.config/**/*.js'], theme:{extend:{colors:{primary:colors.orange}}}, darkMode:'class' })]).process(rawStyles,{from:undefined})
+const rawStyles = '@tailwind base;@tailwind components;@tailwind utilities;' + ['apps/connect/features/connect/whatsapp/components/ConnectWhatsAppWorkspace.vue','apps/connect/features/connect/whatsapp/components/ConnectWhatsAppNotifications.vue','apps/connect/features/connect/instagram/components/ConnectInstagramWorkspace.vue'].map(file=>fs.readFileSync(file,'utf8').match(/<style scoped>([\s\S]*?)<\/style>/)[1]).join('\n')
+const css = await postcss([tailwind({ content: ['apps/connect/features/connect/**/*.vue','node_modules/@nuxt/ui/dist/runtime/components/**/*.vue','node_modules/@nuxt/ui/dist/runtime/ui.config/**/*.js'], theme:{extend:{colors:{primary:colors.orange}}}, darkMode:'class' })]).process(rawStyles,{from:undefined})
 const fixture = html.replace(script[0], '<script type="module">'+bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>').replace('</head>','<style>'+css.css+'</style></head>')
 const server = createServer((_req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fixture)})
 const profile = fs.mkdtempSync(path.join(os.tmpdir(),'markit-connect-test-'))

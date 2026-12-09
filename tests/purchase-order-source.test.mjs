@@ -11,8 +11,8 @@ function load(file,bindings,tail='') {
  const code=result.outputText.replace(/^import .*;?\r?\n/gm,'').replace(/export default /,'return ').replace(/export /g,'');
  return new Function(...Object.keys(bindings),code+tail)(...Object.values(bindings));
 }
-const helpers=load('server/utils/purchase-order-source.ts',{randomUUID},'\nreturn {ensurePurchaseOrderSource,createPurchaseOrderPayment};');
-const productLinks=load('server/utils/purchase-product-links.ts',{createError:options=>Object.assign(new Error(options.statusMessage),options)},'\nreturn {linkPurchaseProducts,purchaseProductIds};');
+const helpers=load('apps/erp/server/features/distributor/shared/purchase-order-source.ts',{randomUUID},'\nreturn {ensurePurchaseOrderSource,createPurchaseOrderPayment};');
+const productLinks=load('apps/erp/server/features/distributor/shared/purchase-product-links.ts',{createError:options=>Object.assign(new Error(options.statusMessage),options)},'\nreturn {linkPurchaseProducts,purchaseProductIds};');
 let state,calls=[];
 const fixture=()=>({po:{id:'po',company_id:'company',payment_type:'CREDIT',total_amount:100,distributor_id:'vendor',created_at:new Date('2026-02-01')},audit:[],payments:[],counter:7});
 const result=rows=>({rows,rowCount:rows.length});
@@ -52,13 +52,13 @@ const bindings={...helpers,...productLinks,crypto:{randomUUID},defineEventHandle
  useCompanyRequestSession:async()=>({data:{companyId:'company'}}),lockCompanyRequest:async()=>{},
  selectDistributorAccounts:async()=>{},updatePurchaseAccounting:async()=>true};
 for(const paymentType of ['CREDIT','BANK']){
- state=fixture();calls=[];const save=load('server/api/purchaseorder/save.post.ts',bindings);
+ state=fixture();calls=[];const save=load('apps/erp/server/api/purchaseorder/save.post.ts',bindings);
  await save({body:{payment:{paymentType,distributorId:'vendor',totalAmount:100,createdAt:'2026-02-01'}}});
  assert.equal(state.payments.length,paymentType==='CREDIT'?0:1);assert.equal(state.audit.length,1);
  assert.ok(!calls.some(c=>c.sql.includes('distributor_credits')),'Saving either type never writes PO-linked DC');
 }
 state=fixture();state.payments=[{id:'dp',amount:40}];calls=[];
-const edit=load('server/api/purchaseorder/update.post.ts',bindings);
+const edit=load('apps/erp/server/api/purchaseorder/update.post.ts',bindings);
 await edit({body:{poId:'po',payment:{paymentType:'CREDIT',distributorId:'vendor',totalAmount:150,createdAt:'2026-02-01'}}});
 assert.equal(state.po.total_amount,150);assert.deepEqual(state.payments,[{id:'dp',amount:40}]);
 assert.ok(!calls.some(c=>/^(INSERT|UPDATE|DELETE).*distributor_credits/.test(c.sql)));
@@ -66,10 +66,10 @@ assert.ok(!calls.some(c=>/^(UPDATE|DELETE).*distributor_payments/.test(c.sql)));
 state=fixture();state.po.payment_type='BANK';state.payments=[{id:'dp1',amount:40,expense_id:'expense'},{id:'dp2',amount:20}];
 await edit({body:{poId:'po',payment:{paymentType:'BANK',distributorId:'vendor',totalAmount:150,createdAt:'2026-02-01'}}});
 assert.deepEqual(state.payments,[{id:'dp1',amount:40,expense_id:'expense'},{id:'dp2',amount:20}],'Paid POs with multiple real settlements can be edited without resetting payments');
-const totals=load('server/utils/purchase-order-totals.ts',{...helpers,updatePurchaseAccounting:async()=>true},'\nreturn recalculatePurchaseOrderTotals;');
+const totals=load('apps/erp/server/features/distributor/shared/purchase-order-totals.ts',{...helpers,updatePurchaseAccounting:async()=>true},'\nreturn recalculatePurchaseOrderTotals;');
 const recalculation=[];await totals({query:async(sql,args)=>{recalculation.push(sql);if(sql.includes('SELECT id, payment_type'))return result([{payment_type:'BANK',tax:0,discount:0,adjustment:0}]);if(sql.includes('AS subtotal'))return result([{subtotal:200}]);if(sql.startsWith('UPDATE purchase_orders'))return result([]);return db.query(sql,args);}},{companyId:'company',poId:'po'});
 assert.ok(!recalculation.some(sql=>sql.includes('distributor_payments')||sql.includes('distributor_credits')),'Product quantity/cost edits never overwrite actual payments or credits');
-const batch=load('server/api/products/save-batch.post.ts',{...bindings,recalculatePurchaseOrderTotals:totals});
+const batch=load('apps/erp/server/api/products/save-batch.post.ts',{...bindings,recalculatePurchaseOrderTotals:totals});
 for(const paymentType of ['CREDIT','BANK']){
  state=fixture();calls=[];
  const saved=await batch({body:{products:[{id:'product',name:'Test',variants:[{id:'variant',pprice:200,items:[{id:'item',qty:1}]}]}],po:{paymentType,distributorId:'vendor',totalAmount:100}}});
@@ -78,7 +78,7 @@ for(const paymentType of ['CREDIT','BANK']){
  if(paymentType==='BANK')assert.equal(state.payments[0].amount,200,'Paid batch uses its finalized product-derived PO total');
  assert.ok(!calls.some(c=>c.sql.includes('distributor_credits')),'Actual product batch endpoint does not create a DC');
 }
-const purchases=load('utils/distributor-purchase-transactions.ts',{},'\nreturn distributorPurchaseTransactions;');
+const purchases=load('apps/erp/features/distributor/shared/utils/distributor-purchase-transactions.ts',{},'\nreturn distributorPurchaseTransactions;');
 let moved=false,registered=0;
 const transferDb={async query(sql,args=[]){
  if(sql.includes('FROM "purchase_orders" WHERE "id" = $1 AND "company_id" = $2'))return result([{id:'po',companyId:'source',purchaseOrderNo:1,totalAmount:100,paymentType:'CREDIT'}]);
@@ -93,17 +93,17 @@ assert.equal(preview.nodes.size,1);
 await transfer.executeCompanyTransfer(transferDb,{...transferInput,fingerprint:preview.fingerprint});
 assert.equal(registered,1,'Transferred credit PO remains an accounting purchase source without a linked DC');
 assert.deepEqual(purchases([{id:'po',purchaseOrderNo:10,totalAmount:150,createdAt:'2026-02-01'},{id:'empty',totalAmount:0}]).map(p=>[p.no,p.type,p.credit]),[['PO-10','PURCHASE',150]]);
-for(const file of ['pages/distributor/index.vue','components/Distributor/List.vue','components/Distributor/Dlist.vue']){
+for(const file of ['apps/erp/pages/distributor/index.vue','apps/erp/features/distributor/shared/components/DistributorList.vue','apps/erp/features/distributor/shared/components/DistributorDlist.vue']){
  const {descriptor,errors}=parse(readFileSync(file,'utf8'),{filename:file});assert.deepEqual(errors,[]);compileScript(descriptor,{id:file});assert.deepEqual(compileTemplate({source:descriptor.template.content,filename:file,id:file}).errors,[]);
 }
-for(const file of ['server/api/products/save-batch.post.ts','server/api/purchaseorder/save.post.ts','server/api/purchaseorder/update.post.ts'])assert.doesNotMatch(readFileSync(file,'utf8'),/INSERT INTO distributor_credits|UPDATE distributor_credits|DELETE FROM distributor_credits/);
+for(const file of ['apps/erp/server/api/products/save-batch.post.ts','apps/erp/server/api/purchaseorder/save.post.ts','apps/erp/server/api/purchaseorder/update.post.ts'])assert.doesNotMatch(readFileSync(file,'utf8'),/INSERT INTO distributor_credits|UPDATE distributor_credits|DELETE FROM distributor_credits/);
 if(process.argv.includes('--check-sql')){
  await import('dotenv/config');const {default:pg}=await import('pg');const c=new pg.Client({connectionString:process.env.DATABASE_URL});await c.connect();
  try{await c.query('BEGIN READ ONLY');for(const [sql,args]of samples)if(!['BEGIN','COMMIT','ROLLBACK'].includes(sql))await c.query('EXPLAIN '+sql,args);
- const queries=load('server/utils/distributor-source-queries.ts',{},'\nreturn {distributorPurchasesAndCreditsSql,distributorSourceOpeningSql};');
+ const queries=load('apps/erp/server/features/distributor/shared/distributor-source-queries.ts',{},'\nreturn {distributorPurchasesAndCreditsSql,distributorSourceOpeningSql};');
  await c.query('EXPLAIN '+queries.distributorPurchasesAndCreditsSql,['company','vendor','2026-01-01','2026-12-31']);
  await c.query('EXPLAIN '+queries.distributorSourceOpeningSql,['company','vendor','2026-01-01']);
- for(const file of ['server/api/report/gstr2b.get.ts','server/api/report/gstr3b.get.ts'])for(const match of readFileSync(file,'utf8').matchAll(/`([^`]*SELECT[^`]*)`/g))await c.query('EXPLAIN '+match[1],['company','2026-01-01','2026-12-31']);
+ for(const file of ['apps/erp/server/api/report/gstr2b.get.ts','apps/erp/server/api/report/gstr3b.get.ts'])for(const match of readFileSync(file,'utf8').matchAll(/`([^`]*SELECT[^`]*)`/g))await c.query('EXPLAIN '+match[1],['company','2026-01-01','2026-12-31']);
  await c.query('ROLLBACK');console.log('All changed source/export/GST SQL planned read-only.');}finally{await c.end();}
 }
 console.log('PO source flow passed: actual credit/paid create APIs, numbered payments, edit preservation, recalculation, source ownership, idempotence and Vue templates.');

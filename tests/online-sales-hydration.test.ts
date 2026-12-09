@@ -10,7 +10,7 @@ import {renderToString} from '@vue/server-renderer';
 test('online sales hydrate the rendered rows and report totals without a competing setup fetch',async()=>{
  const state=new Map<string,any>();
  function page(){
-  const source=readFileSync(process.env.ONLINE_SALES_SOURCE||'pages/erp/online/index.vue','utf8');
+  const source=readFileSync(process.env.ONLINE_SALES_SOURCE||'apps/erp/pages/erp/online/index.vue','utf8');
   const descriptor=parse(source,{filename:'online.vue'}).descriptor;
   const script=compileScript(descriptor,{id:'online-sales-fixture'}).content;
   const js=ts.transpileModule(script,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;

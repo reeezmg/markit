@@ -24,7 +24,7 @@ async function accounts(role = 'manager') {
         if (options.method === 'POST') data.enabled = true;
         return structuredClone(data);
     } };
-    const vm = await setup('components/Sales/AccountSettings.vue', { useCompanyScope: () => scope, useSelectedAccounts: () => ({ refresh: async (id: string) => { refreshes.push(id); } }), useToast: () => ({ add: (n: any) => notices.push(n) }), onMounted: () => {} }, 'load,save,state,mappings,loading,busy,error');
+    const vm = await setup('apps/erp/features/erp/settings/components/SalesAccountSettings.vue', { useCompanyScope: () => scope, useSelectedAccounts: () => ({ refresh: async (id: string) => { refreshes.push(id); } }), useToast: () => ({ add: (n: any) => notices.push(n) }), onMounted: () => {} }, 'load,save,state,mappings,loading,busy,error');
     return { vm, calls, notices, refreshes, owner, data, fail: () => { fail = true; } };
 }
 test('sales account save merges current expense settings and targets the selected branch', async () => {
@@ -51,7 +51,7 @@ test('settings tabs and preference editors preserve company context', async () =
     const route = reactive({ path: '/erp/settings', query: { entryCompany: 'branch-a', section: 'printer' } as Record<string, string> });
     const locations: any[] = [];
     const scope = { companyId: ref('branch-a'), companies: ref([{ id: 'branch-a' }, { id: 'branch-b' }]) };
-    const vm = await setup('components/Sales/SettingsPage.vue', { useSettingsCompany: async () => ({ scope }), useRoute: () => route, useRouter: () => ({ replace: async (to: any) => { locations.push(to); } }) }, 'links,section,selectCompany,preference,billingOpen,quoteOpen');
+    const vm = await setup('apps/erp/features/erp/settings/components/SalesSettingsPage.vue', { useSettingsCompany: async () => ({ scope }), useRoute: () => route, useRouter: () => ({ replace: async (to: any) => { locations.push(to); } }) }, 'links,section,selectCompany,preference,billingOpen,quoteOpen');
     assert.equal(vm.section.value, 'printer');
     assert.ok(vm.links.value.every((link: any) => link.to.query.entryCompany === 'branch-a'));
     await vm.selectCompany('branch-b'); assert.equal(locations[0].query.section, 'printer'); assert.equal(locations[0].query.entryCompany, 'branch-b');
@@ -61,7 +61,7 @@ test('settings tabs and preference editors preserve company context', async () =
     route.query.section = 'invalid'; assert.equal(vm.section.value, 'accounts');
 });
 test('new Sales settings route, reused editors and navigation compile', () => {
-    for (const file of ['components/Sales/SettingsPage.vue', 'components/Sales/WorkflowSettings.vue', 'components/Sales/AccountSettings.vue', 'pages/settings/branches.vue', 'pages/erp/settings.vue', 'pages/erp.vue', 'layouts/default.vue', 'pages/settings/printer.vue', 'pages/settings/numbering.vue']) {
+    for (const file of ['apps/erp/features/erp/settings/components/SalesSettingsPage.vue', 'apps/erp/features/erp/settings/components/SalesWorkflowSettings.vue', 'apps/erp/features/erp/settings/components/SalesAccountSettings.vue', 'pages/settings/branches.vue', 'apps/erp/pages/erp/settings.vue', 'apps/erp/pages/erp.vue', 'layouts/default.vue', 'apps/erp/features/erp/settings/components/ErpPrinterSettings.vue', 'apps/erp/features/erp/settings/components/ErpNumberingSettings.vue']) {
         const { descriptor, errors } = parse(readFileSync(file, 'utf8'), { filename: file }); assert.deepEqual(errors, []);
         const script = descriptor.scriptSetup ? compileScript(descriptor, { id: file }) : null;
         const template = compileTemplate({ source: descriptor.template!.content, filename: file, id: file, compilerOptions: { bindingMetadata: script?.bindings } });
@@ -77,7 +77,7 @@ test('company workflow editor guards duplicate and denied saves and reports reje
         loading: ref(false), canManage: ref(true), error: ref(''),
         save: async (value: any) => { writes.push(value); await new Promise((_resolve, reject) => { rejectSave = reject; }); },
     };
-    const vm = await setup('components/Sales/WorkflowSettings.vue', {
+    const vm = await setup('apps/erp/features/erp/settings/components/SalesWorkflowSettings.vue', {
         watch, defineProps: () => ({ companyId: 'branch-a' }), useRequestFetch: () => () => {},
         useSalesWorkflow: (companyId: any) => { assert.equal(companyId.value, 'branch-a'); return workflow; },
     }, 'includeInvoicing,includeAfterSales,busy,error,saved,save');

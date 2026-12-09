@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {parse} from '@vue/compiler-sfc';
-import {investmentPages} from '../utils/investments.ts';
-import {accountantSections} from '../utils/accountant-navigation.ts';
+import {investmentPages} from '../apps/finance/utils/investments.ts';
+import {accountantSections} from '../apps/finance/utils/accountant-navigation.ts';
 
 const dir=process.env.ACCOUNTING_REVIEW_DIR;
 if(!dir)throw Error('ACCOUNTING_REVIEW_DIR is required');

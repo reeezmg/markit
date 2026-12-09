@@ -8,7 +8,7 @@ import pg from 'pg';
 
 // Execute the actual page handlers. Database work stays in one rolled-back
 // repeatable-read transaction; the hook adapter applies only the submitted field.
-const file = 'pages/client/index.vue';
+const file = 'apps/crm/pages/client/index.vue';
 const source = ts.createSourceFile(file, parse(fs.readFileSync(file, 'utf8')).descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true);
 function handler(name, context) {
   let code;

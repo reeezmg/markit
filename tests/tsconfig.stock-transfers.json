@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.reports.json",
+  "include": [
+    "stock-transfer-globals.d.ts",
+    "../apps/erp/features/products/transfers/**/*.vue",
+    "../apps/erp/features/products/transfers/**/*.ts",
+    "../apps/erp/server/features/products/transfers/**/*.ts",
+    "../apps/erp/server/api/stock-transfers/**/*.ts",
+    "../apps/erp/pages/products/transfers.vue"
+  ]
+}

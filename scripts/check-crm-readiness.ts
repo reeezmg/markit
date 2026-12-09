@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { Pool } from 'pg'
-import { crmReady, crmTableReady, crmClientSource } from '../server/utils/crm'
-import { crmCommerce } from '../server/utils/crm-workflows'
+import { crmReady, crmTableReady, crmClientSource } from '../apps/crm/server/features/crm/shared/crm'
+import { crmCommerce } from '../apps/crm/server/features/crm/shared/crm-workflows'
 const company='13fc3233-d673-4fc8-9288-abf6aede91f3',pool=new Pool({connectionString:process.env.DATABASE_URL}),db=await pool.connect()
 try{
   await db.query('BEGIN READ ONLY')

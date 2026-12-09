@@ -1,6 +1,6 @@
 import { registerCompanyWithOwner } from '../../utils/db';
 import { Prisma, type CompanyType } from '@prisma/client';
-import { normalizeEmail } from '~/utils/email';
+import { normalizeEmail } from '~/apps/payroll/features/users/index/utils/email';
 import { z } from 'zod';
 
 const VALID_COMPANY_TYPES = new Set(['seller', 'buyer', 'retail', 'service']);

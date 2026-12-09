@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultServiceRules, normalizeServiceConfiguration, addServiceDate, nextServiceDue, serviceActivation, validateServiceValues } from '../utils/after-sales'
-import { registerBillServices, deliveredBillServices, reconcileBillServices } from '../server/utils/after-sales-lifecycle'
-import { saveConfiguration, previewConfiguration, saveProductServiceLinks, saveServiceJob, invoiceServiceJob, processServices } from '../server/utils/after-sales'
+import { defaultServiceRules, normalizeServiceConfiguration, addServiceDate, nextServiceDue, serviceActivation, validateServiceValues } from '../apps/erp/features/after-sales/shared/utils/after-sales'
+import { registerBillServices, deliveredBillServices, reconcileBillServices } from '../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
+import { saveConfiguration, previewConfiguration, saveProductServiceLinks, saveServiceJob, invoiceServiceJob, processServices } from '../apps/erp/server/features/after-sales/shared/after-sales'
 
 test('coverage labels share validation, while maintenance has independent rules',()=>{
   for(const kind of ['WARRANTY','GUARANTEE','MAINTENANCE'])assert.equal(normalizeServiceConfiguration({kind,name:'Plan',rules:defaultServiceRules()}).kind,kind)
@@ -67,7 +67,7 @@ function registrationFixture(numbered=false){
   if(sql.startsWith('UPDATE customer_service_agreements SET starts_on')){Object.assign(agreements.find(a=>a.id===args[0]),{starts_on:args[2],ends_on:args[3],next_due:args[4],status:'ACTIVE'});return row()}
   if(sql.startsWith('INSERT INTO service_audit')){audits.push(args);return row()}
   if(sql.startsWith('UPDATE customer_products SET delivered_on')){for(const p of products)p.delivered_on ||= args[2];return row(products.map(p=>({id:p.id})))}
-  if(sql.startsWith('SELECT p.entry_id'))return row(qty<products.length?[{entry_id:'entry'}]:[])
+  if(sql.startsWith('WITH units AS'))return row([{excess:qty<products.length,changed_identity:false,mismatched_client:false,has_returns:false}])
   throw Error('Unhandled fixture query: '+sql)
  }}
  return {db,products,agreements,calls,audits,setQty:(v:number)=>qty=v,setMember:(v:boolean)=>member=v,setReady:(v:boolean)=>ready=v,setEnabled:(v:boolean)=>enabled=v,setOrder:(v:string|null)=>orderId=v}

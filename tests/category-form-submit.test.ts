@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { ref } from 'vue';
 
 function form(edit = false) {
-  const path = edit ? 'pages/products/categories/edit/[id].vue' : 'pages/products/categories/add.vue';
+  const path = edit ? 'apps/erp/pages/products/categories/edit/[id].vue' : 'apps/erp/pages/products/categories/add.vue';
   const source = readFileSync(path, 'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast = ts.createSourceFile('category.ts', source, ts.ScriptTarget.Latest, true);
   const names = edit ? ['saveCategory'] : ['createValue', 'handleSubmit'];

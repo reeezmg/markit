@@ -25,14 +25,14 @@ try {
   process.env.DATABASE_URL = url.toString();
   const { prisma: generated } = await import('../server/prisma');
   db = generated;
-  const { runAccountant, accountantPrisma: prisma } = await import('../server/utils/accountant/context');
-  const { accountingAccountRouter: accounts } = await import('../server/utils/accountant/accounts');
-  const { manualJournalRouter: journals } = await import('../server/utils/accountant/journals');
-  const { accountTransferRouter: transfers } = await import('../server/utils/accountant/transfers');
-  const { accountantManagementRouter: management } = await import('../server/utils/accountant/management');
-  const { directoryRouter: directory } = await import('../server/utils/accountant/directories');
-  const { balancedTotal } = await import('../server/utils/accountant/posting');
-  const { rbac } = await import('../server/utils/accountant/router');
+  const { runAccountant, accountantPrisma: prisma } = await import('../apps/finance/server/features/accountant/shared/context');
+  const { accountingAccountRouter: accounts } = await import('../apps/finance/server/features/accountant/shared/accounts');
+  const { manualJournalRouter: journals } = await import('../apps/finance/server/features/accountant/shared/journals');
+  const { accountTransferRouter: transfers } = await import('../apps/finance/server/features/accountant/shared/transfers');
+  const { accountantManagementRouter: management } = await import('../apps/finance/server/features/accountant/shared/management');
+  const { directoryRouter: directory } = await import('../apps/finance/server/features/accountant/shared/directories');
+  const { balancedTotal } = await import('../apps/finance/server/features/accountant/shared/posting');
+  const { rbac } = await import('../apps/finance/server/features/accountant/shared/router');
   let companyId = 'company-a', userId = 'admin-a', role = 'admin';
   async function call(router: any, method: string, path: string, body: any = {}, query = {}) {
     const identity = { companyId, userId, role };

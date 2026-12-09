@@ -30,7 +30,7 @@ try {
       return { rows: [], rowCount: 1 };
     },
   };
-  const source = readFileSync(new URL('../server/api/products/update.post.ts', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../apps/erp/server/api/products/update.post.ts', import.meta.url), 'utf8');
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const module = { exports: {} };
   new Function('require', 'module', 'exports', output)((name) => {
@@ -40,7 +40,7 @@ try {
     if (name === '~/server/utils/companyRequestScope') return { useCompanyRequestSession: async () => ({ data: { companyId: owner.company_id } }) };
     if (name === '~/server/utils/lockCompanyRequest') return { lockCompanyRequest: async () => {} };
     if (name === '~/server/utils/mediaCleanup') return { cleanupMediaKeys: async () => {} };
-    if (name === '~/server/utils/purchase-order-totals') return { recalculatePurchaseOrderTotals: async () => {} };
+    if (name === '~/apps/erp/server/features/distributor/shared/purchase-order-totals') return { recalculatePurchaseOrderTotals: async () => {} };
     throw new Error(`Unexpected import ${name}`);
   }, module, module.exports);
   async function save(qty, updateInitialQty = false, itemOptions = {}) {

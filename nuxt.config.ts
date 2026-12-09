@@ -6,12 +6,28 @@ const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 const auditBuildDir = process.env.MARKIT_E2E_BUILD_DIR
 
 export default defineNuxtConfig({
-  extends: ['@nuxt/ui-pro', './auth'],
+  extends: [
+    '@nuxt/ui-pro',
+    './auth',
+    './apps/erp',
+    './apps/finance',
+    './apps/payroll',
+    './apps/crm',
+    './apps/storefront',
+    './apps/connect',
+  ],
   buildDir: auditBuildDir || '.nuxt',
   debug: auditBuildDir ? false : undefined,
-  ignore: ['**/.nuxt/**', '**/.nuxt-branch-e2e/**', '**/.output-branch-e2e/**', 'tests/branch-reports/**', '**/*.log'],
+  ignore: ['**/.nuxt*/**', '**/.output*/**', '**/.cache/**', '**/.vercel/**', 'tests/branch-reports/**', '**/*.log'],
 
   ssr: true,
+
+  // Each tab contributes routes and page-wise feature code through a Nuxt layer.
+  // Cross-app components and globally available pages stay in the host.
+  components: [
+    { path: '~/components' },
+    { path: '~/features', pattern: '**/components/**/*.vue', pathPrefix: false },
+  ],
 
   app: {
     head: {
@@ -36,7 +52,7 @@ export default defineNuxtConfig({
       // Standalone test projects supply intentionally minimal globals. Those
       // declarations must not replace Nuxt's application/session types.
       tsConfig.exclude ||= [];
-      for (const directory of ['tests', 'cypress', '.nuxt-branch-e2e']) {
+      for (const directory of ['tests', 'cypress', '.nuxt-branch-e2e', '.cache']) {
         if (resolve(projectRoot, directory) === resolve(projectRoot, auditBuildDir || '.nuxt')) continue;
         const pattern = relative(resolve(projectRoot, auditBuildDir || '.nuxt'), resolve(projectRoot, directory)).replaceAll('\\', '/') + '/**';
         if (!tsConfig.exclude.includes(pattern)) tsConfig.exclude.push(pattern);
@@ -57,6 +73,7 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    imports: { dirs: [resolve(projectRoot, 'server/features/**/*')] },
     // Large timing headers can exceed native fetch limits during SSR.
     timing: false,
     // Local audit output runs beside the installed dependencies. Avoid copying
@@ -84,6 +101,9 @@ export default defineNuxtConfig({
 
     // Cloudflare tunnel dev access (local.markit.co.in -> localhost:3000).
     server: {
+      // Independent app builds and cached deployment copies are not host source.
+      // Watching their generated trees can stall Windows startup before Nitro is ready.
+      watch: { ignored: ['**/.nuxt*/**', '**/.output*/**', '**/.vercel/**', '**/.cache/**', '**/app/build/**', '**/.gradle/**', '**/*.log'] },
       // Always allowed: Vite 403s any Host it doesn't know, and listing the
       // tunnel hostname costs nothing when browsing plain localhost.
       allowedHosts: ['local.markit.co.in'],
@@ -151,7 +171,7 @@ export default defineNuxtConfig({
     urls: commerceArticles.map(article => `/blogs/${article.slug}`),
   },
 
-  imports: { dirs: ['stores'] },
+  imports: { dirs: ['stores', 'features/**/composables', 'features/**/utils'] },
 
   ui: {
     safelistColors: ['primary', 'red', 'orange', 'green', 'tertiary'],

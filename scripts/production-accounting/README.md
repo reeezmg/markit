@@ -31,7 +31,7 @@ Ecommerce accounting is a separate prospective connection: after the existing ER
 schema is installed, run `node scripts/apply-ecommerce-accounting.mjs --apply` from
 Storetools and activate each company under Accountant > Ecommerce accounting.
 The main adoption runner does not enable ecommerce or import old ecommerce orders.
-See `docs/ARCH-pages-accounts.md` for the posting coverage and historical boundaries.
+See `docs/apps/finance/ARCH-pages-accounts.md` for the posting coverage and historical boundaries.
 
 1. Deploy this version, install dependencies and generate the Prisma client normally.
    Take a database backup and pause application/background writes for the cutover.

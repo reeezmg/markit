@@ -81,7 +81,7 @@ for (const [company, role, target] of [['head', 'admin', 'foreign'], ['head', 'm
 test('product dimension reads and shipping preferences use the authorized branch rather than the login company', async () => {
   const f = fixture(), seen: any[] = [];
   const common = { useCompanyRequestSession: f.scope, defineEventHandler: (fn: any) => fn, createError };
-  const dimensions = load('server/api/product-inputs.get.ts', { ...common,
+  const dimensions = load('apps/erp/server/api/product-inputs.get.ts', { ...common,
     pool: { query: async (_: string, args: any[]) => { seen.push(args); return { rows: [{ productDimension: true, sizeDimension: false }] }; } },
   }, 'handler').handler;
   assert.deepEqual(await dimensions(f.event('branch')), { productDimension: true, sizeDimension: false });

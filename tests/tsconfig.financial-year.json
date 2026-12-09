@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.reports.json",
+  "include": [
+    "loan-globals.d.ts", "investor-globals.d.ts",
+    "../apps/finance/features/accountant/[view]/components/AccountantYearEndPage.vue",
+    "../apps/finance/server/features/accountant/shared/financial-years.ts",
+    "financial-year-fixture.ts", "financial-year.test.ts"
+  ]
+}

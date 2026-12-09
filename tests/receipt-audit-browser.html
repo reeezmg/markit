@@ -2,12 +2,12 @@
 <style>body{margin:20px;background:#edf0f4;font:14px Arial;color:#1e293b}#samples{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}.sample{background:white;padding:12px;box-shadow:0 2px 8px #ccd1d9}canvas{display:block;width:272px}h3{margin:0 0 12px;font-size:14px}pre{white-space:pre-wrap}</style></head><body>
 <pre id="result">RUNNING</pre><div id="samples"></div>
 <script type="module">
-import { classicReceiptTemplate, taxlessReceiptTemplate } from '../utils/print-templates.ts';
-import { renderPrintTemplate, templatePrintBytes, renderedTemplatePDF } from '../utils/print-template-renderer.client.ts';
+import { classicReceiptTemplate, taxlessReceiptTemplate } from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
+import { renderPrintTemplate, templatePrintBytes, renderedTemplatePDF } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
 import { createThermalReceiptPDF } from '../utils/thermal-receipt.client.ts';
-import { receiptEntryAmounts, receiptEntryTotals } from '../utils/receipt-entry-amounts.ts';
+import { receiptEntryAmounts, receiptEntryTotals } from '../apps/erp/features/erp/shared/utils/receipt-entry-amounts.ts';
 import { receiptSummary } from '../utils/receipt-summary.ts';
-import { billTotal } from '../utils/bill-adjustments.ts';
+import { billTotal } from '../apps/erp/features/erp/billing/shared/utils/bill-adjustments.ts';
 const check=(value,message)=>{if(!value)throw Error(message)};
 const logs=[];
 const entries=[{name:'Cotton shirt with a long description',barcode:'SAMPLE01',qty:2,rate:100,discount:10,value:180,tax:5,size:'M',unit:'Nos'},{name:'Returned item',barcode:'SAMPLE02',qty:1,rate:50,discount:0,value:50,tax:5,size:'L',unit:'Nos',return:true}];

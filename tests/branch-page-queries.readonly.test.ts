@@ -42,7 +42,7 @@ test('production distributor page queries validate for head and branch (READ ONL
     const fixture = fixtures[0];
     const client = scopeOrganizationModelReads(enhance(db, { user: { id: fixture.user_id, role: 'admin' } }), fixture.head, [fixture.head, fixture.branch]);
     for (const [label, companyId] of [['head', fixture.head], ['branch', fixture.branch]]) {
-      for (const file of ['pages/distributor/index.vue', 'components/Distributor/List.vue', 'components/Distributor/Dlist.vue']) {
+      for (const file of ['apps/erp/pages/distributor/index.vue', 'apps/erp/features/distributor/shared/components/DistributorList.vue', 'apps/erp/features/distributor/shared/components/DistributorDlist.vue']) {
         await t.test(`${label}: ${file}`, async () => {
           try {
             const rows = await client.distributorCompany.findMany(pageQuery(file, companyId));

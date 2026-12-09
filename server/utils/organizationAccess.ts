@@ -10,6 +10,27 @@ export async function getHeadOfficeAdmin(userId: string, headOfficeId: string) {
     ? membership : null;
 }
 
+/** Resolve active direct branches through the user's current head-office membership. */
+export async function findAuthorizedBranches(userId: string, headOfficeId: string, branchId?: string) {
+  if (!userId || !headOfficeId) return [];
+  return prisma.company.findMany({
+    where: {
+      id: branchId,
+      parentCompanyId: headOfficeId,
+      status: true,
+      parentCompany: {
+        is: {
+          status: true,
+          isHeadOffice: true,
+          parentCompanyId: null,
+          users: { some: { userId, role: 'admin', status: true, deleted: false } },
+        },
+      },
+    },
+    select: { id: true },
+  });
+}
+
 export async function listAccessibleCompanies(userId: string) {
   const memberships = await prisma.companyUser.findMany({
     where: { userId, status: true, deleted: false, company: { status: true } },

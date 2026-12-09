@@ -5,8 +5,8 @@ import { Readable } from 'node:stream';
 import { createEvent, createError } from 'h3';
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
-import { processRecurringExpenses } from '../server/utils/recurring-expenses';
-import { indiaExpenseDate, nextExpenseMonth } from '../utils/recurring-expenses';
+import { processRecurringExpenses } from '../apps/erp/server/features/erp/recurring-expenses/recurring-expenses';
+import { indiaExpenseDate, nextExpenseMonth } from '../apps/erp/features/erp/recurring-expenses/utils/recurring-expenses';
 
 dotenv.config({ quiet: true });
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required for the isolated integration test');
@@ -85,11 +85,11 @@ try {
   (applicationPool as any).query = pool.query.bind(pool);
   const oldSecret = process.env.CRON_SECRET;
   try {
-    const create = (await import('../server/api/accounts/recurring-expenses/index.post')).default;
-    const update = (await import('../server/api/accounts/recurring-expenses/[id].put')).default;
-    const toggle = (await import('../server/api/accounts/recurring-expenses/[id].patch')).default;
-    const list = (await import('../server/api/accounts/recurring-expenses/index.get')).default;
-    const cron = (await import('../server/api/cron/recurring-expenses.get')).default;
+    const create = (await import('../apps/finance/server/api/accounts/recurring-expenses/index.post')).default;
+    const update = (await import('../apps/finance/server/api/accounts/recurring-expenses/[id].put')).default;
+    const toggle = (await import('../apps/finance/server/api/accounts/recurring-expenses/[id].patch')).default;
+    const list = (await import('../apps/finance/server/api/accounts/recurring-expenses/index.get')).default;
+    const cron = (await import('../apps/erp/server/api/cron/recurring-expenses.get')).default;
     async function call(handler: any, method: string, body: any = {}, id?: string, company = 'a', authorization = '') {
       const text = JSON.stringify(body);
       const req: any = Readable.from([Buffer.from(text)]);

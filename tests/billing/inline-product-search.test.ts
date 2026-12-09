@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { nextTick, reactive, ref } from 'vue'
-import { quoteProductSearchFields, isQuoteProductSearchField } from '../../utils/quote-product-search'
+import { quoteProductSearchFields, isQuoteProductSearchField } from '../../apps/erp/features/erp/shared/utils/quote-product-search'
 import { deferred, harness, item, plain } from './harness'
 
 const product = (barcode = '1A123456') => ({ ...item(barcode), barcode })
@@ -10,7 +10,7 @@ const product = (barcode = '1A123456') => ({ ...item(barcode), barcode })
 function setup(fetch: (url: string, options: any) => Promise<any> = async () => []) {
   let timer: (() => Promise<void>) | undefined
   const props = reactive({ disabled: false }), companyId = ref('branch'), selected: any[] = [], calls: any[] = []
-  const h = harness('components/Billing/InlineProductSearch.vue', undefined, {
+  const h = harness('apps/erp/features/erp/shared/components/BillingInlineProductSearch.vue', undefined, {
     defineProps: () => props, defineEmits: () => (_name: string, product: any) => selected.push(product),
     quoteProductSearchFields, isQuoteProductSearchField,
     useCompanyScope: () => ({ companyId, fetch: (url: string, options: any) => { calls.push({ url, ...options, companyId: companyId.value }); return fetch(url, options) } }),

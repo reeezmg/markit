@@ -1,9 +1,9 @@
 import type { Address } from '@prisma/client';
 import { prisma } from '~/server/prisma';
 import type { Prisma } from '@prisma/client';
-import { initializeNewCompanyAccounts } from '~/server/utils/accountant/company-account-defaults';
-import { normalizeEmail } from '~/utils/email';
-import { lockUserEmail } from '~/server/utils/user-email';
+import { initializeNewCompanyAccounts } from '~/apps/finance/server/features/accountant/shared/company-account-defaults';
+import { normalizeEmail } from '~/apps/payroll/features/users/index/utils/email';
+import { lockUserEmail } from '~/apps/payroll/server/features/users/shared/user-email';
 import { createError } from 'h3';
 
 

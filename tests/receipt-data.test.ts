@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ref } from 'vue'
 import { harness, billing, plain } from './billing/harness'
-import { invoiceBalance, isInvoice, billDocumentLines } from '../utils/invoice-flow'
+import { invoiceBalance, isInvoice, billDocumentLines } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow'
 import { receiptSummary } from '../utils/receipt-summary'
 
 function fixture(overrides: Record<string, any> = {}) {
@@ -26,7 +26,7 @@ function fixture(overrides: Record<string, any> = {}) {
 
 async function readSaved(t: any, sale: any) {
   const calls: any[] = []; let released = false
-  const h = harness('server/utils/receiptData.ts', ['readReceiptData'], {
+  const h = harness('apps/erp/server/features/receipt/shared/receiptData.ts', ['readReceiptData'], {
     pool: { connect: async () => ({ query: async (sql: string, values: any[]) => { calls.push({ sql, values }); return { rows: [sale] } }, release: () => { released = true } }) },
     readPrintSettings: async () => ({}), activeTemplate: () => null, invoiceBalance, isInvoice,
   }); t.after(h.stop)

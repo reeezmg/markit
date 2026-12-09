@@ -15755,6 +15755,8 @@ function createCompanyScope(mode, pageForm = false) {
   }) : Promise.resolve();
   const ready = Promise.all([accessibleRequest, contextReady]).then(() => {
   });
+  void ready.catch(() => {
+  });
   async function selectCompany(id) {
     if (!companies.value.some((c) => c.id === id)) throw new Error("Company access denied");
     busy.value = true;
@@ -15936,12 +15938,10 @@ var CompanyTableFilter_default = /* @__PURE__ */ defineComponent({
         kind: "table"
       }, {
         default: withCtx(() => [
-          createVNode(_component_UFormGroup, {
-            label: "Company / branch",
-            size: "xs"
-          }, {
+          createVNode(_component_UFormGroup, { size: "xs" }, {
             default: withCtx(() => [
               createVNode(_component_USelect, {
+                "aria-label": "Company / branch",
                 "model-value": unref(scope).selected.value,
                 options: unref(options),
                 class: "min-w-40",
@@ -16053,12 +16053,13 @@ var CompanyFormField_default = /* @__PURE__ */ defineComponent({
           }, {
             default: withCtx(() => [
               createVNode(_component_UFormGroup, {
-                label: "Company / branch",
+                label: _ctx.toolbar ? void 0 : "Company / branch",
                 required: "",
                 class: "mb-4"
               }, {
                 default: withCtx(() => [
                   createVNode(_component_USelect, {
+                    "aria-label": "Company / branch",
                     "model-value": unref(scope).companyId.value,
                     options: unref(options),
                     disabled: _ctx.locked || unref(scope).busy.value,
@@ -16068,7 +16069,7 @@ var CompanyFormField_default = /* @__PURE__ */ defineComponent({
                 ]),
                 _: 1
                 /* STABLE */
-              })
+              }, 8, ["label"])
             ]),
             _: 1
             /* STABLE */
@@ -16234,6 +16235,16 @@ var ErpPageNavbar_default = /* @__PURE__ */ defineComponent({
               id: "company-page-topbar",
               class: "empty:hidden flex min-w-0 gap-3 [&>div]:w-40 sm:[&>div]:w-44 [&_*]:!mb-0",
               "aria-label": "Page company scope"
+            },
+            null,
+            -1
+            /* HOISTED */
+          )),
+          _cache[1] || (_cache[1] = createBaseVNode(
+            "div",
+            {
+              id: "page-navbar-actions",
+              class: "empty:hidden flex shrink-0 items-center gap-2"
             },
             null,
             -1

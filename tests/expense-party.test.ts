@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { expensePartyFields, expensePartyFromRow, normalizeExpenseParty } from '../utils/expense-party';
+import { expensePartyFields, expensePartyFromRow, normalizeExpenseParty } from '../apps/erp/features/erp/expenses/shared/utils/expense-party';
 import { validateExpenseParty, markExpensePartyChange, syncExpensePartyLines } from '../server/utils/expense-party';
-import { distributorAccountingTransactions } from '../utils/distributor-accounting-transactions';
+import { distributorAccountingTransactions } from '../apps/erp/features/distributor/shared/utils/distributor-accounting-transactions';
 
 test('party selection stores exactly one typed ID and supports clearing', () => {
   for (const kind of ['user','distributor','client'] as const) {

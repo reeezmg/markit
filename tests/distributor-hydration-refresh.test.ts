@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import ts from 'typescript';
 test('supplier refresh waits for asynchronous page hydration and still refreshes on activation',()=>{
- const source=readFileSync(process.env.DISTRIBUTOR_PAGE_SOURCE||'pages/distributor/index.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+ const source=readFileSync(process.env.DISTRIBUTOR_PAGE_SOURCE||'apps/erp/pages/distributor/index.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
  const ast=ts.createSourceFile('distributor.ts',source,ts.ScriptTarget.Latest,true);
  const statements=ast.statements.filter(n=>
   (ts.isVariableStatement(n)&&n.declarationList.declarations.some(d=>d.name.getText(ast)==='supplierHydrated'))||

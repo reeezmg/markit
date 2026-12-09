@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { billDocumentLines } from '~/utils/invoice-flow'
+import { billDocumentLines } from '~/apps/erp/features/erp/billing/shared/utils/invoice-flow'
 import { receiptSummary } from '~/utils/receipt-summary'
 const props = defineProps<{ data: any }>()
 const summary = computed(() => receiptSummary(props.data))

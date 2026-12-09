@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
-import { accountantContext } from '../server/utils/accountant/context';
-import { accountSettingsRouter } from '../server/utils/accountant/account-settings';
-import { selectDistributorAccounts } from '../server/utils/distributor-account-selection';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { accountSettingsRouter } from '../apps/finance/server/features/accountant/shared/account-settings';
+import { selectDistributorAccounts } from '../apps/erp/server/features/distributor/shared/distributor-account-selection';
 
 const accounts = [
   { id: 'cash-a', companyId: 'a', accountType: 'CASH', isActive: true, deletedAt: null },

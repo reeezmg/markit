@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
-import { emptyQuotePreferences, normalizeQuotePreferences, visibleQuoteItems } from '../utils/quote-preferences'
-import { defaultQuoteDesign, newQuoteDesignSection, normalizeQuoteDesign } from '../utils/quote-design'
-import { quoteDocumentAddress, quoteDocumentImage } from '../utils/quote-document'
-import { normalizeQuote, newQuoteLine, quoteTotals } from '../utils/erp-quote'
-import { readQuotePreferences, saveQuotePreferences } from '../server/utils/quote-preferences'
-import { convertAcceptedQuote, quoteInvoiceEntries } from '../server/utils/quote-workflow'
-import { createQuoteShare, verifyQuoteShare, sharedQuote } from '../server/utils/quote-share'
-import { deliverQuoteInvoiceEmail, sendQuoteInvoiceEmail } from '../server/utils/quote-invoice-email'
+import { emptyQuotePreferences, normalizeQuotePreferences, visibleQuoteItems } from '../apps/erp/features/erp/quotes/shared/utils/quote-preferences'
+import { defaultQuoteDesign, newQuoteDesignSection, normalizeQuoteDesign } from '../apps/erp/features/erp/quotes/shared/utils/quote-design'
+import { quoteDocumentAddress, quoteDocumentImage } from '../apps/erp/features/erp/quotes/shared/utils/quote-document'
+import { normalizeQuote, newQuoteLine, quoteTotals } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
+import { readQuotePreferences, saveQuotePreferences } from '../apps/erp/server/features/erp/quotes/quote-preferences'
+import { convertAcceptedQuote, quoteInvoiceEntries } from '../apps/erp/server/features/erp/quotes/quote-workflow'
+import { createQuoteShare, verifyQuoteShare, sharedQuote } from '../apps/erp/server/features/erp/quotes/quote-share'
+import { deliverQuoteInvoiceEmail, sendQuoteInvoiceEmail } from '../apps/erp/server/features/erp/quotes/quote-invoice-email'
 import nodemailer from 'nodemailer'
 import { scopeOrganizationModelReads } from '../server/utils/organizationModelScope'
 import { pool } from '../server/db'
@@ -213,7 +213,7 @@ test('invoice email builds an actual PDF attachment without contacting an email 
 
 test('preference writes enforce company access and management roles before persisting', async () => {
   const originalAuth = (globalThis as any).requireAuthSession, originalConnect = pool.connect
-  const handler = (await import('../server/api/quotes/preferences.put')).default as any
+  const handler = (await import('../apps/erp/server/api/quotes/preferences.put')).default as any
   let role = 'biller', connections = 0
   const event = (owner = 'company') => {
     const json = JSON.stringify(emptyQuotePreferences()), req: any = Readable.from([Buffer.from(json)])
@@ -252,7 +252,7 @@ test('signed links reject tampering and expiry and expose only the intended docu
 test('public acceptance is final and idempotent, while decline and expired/disabled approval cannot issue invoices', async () => {
   const originalSecret = process.env.QUOTE_SHARE_SECRET, originalConnect = pool.connect
   process.env.QUOTE_SHARE_SECRET = 'quote-test-secret-'.repeat(4)
-  const handler = (await import('../server/api/quote-share.post')).default as any
+  const handler = (await import('../apps/erp/server/api/quote-share.post')).default as any
   const event = (token: string, decision: string) => {
     const body = JSON.stringify({ token, decision }), req: any = Readable.from([Buffer.from(body)])
     req.method = 'POST'; req.url = '/api/quote-share'; req.headers = { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) }

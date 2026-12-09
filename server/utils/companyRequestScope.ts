@@ -1,7 +1,7 @@
 import { createError, getHeader, getQuery, getRequestURL, type H3Event } from 'h3';
 import { prisma } from '~/server/prisma';
-import { getAllStoreIds, getHeadOfficeAdmin } from './organizationAccess';
-import { normalizeBillingUnits } from '~/utils/billing-units';
+import { findAuthorizedBranches } from './organizationAccess';
+import { normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units';
 import { normalizeSizeLabels } from '~/utils/size-labels';
 import { loadSelectedAccounts } from './selected-accounts';
 
@@ -10,19 +10,50 @@ export async function authorizedCompanyIds(event: H3Event): Promise<string[]> {
   if (!event.context.authorizedCompanyIds) {
     event.context.authorizedCompanyIds = (async () => {
       const session = await requireAuthSession(event);
-      const id = session.data.companyId;
-      return await getHeadOfficeAdmin(session.data.id, id)
-        ? getAllStoreIds(session.data.id, id) : [id];
+      const { id: userId, companyId } = session.data;
+      if (!userId || !companyId) return [];
+      const branches = await findAuthorizedBranches(userId, companyId);
+      return [companyId, ...branches.map(branch => branch.id)];
     })();
   }
   return event.context.authorizedCompanyIds;
 }
 
+async function hasCompanyAccess(event: H3Event, companyId: string): Promise<boolean> {
+  const authorizedIds: Promise<string[]> | undefined = event.context.authorizedCompanyIds;
+  if (authorizedIds) return (await authorizedIds).includes(companyId);
+
+  const { data: { id: userId, companyId: activeCompanyId } } = await requireAuthSession(event);
+  if (!userId || !activeCompanyId) return false;
+  if (companyId === activeCompanyId) return true;
+
+  const checks: Map<string, Promise<boolean>> = event.context.companyAccessChecks ??= new Map();
+  let check = checks.get(companyId);
+  if (!check) {
+    check = findAuthorizedBranches(userId, activeCompanyId, companyId)
+      .then(branches => branches.length > 0);
+    checks.set(companyId, check);
+  }
+  return check;
+}
+
 export async function assertCompanyAccess(event: H3Event, companyId: string) {
-  if (!companyId || !(await authorizedCompanyIds(event)).includes(companyId)) {
+  if (!companyId || !(await hasCompanyAccess(event, companyId))) {
     throw createError({ statusCode: 403, statusMessage: 'Company access denied' });
   }
   return companyId;
+}
+
+export async function requireRequestCompanyId(event: H3Event): Promise<string> {
+  const checked = event.context.requestCompanyId;
+  if (typeof checked === 'string' && checked) return checked;
+
+  const { data: { companyId: activeCompanyId } } = await requireAuthSession(event);
+  const companyId = getHeader(event, 'x-company-id') || getQuery(event).companyId || activeCompanyId;
+  if (typeof companyId !== 'string' || !companyId) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid company' });
+  }
+  return assertCompanyAccess(event, companyId);
 }
 
 export async function companySettings(companyId: string) {

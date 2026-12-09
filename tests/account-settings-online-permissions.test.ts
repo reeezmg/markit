@@ -1,9 +1,9 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {accountantContext} from '../server/utils/accountant/context';
-import {ecommerceAccountingRouter,ecommerceRoles} from '../server/utils/accountant/ecommerce';
-import {investorProfitRouter} from '../server/utils/accountant/investor-profits';
+import {accountantContext} from '../apps/finance/server/features/accountant/shared/context';
+import {ecommerceAccountingRouter,ecommerceRoles} from '../apps/finance/server/features/accountant/shared/ecommerce';
+import {investorProfitRouter} from '../apps/finance/server/features/accountant/shared/investor-profits';
 const accounts=Object.entries(ecommerceRoles).map(([role,spec])=>({id:'selected-'+role,companyId:'a',accountType:spec.type,isActive:true,deletedAt:null,isPrimary:role==='bank',isSystem:true,code:'code-'+role}));
 const mappings=Object.fromEntries(Object.entries(ecommerceRoles).map(([role])=>[role,'selected-'+role]));
 let saved:any={...mappings},enabled=false,writes=0;
@@ -24,7 +24,7 @@ await assert.rejects(call(ecommerceAccountingRouter,'PUT','/settings',{mappings}
 await assert.rejects(call(ecommerceAccountingRouter,'PUT','/settings',{mappings:{...mappings,deliveryIncome:mappings.sales}}));rejected++;
 assert.equal(writes,1,'Invalid selections must not save');
 await assert.rejects(call(investorProfitRouter,'PUT','/settings',{accountId:'equity'},'a','accountant'),/manager or admin/);
-const settingsPage=fs.readFileSync('pages/settings/account.vue','utf8');
+const settingsPage=fs.readFileSync('apps/finance/features/accountant/settings/components/FinanceAccountSettings.vue','utf8');
 assert.ok(settingsPage.includes(':disabled="!!busy || !canManageProfit"'));
 assert.ok(settingsPage.includes("key === 'investments' && canManageProfit.value ? { profitDistributionAccountId:"));
 assert.ok(settingsPage.includes("['admin', 'manager'].includes"));

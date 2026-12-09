@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import ts from 'typescript'
-import { storefrontDesignOutcome } from '../server/utils/storefrontDesignOutcome'
+import { storefrontDesignOutcome } from '../apps/storefront/server/features/storefront/editor/storefrontDesignOutcome'
 
 function profileFixture({ previewStatus = 'READY', oldStatus = 'GENERATING', proof = true } = {}) {
-  const source = ts.createSourceFile('design.ts', readFileSync('server/utils/storefrontDesign.ts', 'utf8'), ts.ScriptTarget.Latest, true)
+  const source = ts.createSourceFile('design.ts', readFileSync('apps/storefront/server/features/storefront/editor/storefrontDesign.ts', 'utf8'), ts.ScriptTarget.Latest, true)
   const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'getStorefrontDesignProfile')!
   const js = ts.transpileModule(declaration.getText(source), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
   const writes: any[] = []

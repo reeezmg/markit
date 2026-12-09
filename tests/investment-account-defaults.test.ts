@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountantContext } from '../server/utils/accountant/context';
-import { accountSettingsRouter, ensureInvestmentAccountDefaults } from '../server/utils/accountant/account-settings';
-import { resolveInvestorAccountSelections } from '../server/utils/accountant/investors';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { accountSettingsRouter, ensureInvestmentAccountDefaults } from '../apps/finance/server/features/accountant/shared/account-settings';
+import { resolveInvestorAccountSelections } from '../apps/finance/server/features/accountant/shared/investors';
 
 function fixture() {
     const accounts: any[] = [], audits: any[] = [];

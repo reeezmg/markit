@@ -1,10 +1,10 @@
 import 'dotenv/config'
 import assert from 'node:assert/strict'
 import { Pool } from 'pg'
-import { billSalesSql } from '../server/utils/report-bill-sales'
-import { dailyReport, dailyExportReport } from '../server/utils/report-daily'
-import { recordBillReceipt } from '../server/utils/bill-receipts'
-import { gatherSummary } from '../server/utils/reportSummary'
+import { billSalesSql } from '../apps/erp/server/features/reports/shared/report-bill-sales'
+import { dailyReport, dailyExportReport } from '../apps/erp/server/features/reports/daily/report-daily'
+import { recordBillReceipt } from '../apps/erp/server/features/erp/billing/bill-receipts'
+import { gatherSummary } from '../apps/erp/server/features/reports/summary/reportSummary'
 import { pool as appPool } from '../server/db'
 
 // SELECT-only fixtures are CTEs, not tables. Even the DML contract checks use

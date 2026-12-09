@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Loan workflow browser check</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="app"></div><pre id="result">RUNNING</pre>
 <script type="module">
 import * as Vue from 'vue'
-import LoansPage from '../components/Investments/LoansPage.vue'
-import LoanAccountPage from '../components/Investments/LoanAccountPage.vue'
-import LoanForm from '../components/Investments/LoanForm.vue'
-import LoanPaymentModal from '../components/Investments/LoanPaymentModal.vue'
-import LoanRepaymentsPage from '../components/Investments/LoanRepaymentsPage.vue'
-import LoanSettingsPage from '../components/Investments/LoanSettingsPage.vue'
+import LoansPage from '../apps/finance/features/loans/index/components/InvestmentsLoansPage.vue'
+import LoanAccountPage from '../apps/finance/features/loans/[loanId]/components/InvestmentsLoanAccountPage.vue'
+import LoanForm from '../apps/finance/features/loans/shared/components/InvestmentsLoanForm.vue'
+import LoanPaymentModal from '../apps/finance/features/loans/[loanId]/components/InvestmentsLoanPaymentModal.vue'
+import LoanRepaymentsPage from '../apps/finance/features/loans/repayments/components/InvestmentsLoanRepaymentsPage.vue'
+import LoanSettingsPage from '../apps/finance/features/loans/settings/components/InvestmentsLoanSettingsPage.vue'
 import UButton from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Button.vue'
 import UCard from '../node_modules/@nuxt/ui/dist/runtime/components/layout/Card.vue'
 import UInput from '../node_modules/@nuxt/ui/dist/runtime/components/forms/Input.vue'
@@ -18,7 +18,7 @@ import UBadge from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Ba
 import UAlert from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Alert.vue'
 import UModal from '../node_modules/@nuxt/ui/dist/runtime/components/overlays/Modal.vue'
 import heroicons from '../node_modules/@iconify-json/heroicons/icons.json'
-import { computeLoanSchedule, loanPosition } from '../utils/loan-schedule'
+import { computeLoanSchedule, loanPosition } from '../apps/finance/features/loans/shared/utils/loan-schedule'
 const {createApp,h,ref,reactive,nextTick}=Vue
 let stage='initial rendering';const renderErrors=[]
 Object.assign(window,{ref,reactive,computed:Vue.computed,watch:Vue.watch,onMounted:Vue.onMounted})

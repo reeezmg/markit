@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { accountingMoneyActivity } from '../server/utils/report-accounting';
+import { accountingMoneyActivity } from '../apps/erp/server/features/reports/shared/report-accounting';
 import { previousMoneySql } from './fixtures/report-money-previous';
 
 // CTE fixtures only: no schema or data writes. Execute the actual report SQL.

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
-import { accountantContext } from '../server/utils/accountant/context';
-import { ecommerceAccountingRouter, ecommerceRoles } from '../server/utils/accountant/ecommerce';
-import { createEcommOrder } from '../server/utils/ecomm-order-create';
-import { cancelEcommOrder } from '../server/utils/ecomm-order-cancel';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { ecommerceAccountingRouter, ecommerceRoles } from '../apps/finance/server/features/accountant/shared/ecommerce';
+import { createEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-create';
+import { cancelEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-cancel';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const db = await pool.connect();

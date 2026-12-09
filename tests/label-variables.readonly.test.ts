@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { config } from 'dotenv';
 import { PrismaClient } from '@prisma/client';
-import { readLabelVariables } from '../server/utils/labelVariables';
+import { readLabelVariables } from '../apps/erp/server/features/print-design/shared/labelVariables';
 
 config({ path: '.env', quiet: true });
 const db = new PrismaClient();

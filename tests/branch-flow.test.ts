@@ -25,6 +25,39 @@ function load(file: string, bindings: Record<string, unknown>, exports = ''): an
 }
 const session = () => ({ companyId: 'head', id: 'admin', email: 'admin@example.invalid', role: 'admin' });
 
+test('single-company requests check only the selected branch and reuse the result within the request', async () => {
+  const requestedBranches: Array<string | undefined> = [];
+  const { findAuthorizedBranches } = load('server/utils/organizationAccess.ts', {
+    prisma: { company: { findMany: async ({ where }: any) => {
+      requestedBranches.push(where.id);
+      assert.equal(where.parentCompanyId, 'head');
+      assert.equal(where.status, true);
+      assert.deepEqual(where.parentCompany.is, {
+        status: true, isHeadOffice: true, parentCompanyId: null,
+        users: { some: { userId: 'admin', role: 'admin', status: true, deleted: false } },
+      });
+      return where.id && where.id !== 'branch' ? [] : [{ id: 'branch' }];
+    } } },
+  }, 'findAuthorizedBranches');
+  const { assertCompanyAccess, authorizedCompanyIds } = load('server/utils/companyRequestScope.ts', {
+    createError, findAuthorizedBranches, requireAuthSession: async () => ({ data: session() }),
+  }, 'assertCompanyAccess, authorizedCompanyIds');
+
+  const event = { context: {} };
+  assert.equal(await assertCompanyAccess(event, 'head'), 'head');
+  assert.deepEqual(requestedBranches, []);
+  assert.deepEqual(await Promise.all([assertCompanyAccess(event, 'branch'), assertCompanyAccess(event, 'branch')]), ['branch', 'branch']);
+  await assert.rejects(assertCompanyAccess(event, 'unrelated'), { statusCode: 403 });
+  assert.deepEqual(requestedBranches, ['branch', 'unrelated']);
+  assert.equal(await assertCompanyAccess({ context: {} }, 'branch'), 'branch');
+  assert.deepEqual(requestedBranches, ['branch', 'unrelated', 'branch']);
+
+  const listEvent = { context: {} };
+  assert.deepEqual(await authorizedCompanyIds(listEvent), ['head', 'branch']);
+  assert.equal(await assertCompanyAccess(listEvent, 'branch'), 'branch');
+  assert.deepEqual(requestedBranches, ['branch', 'unrelated', 'branch', undefined]);
+});
+
 test('company writes allow policy checks beyond five seconds inside a bounded serializable transaction', async () => {
   const { scopeOrganizationModelReads } = load('server/utils/organizationModelScope.ts', {
     Prisma, createError, appendCompanyWhere, prisma: {}, prepareItemStockWrite: () => {},
@@ -70,8 +103,8 @@ test('notification mark-all ignores responses from a previously selected company
 });
 
 test('bill creation uses source DML without installing or requiring a stored function', () => {
-  const handler = readFileSync('server/api/bill/create.post.ts', 'utf8');
-  const service = readFileSync('server/utils/create-bill-source.ts', 'utf8');
+  const handler = readFileSync('apps/erp/server/api/bill/create.post.ts', 'utf8');
+  const service = readFileSync('apps/erp/server/features/erp/billing/create-bill-source.ts', 'utf8');
   assert.match(handler, /return createBillSource\(client, body\)/);
   assert.doesNotMatch(handler + service, /create_bill_source_plpgsql|\b(?:CREATE|ALTER|DROP)\s+(?:TABLE|FUNCTION|INDEX|TRIGGER)\b/i);
   assert.match(handler, /saveSourceRequest/);
@@ -124,6 +157,59 @@ test('request middleware retains body scope and rejects conflicting URL/header c
   assert.equal(event.context.requestCompanyId, 'branch');
   await assert.rejects(handler({ path: '/api/bill/findManyCategory', method: 'GET', context: {},
     headers: { 'x-company-id': 'head' }, query: { companyId: 'outside' } }), (e: any) => e.statusCode === 403);
+});
+
+test('expense creation authorizes the branch once and checks referenced records in the write transaction', async () => {
+  let accessChecks = 0;
+  const middleware = load('server/middleware/company-request.ts', {
+    defineEventHandler: (fn: any) => fn, createError, prisma: {}, requireAuthSession: async () => ({ data: session() }),
+    getRequestURL: (event: any) => new URL(event.path, 'https://local.invalid'), getQuery: () => ({}),
+    getHeader: (event: any, key: string) => event.headers?.[key], readBody: async (event: any) => event.body,
+    assertCompanyAccess: async (_: unknown, id: string) => { assert.equal(id, 'branch'); accessChecks++; },
+  });
+  const { requireRequestCompanyId } = load('server/utils/companyRequestScope.ts', {
+    requireAuthSession: () => { throw new Error('Company was already authorized by middleware'); },
+  }, 'requireRequestCompanyId');
+  const { normalizeExpenseParty } = load('apps/erp/features/erp/expenses/shared/utils/expense-party.ts', {}, 'normalizeExpenseParty');
+  const { validateExpenseParty } = load('server/utils/expense-party.ts', { createError, normalizeExpenseParty }, 'validateExpenseParty');
+  const queries: string[] = [];
+  let categoryBelongsToBranch = true;
+  const handler = load('apps/finance/server/api/accounts/expenses.post.ts', {
+    defineEventHandler: (fn: any) => fn, createError, requireRequestCompanyId, readBody: async (event: any) => event.body,
+    validateExpenseParty, syncExpensePartyLines: async () => {},
+    expenseTaxAmounts: () => ({ taxAmount: 0, recoverableTaxAmount: 0 }), crypto: { randomUUID: () => 'expense' },
+    pool: { connect: async () => ({ release: () => {}, query: async (sql: string, args: any[]) => {
+      const statement = sql.trim().split(/\s+/, 1)[0];
+      queries.push(statement);
+      if (statement === 'SELECT') {
+        assert.match(sql, /FOR SHARE/);
+        assert.equal(args[0], 'branch');
+        return { rowCount: sql.includes('expense_categories') && !categoryBelongsToBranch ? 0 : 1 };
+      }
+      if (statement === 'WITH') assert.equal(args[1], 'branch');
+      return { rowCount: 1, rows: [{ expense_number: 12 }] };
+    } }) },
+  });
+  const event = () => ({ path: '/api/accounts/expenses', method: 'POST', context: {}, headers: { 'x-company-id': 'branch' },
+    body: { companyId: 'branch', expensecategoryId: 'category', userId: 'staff', totalAmount: 500 } });
+
+  const allowed = event();
+  await middleware(allowed);
+  assert.deepEqual(await handler(allowed), { success: true, id: 'expense', expenseNumber: 12 });
+  assert.equal(accessChecks, 1);
+  assert.deepEqual(queries.splice(0), ['BEGIN', 'SELECT', 'SELECT', 'WITH', 'COMMIT']);
+
+  const mixedCompany = event();
+  mixedCompany.body.companyId = 'other';
+  await middleware(mixedCompany);
+  await assert.rejects(handler(mixedCompany), { statusCode: 403 });
+  assert.deepEqual(queries, []);
+
+  categoryBelongsToBranch = false;
+  const foreignCategory = event();
+  await middleware(foreignCategory);
+  await assert.rejects(handler(foreignCategory), { statusCode: 400 });
+  assert.deepEqual(queries, ['BEGIN', 'SELECT', 'ROLLBACK']);
 });
 
 test('company form context does not inherit another store account defaults', async () => {
@@ -202,7 +288,7 @@ test('model API scopes reads, child rows and writes across every company-owned m
 test('coupon generation cannot read or issue another company coupon', async () => {
   let query: any, writes: any[] = [];
   let companyId = 'branch';
-  const handler = load('server/api/coupons/generate.post.ts', {
+  const handler = load('apps/erp/server/api/coupons/generate.post.ts', {
     defineEventHandler: (fn: any) => fn, createError, readBody: async () => ({ clientId: 'client', grandTotal: 100, companyId }),
     useCompanyRequestSession: async () => ({ data: { companyId: 'branch' } }),
     prisma: { companyClient: { findUnique: async () => ({ clientId: 'client', companyId: 'branch' }) },
@@ -240,7 +326,7 @@ test('dashboard uses item stock totals and tolerates deleted variants', async ()
 
 test('coupon generation respects stored per-client allowances', async () => {
   let written: any[] = [];
-  const handler = load('server/api/coupons/generate.post.ts', {
+  const handler = load('apps/erp/server/api/coupons/generate.post.ts', {
     defineEventHandler: (fn: any) => fn, createError,
     readBody: async () => ({ clientId: 'client', grandTotal: 100 }),
     useCompanyRequestSession: async () => ({ data: { companyId: 'branch' } }),
@@ -263,7 +349,7 @@ test('coupon detail gates modal queries and reports failed client mutations', as
   };
   let failing = true;
   const mutation = () => ({ mutateAsync: async () => { if (failing) throw Error('Rejected test mutation'); } });
-  const detail = load('components/Coupon/CouponDetail.vue', {
+  const detail = load('apps/erp/features/coupon/index/components/CouponDetail.vue', {
     ...vue, defineProps: () => props, defineEmits: () => () => {}, useToast: () => ({ add: (value: any) => notifications.push(value) }),
     useCreateCouponClient: mutation, useDeleteCouponClient: mutation,
     useFindManyCouponUsage: query('usage'), useCountCouponUsage: query('usage-count'),
@@ -294,7 +380,7 @@ test('coupon form preserves failed saves, prevents duplicates and saves edit tar
     if (failing) throw Error('Rejected test save');
     if (gate) await gate;
   } });
-  const page = load('pages/coupon/index.vue', { ...vue, useCompanyScope: () => ({}),
+  const page = load('apps/erp/pages/coupon/index.vue', { ...vue, useCompanyScope: () => ({}),
     useCreateCoupon: mutation('create'), useUpdateCoupon: mutation('update'), useDeleteCoupon: mutation('delete'),
     useToast: () => ({ add: (notice: any) => notices.push(notice) }),
   }, 'openForm,saveCoupon,showForm,saving,selectedCoupon,deleteCouponRow');
@@ -416,12 +502,15 @@ test('coupon list combines filters, counts all matches and limits bulk changes t
   const mutations: any[] = [];
   const mounted: Array<() => void> = [];
   let preferenceReads = 0;
-  const api = load('components/Coupon/CouponList.vue', {
+  const api = load('apps/erp/features/coupon/index/components/CouponList.vue', {
     ...vue, defineProps: () => ({}), defineEmits: () => () => {},
     onMounted: (callback: () => void) => mounted.push(callback),
     localStorage: { getItem: () => { preferenceReads++; return '20'; }, setItem: () => {} },
     useNuxtApp: () => ({ $auth: { session: vue.ref(session()) } }),
-    useCompanyScope: () => ({ readIds: vue.ref(['head', 'branch']), columns: (columns: any) => columns }),
+    useCompanyScope: () => ({
+      auth: { session: vue.ref(session()) },
+      readIds: vue.ref(['head', 'branch']), columns: (columns: any) => columns,
+    }),
     useUpdateManyCoupon: () => ({ mutateAsync: async (args: any) => { mutations.push(args); } }),
     useFindManyCoupon: () => ({ data: vue.ref([{ id: 'first-of-many' }]) }),
     useCountCoupon: () => ({ data: vue.ref(42) }),
@@ -471,7 +560,7 @@ test('account defaults never provision records during a read-only accounting req
   let readOnly = true;
   const writes: any[] = [];
   const router: any = new Proxy({}, { get: () => () => router });
-  const { ensureDefaults } = load('server/utils/accountant/accounts.ts', {
+  const { ensureDefaults } = load('apps/finance/server/features/accountant/shared/accounts.ts', {
     z, Router: () => router, requireAuth: () => {}, rbac: () => () => {}, asyncHandler: (fn: any) => fn,
     context: () => ({ readOnly }), prisma: { accountingAccount: {
       createMany: async (args: any) => { writes.push(args); },
@@ -485,7 +574,7 @@ test('account defaults never provision records during a read-only accounting req
 });
 
 test('AI table readiness only reads and recovers after unavailable schema', async () => {
-  for (const [file, name] of [['server/utils/aiProviders.ts', 'ensureAiProvidersTable'], ['server/utils/aiUsage.ts', 'ensureAiUsageEventsTable']]) {
+  for (const [file, name] of [['apps/storefront/server/features/ai/shared/aiProviders.ts', 'ensureAiProvidersTable'], ['apps/storefront/server/features/ai/shared/aiUsage.ts', 'ensureAiUsageEventsTable']]) {
     const queries: string[] = [];
     const loaded = load(file, { createError, pool: { query: async (sql: string) => {
       queries.push(sql);
@@ -517,14 +606,14 @@ test('read-only audit middleware stops mutations and cloud workflows before hand
 
 test('CMS and storefront readiness checks only inspect tables and preserve legacy video reads', async () => {
   const cases = [
-    ['server/utils/ecommFaqs.ts', 'ensureEcommCmsTables'],
-    ['server/utils/ecommContactMessages.ts', 'ensureEcommContactMessagesTable'],
-    ['server/utils/ecommProductReviews.ts', 'ensureEcommProductReviewsTable'],
-    ['server/utils/ecommGallery.ts', 'ensureEcommGalleryTable'],
-    ['server/utils/storefrontAgent.ts', 'ensureStorefrontAgentSessionsTable'],
-    ['server/utils/storefrontSource.ts', 'ensureStorefrontSourcesTable'],
-    ['server/utils/storefrontDesign.ts', 'ensureStorefrontDesignTable'],
-    ['server/utils/storefrontPages.ts', 'ensureStorefrontPagesTable'],
+    ['apps/storefront/server/features/ecommerce-cms/shared/ecommFaqs.ts', 'ensureEcommCmsTables'],
+    ['apps/storefront/server/features/ecommerce-cms/shared/ecommContactMessages.ts', 'ensureEcommContactMessagesTable'],
+    ['apps/storefront/server/features/ecommerce-cms/shared/ecommProductReviews.ts', 'ensureEcommProductReviewsTable'],
+    ['apps/storefront/server/features/ecommerce-cms/shared/ecommGallery.ts', 'ensureEcommGalleryTable'],
+    ['apps/storefront/server/features/storefront/editor/storefrontAgent.ts', 'ensureStorefrontAgentSessionsTable'],
+    ['apps/storefront/server/features/storefront/editor/storefrontSource.ts', 'ensureStorefrontSourcesTable'],
+    ['apps/storefront/server/features/storefront/editor/storefrontDesign.ts', 'ensureStorefrontDesignTable'],
+    ['apps/storefront/server/features/storefront/editor/storefrontPages.ts', 'ensureStorefrontPagesTable'],
   ];
   for (const [file, name] of cases) {
     const queries: string[] = [];
@@ -553,12 +642,12 @@ test('AI usage endpoint and its agent-session dependency remain SELECT-only in b
     return { rows: [] };
   } };
   const { createTableReadinessCheck } = load('server/utils/schemaReadiness.ts', { createError, pool }, 'createTableReadinessCheck');
-  const { ensureStorefrontAgentSessionsTable } = load('server/utils/storefrontAgent.ts', { createError, pool, createTableReadinessCheck,
+  const { ensureStorefrontAgentSessionsTable } = load('apps/storefront/server/features/storefront/editor/storefrontAgent.ts', { createError, pool, createTableReadinessCheck,
     storefrontTransport: () => { throw Error('Usage reads must not call the cloud orchestrator'); },
   }, 'ensureStorefrontAgentSessionsTable');
-  const { getAiUsageSummary } = load('server/utils/aiUsage.ts', { createError, pool }, 'getAiUsageSummary');
+  const { getAiUsageSummary } = load('apps/storefront/server/features/ai/shared/aiUsage.ts', { createError, pool }, 'getAiUsageSummary');
   let companyId = 'head';
-  const endpoint = load('server/api/ai/usage.get.ts', {
+  const endpoint = load('apps/storefront/server/api/ai/usage.get.ts', {
     defineEventHandler, createError, getQuery: () => ({ days: '7' }),
     useAuthSession: async () => ({ data: { companyId } }), useRuntimeConfig: () => ({}),
     ensureStorefrontAgentSessionsTable, getAiUsageSummary,
@@ -622,8 +711,8 @@ test('browser readiness counts pending and failed query/SSR data, including seri
 
 test('seller route aliases resolve literal and query-preserving destinations', () => {
   for (const [file, destination] of [
-    ['pages/investments/ownership.vue', '/investments/investors'],
-    ['pages/order/index.vue', '/order/ecomorders'],
+    ['apps/finance/pages/investments/ownership.vue', '/investments/investors'],
+    ['apps/storefront/pages/order/index.vue', '/order/ecomorders'],
     ['pages/marketing/index.vue', '/ecommerce-cms/marketing'],
   ]) {
     const descriptor = parse(readFileSync(file, 'utf8')).descriptor;

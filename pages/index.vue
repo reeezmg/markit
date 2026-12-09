@@ -22,7 +22,7 @@ import {
 } from 'lucide-vue-next'
 import { marketingFaqs, marketingPlans, planFeatures } from '~/data/marketing'
 import { onMounted, onBeforeUnmount } from 'vue'
-import StorefrontDemo from '~/components/Marketing/StorefrontDemo.vue'
+import StorefrontDemo from '~/features/home/index/components/MarketingStorefrontDemo.vue'
 definePageMeta({ layout: 'brand', colorMode: 'light', auth: false })
 const yearly = ref(false)
 const landingRoot = ref<HTMLElement | null>(null)

@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import ts from 'typescript';
 import {ref} from 'vue';
 function media(initial:any[]=[]){
-  const source=readFileSync(process.env.PRODUCT_MEDIA_SOURCE||'components/AddProduct/Media.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source=readFileSync(process.env.PRODUCT_MEDIA_SOURCE||'apps/erp/features/products/shared/components/AddProductMedia.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('media.ts',source,ts.ScriptTarget.Latest,true);
   const call=ast.statements.find(n=>ts.isExpressionStatement(n)&&ts.isCallExpression(n.expression)&&n.expression.expression.getText(ast)==='watch') as ts.ExpressionStatement;
   const callback=(call.expression as ts.CallExpression).arguments[1].getText(ast);
@@ -30,7 +30,7 @@ test('existing image echoes preserve pending files and chosen image views',()=>{
 });
 
 test('product edit ignores an identical empty media emission but accepts a new file',()=>{
-  const source=readFileSync(process.env.PRODUCT_EDIT_SOURCE||'pages/products/edit/[id].vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source=readFileSync(process.env.PRODUCT_EDIT_SOURCE||'apps/erp/pages/products/edit/[id].vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('product.ts',source,ts.ScriptTarget.Latest,true);
   const statement=ast.statements.find(n=>ts.isVariableStatement(n)&&n.declarationList.declarations.some(d=>d.name.getText(ast)==='fileValue'))!;
   const js=ts.transpileModule(statement.getText(ast),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;

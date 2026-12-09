@@ -1,6 +1,6 @@
 import type { H3Event, SessionConfig } from 'h3';
 import crypto from 'uncrypto';
-import { normalizeBillingUnits } from '~/utils/billing-units';
+import { normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units';
 import { useChunkedAuthSession } from './chunked-session';
 
 const runtimeAuth = useRuntimeConfig().auth;

@@ -5,7 +5,7 @@ import { composable, harness, edit, row, item, deferred, plain } from './harness
 
 function setup(overrides = {}, tax: any = { taxType: 'FIXED', fixedTax: 5 }) {
   const items = ref([row({ name: '', category: [], rate: 0, value: 0 })]), categories = ref([{ id: 'cat', name: 'Tops' }]), included = ref(true)
-  const h = composable('composables/useBillingItems.ts', 'useBillingItems', [items, categories, { getCategoryById: () => tax }, included, { code: ref('A'), id: ref('staff'), name: ref('Alice') }, () => {}], overrides)
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingItems.ts', 'useBillingItems', [items, categories, { getCategoryById: () => tax }, included, { code: ref('A'), id: ref('staff'), name: ref('Alice') }, () => {}], overrides)
   return { ...h, items, included }
 }
 

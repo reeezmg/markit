@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { accountantContext } from '../server/utils/accountant/context';
-import { resolveInvestorAccountSelections, writeInvestorJournal, investorRouter, investorEvents, investorTotals, addInvestorEvent } from '../server/utils/accountant/investors';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { resolveInvestorAccountSelections, writeInvestorJournal, investorRouter, investorEvents, investorTotals, addInvestorEvent } from '../apps/finance/server/features/accountant/shared/investors';
 
 const accounts = [
   ['equity', 'EQUITY', 'EQUITY'], ['override', 'EQUITY', 'EQUITY'],

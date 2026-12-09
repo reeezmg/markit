@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createApp, createRouter, eventHandler, getHeader, createError, toNodeListener } from 'h3'
 import { pool } from '../server/db'
-import handler from '../server/api/connect/instagram/[action]'
-import callback from '../server/api/connect/instagram/callback.get'
-import { instagramScopes } from '../server/utils/connect-instagram'
+import handler from '../apps/connect/server/api/connect/instagram/[action]'
+import callback from '../apps/connect/server/api/connect/instagram/callback.get'
+import { instagramScopes } from '../apps/connect/server/features/connect/instagram/connect-instagram'
 
 test('Instagram HTTP flow: scoped OAuth, encrypted credentials, inbox ownership, safe replies and disconnect (all external I/O mocked)', async t => {
   const originalFetch = globalThis.fetch, previousEnv = { ...process.env }, previousQuery = pool.query, previousConnect = pool.connect, previousAuth = (globalThis as any).requireAuthSession

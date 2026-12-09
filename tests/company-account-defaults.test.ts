@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { provisionCompanyAccountDefaults, standardCompanyAccounts } from '../server/utils/accountant/company-account-defaults';
+import { provisionCompanyAccountDefaults, standardCompanyAccounts } from '../apps/finance/server/features/accountant/shared/company-account-defaults';
 const accounts:any[]=[],audits:any[]=[],configs:Record<string,any>={};
 let writes=0;
 const sql={query:async(statement:string,args:any[]=[])=>{

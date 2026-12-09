@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { planEcommerceReturn } from '../utils/ecommerce-accounting';
+import { planEcommerceReturn } from '../apps/storefront/features/order/shared/utils/ecommerce-accounting';
 const sale = { gross: 18, redeemed: 130, tax: 18, delivery: 20, cod: 10,
   items: [{ entryId: 'e', itemId: 'i', qty: 2, value: 118, unitCost: 40, returned: false }] };
 const first = planEcommerceReturn(sale, [], { items: [{ entryId: 'e', qty: 1 }] });

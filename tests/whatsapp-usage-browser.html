@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WhatsApp usage</title></head><body><div id="app"></div><pre id="result">Running...</pre><script type="module">
+import {createApp,h,nextTick} from 'vue'
+import Usage from '../apps/connect/features/connect/whatsapp/components/ConnectWhatsAppUsage.vue'
+const requests=[]
+let fail=false
+window.$fetch=async(url,options)=>{
+  if(url!=='/api/whatsapp-usage'||options.headers['x-company-id']!=='selected-company')throw Error('Usage company scope lost')
+  requests.push(options)
+  if(fail)throw {data:{statusMessage:'Usage unavailable'}}
+  const source=options.query.source||'receipt'
+  return {summary:{total:51,delivered:20,failed:2,unconfirmed:1},rows:[{id:'usage-'+options.query.page,created_at:'2026-11-01T04:30:00Z',actor_id:'staff-a',source,source_id:'source-a',recipient:'919999999999',sender_phone_id:'phone-a',template:source==='ecommerce-otp'?'login_otp':'invoice_1',status:'DELIVERED',message_id:'wamid.a',events:[{status:'DELIVERED',at:'2026-11-01T04:31:00Z'}]}]}
+}
+const app=createApp({render:()=>h(Usage,{companyId:'selected-company'})})
+app.config.errorHandler=e=>{document.querySelector('#result').textContent='FAILED: '+e.stack};app.mount('#app')
+const pause=()=>new Promise(r=>setTimeout(r,30))
+async function until(fn){for(let i=0;i<150;i++){await nextTick();if(fn())return;await pause()}throw Error('UI timed out')}
+const assert=(value,message)=>{if(!value)throw Error(message)}
+const button=text=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text)
+const select=label=>[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(label)).querySelector('select')
+try{
+  await until(()=>document.querySelector('#app').textContent.includes('invoice_1'))
+  assert(document.querySelector('#app').textContent.includes('Time (IST)'),'India timezone is visible')
+  select('Source').value='ecommerce-otp';select('Source').dispatchEvent(new Event('change',{bubbles:true}))
+  button('Apply / refresh').click();await until(()=>document.querySelector('#app').textContent.includes('login_otp'))
+  assert(requests.at(-1).query.source==='ecommerce-otp','OTP filter reaches API')
+  button('Next').click();await until(()=>requests.at(-1).query.page===2&&!button('Previous').disabled)
+  document.querySelector('summary').click();await nextTick();assert(document.querySelector('#app').textContent.includes('wamid.a'),'Provider trace is available')
+  assert(!document.querySelector('#app').textContent.includes('123456'),'No OTP value is displayed')
+  fail=true;button('Apply / refresh').click();await until(()=>document.querySelector('[role="alert"]'))
+  assert(!document.querySelector('tbody'),'A failed filter does not show stale company usage')
+  document.querySelector('#result').textContent='ALL PASSED: usage filters, OTP source, pagination, trace details and failure state'
+}catch(e){document.querySelector('#result').textContent='FAILED: '+e.stack}
+</script></body></html>

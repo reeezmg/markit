@@ -60,15 +60,15 @@ try {
   (prisma.bill as any).findUnique=async(args:any)=>ownBills.has(args.where.id)
     ? (await db.query('SELECT company_id AS "companyId" FROM bills WHERE id=$1',[args.where.id])).rows[0] ?? null : billFind(args);
   const middleware=(await import('../server/middleware/company-request')).default;
-  const createBill=(await import('../server/api/bill/create.post')).default;
-  const updateBill=(await import('../server/api/bill/update.post')).default;
-  const settleBill=(await import('../server/api/billSale/updatePaymentStatus.post')).default;
-  const deleteBill=(await import('../server/api/billSale/deleteBill.post')).default;
-  const restoreBill=(await import('../server/api/billSale/restoreBill.post')).default;
-  const createExpense=(await import('../server/api/accounts/expenses.post')).default;
-  const updateExpense=(await import('../server/api/accounts/expenses/[id].put')).default;
-  const deleteExpense=(await import('../server/api/accounts/expenses/[id].delete')).default;
-  const expenseStatus=(await import('../server/api/accounts/expenses/status.post')).default;
+  const createBill=(await import('../apps/erp/server/api/bill/create.post')).default;
+  const updateBill=(await import('../apps/erp/server/api/bill/update.post')).default;
+  const settleBill=(await import('../apps/erp/server/api/billSale/updatePaymentStatus.post')).default;
+  const deleteBill=(await import('../apps/erp/server/api/billSale/deleteBill.post')).default;
+  const restoreBill=(await import('../apps/erp/server/api/billSale/restoreBill.post')).default;
+  const createExpense=(await import('../apps/finance/server/api/accounts/expenses.post')).default;
+  const updateExpense=(await import('../apps/finance/server/api/accounts/expenses/[id].put')).default;
+  const deleteExpense=(await import('../apps/finance/server/api/accounts/expenses/[id].delete')).default;
+  const expenseStatus=(await import('../apps/finance/server/api/accounts/expenses/status.post')).default;
   async function call(handler:any,method:string,path:string,body:any={},id?:string) {
     const json=JSON.stringify(body), req=Readable.from([Buffer.from(json)]) as any;
     req.headers={'content-type':'application/json','content-length':String(Buffer.byteLength(json)),'x-company-id':f.company_id};

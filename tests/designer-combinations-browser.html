@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Designer combination checks</title></head><body><pre id="result">RUNNING</pre><script type="module">
-import { newElement, templateSchema, defaultTableColumns, defaultTaxTableColumns, twoLineTableColumns } from '../utils/print-templates'
-import { renderPrintTemplate, templatePrintBytes } from '../utils/print-template-renderer.client'
-import { designerFonts } from '../utils/designer-presentation'
+import { newElement, templateSchema, defaultTableColumns, defaultTaxTableColumns, twoLineTableColumns } from '../apps/erp/features/print-design/shared/utils/print-templates'
+import { renderPrintTemplate, templatePrintBytes } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client'
+import { designerFonts } from '../apps/erp/features/print-design/shared/utils/designer-presentation'
 import { receiptPhotoFixture } from './receipt-photo-fixture'
 const failures=[], passed=[], check=(ok,message)=>{if(!ok)throw Error(message)}, clone=value=>JSON.parse(JSON.stringify(value))
 const base={id:'matrix',name:'Combination test',kind:'receipt',width:100,height:130,dpi:'203',fontFamily:'sans',elements:[]}

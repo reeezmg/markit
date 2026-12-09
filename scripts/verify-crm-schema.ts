@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { Pool } from 'pg'
-import { crmReady } from '../server/utils/crm'
+import { crmReady } from '../apps/crm/server/features/crm/shared/crm'
 
 // Read-only verification of the same physical contract used by CRM bootstrap.
 const db = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { storefrontDesignOutcome } from '../server/utils/storefrontDesignOutcome'
+import { storefrontDesignOutcome } from '../apps/storefront/server/features/storefront/editor/storefrontDesignOutcome'
 
 const verified = () => ({ status: 'completed', runtimeResult: {
   codeChanged: true, beforeSha: 'starter', savedSha: 'designed', designValidation: {

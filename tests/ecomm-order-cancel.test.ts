@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { Pool } from 'pg'
-import { cancelEcommOrder } from '../server/utils/ecomm-order-cancel'
-import { createEcommOrder } from '../server/utils/ecomm-order-create'
+import { cancelEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-cancel'
+import { createEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-create'
 
 /**
  * Exercises the order-cancellation rollback against the real database.

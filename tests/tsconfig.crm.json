@@ -1,4 +1,35 @@
 {
-  "compilerOptions": {"target":"ES2022","module":"ESNext","moduleResolution":"bundler","strictNullChecks":true,"skipLibCheck":true,"noEmit":true,"allowSyntheticDefaultImports":true,"baseUrl":"..","paths":{"~/*":["./*"],"#imports":["./tests/after-sales-ui-runtime.ts"]},"types":["node"]},
-  "include":["crm-globals.d.ts","../utils/crm.ts","../server/utils/crm*.ts","../server/api/crm/**/*.ts","../server/api/cron/crm.get.ts","../components/CRM/**/*.vue","../pages/crm.vue","../pages/crm/**/*.vue"]
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strictNullChecks": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": "..",
+    "paths": {
+      "~/*": [
+        "./*"
+      ],
+      "#imports": [
+        "./tests/after-sales-ui-runtime.ts"
+      ]
+    },
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "crm-globals.d.ts",
+    "../apps/crm/utils/crm.ts",
+    "../apps/crm/server/features/crm/shared/crm*.ts",
+    "../apps/crm/server/api/crm/**/*.ts",
+    "../apps/crm/server/api/cron/crm.get.ts",
+    "../components/CRM/**/*.vue",
+    "../apps/crm/features/crm/shared/components/*.vue",
+    "../apps/crm/features/client/index/components/*.vue",
+    "../apps/crm/pages/crm.vue",
+    "../apps/crm/pages/crm/**/*.vue"
+  ]
 }

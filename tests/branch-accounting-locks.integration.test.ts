@@ -33,7 +33,7 @@ try{
   requireAuthSession:async()=>session,useAuthSession:async()=>session});
  (pool as any).connect=async()=>({query,release(){}});(pool as any).query=query;
  const middleware=(await import('../server/middleware/company-request')).default;
- const create=(await import('../server/api/accounts/expenses.post')).default;
+ const create=(await import('../apps/finance/server/api/accounts/expenses.post')).default;
  for(const company of companies){
   assert.ok(company.user_id&&company.category);session.data.id=company.user_id;session.data.companyId=company.id;
   async function snapshot(){const values:any={};

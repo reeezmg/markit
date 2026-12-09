@@ -8,8 +8,17 @@
     "noEmit": true,
     "allowSyntheticDefaultImports": true,
     "baseUrl": "..",
-    "paths": { "~/*": ["./*"] },
-    "types": ["node"]
+    "paths": {
+      "~/*": [
+        "./*"
+      ]
+    },
+    "types": [
+      "node"
+    ]
   },
-  "include": ["../server/utils/accountant/**/*.ts"]
+  "include": [
+    "../server/utils/accountant/**/*.ts",
+    "../apps/finance/server/features/accountant/shared/*.ts"
+  ]
 }

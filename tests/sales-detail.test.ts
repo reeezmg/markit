@@ -9,7 +9,7 @@ import {parse,compileScript,compileTemplate} from '@vue/compiler-sfc'
 import {harness,read} from './billing/harness'
 
 test('sales list and its Bill/History side panel compile',()=>{
-  for(const file of ['pages/erp/sales.vue','components/Sales/DetailPanel.vue']) {
+  for(const file of ['apps/erp/pages/erp/sales.vue','apps/erp/features/erp/sales/components/SalesDetailPanel.vue']) {
     const {descriptor,errors}=parse(read(file),{filename:file})
     assert.deepEqual(errors,[])
     compileScript(descriptor,{id:file})
@@ -18,7 +18,7 @@ test('sales list and its Bill/History side panel compile',()=>{
 })
 
 test('row clicks open the side panel while interactive table controls retain their actions',t=>{
-  const h=harness('pages/erp/sales.vue',['rememberSaleClick','selectSale','selectSaleRow','openBill'],{selectedSale:ref(null),ignoreSaleClick:false,sales:ref([{id:'bill',companyId:'branch'}])});t.after(h.stop)
+  const h=harness('apps/erp/pages/erp/sales.vue',['rememberSaleClick','selectSale','selectSaleRow','openBill'],{selectedSale:ref(null),ignoreSaleClick:false,sales:ref([{id:'bill',companyId:'branch'}])});t.after(h.stop)
   h.context.rememberSaleClick({target:{closest:()=>({})}})
   h.context.selectSaleRow({id:'bill'})
   assert.equal(h.context.selectedSale.value,null)
@@ -31,7 +31,7 @@ test('row clicks open the side panel while interactive table controls retain the
 
 test('Sales printing loads the owner-scoped receipt design instead of rebuilding list data',async t=>{
   const receipt={companyId:'branch',printTemplate:{id:'saved-font-design'},entries:[]},requests:any[]=[],printed:any[]=[]
-  const h=harness('pages/erp/sales.vue',['print','saleDocument'],{
+  const h=harness('apps/erp/pages/erp/sales.vue',['print','saleDocument'],{
     sales:ref([{id:'bill',companyId:'branch'}]),printData:ref(null),
     $fetch:async(url:string,options:any)=>{requests.push({url,options});return receipt},
     printBill:async(data:any)=>{printed.push(data)},
@@ -45,7 +45,7 @@ test('Sales printing loads the owner-scoped receipt design instead of rebuilding
 
 test('slow responses cannot replace another selected bill and requests use that bill company',async t=>{
   const pending:any[]=[],props={bill:{id:'first',companyId:'one'},fetcher:(url:string,options:any)=>new Promise(resolve=>pending.push({url,options,resolve}))}
-  const h=harness('components/Sales/DetailPanel.vue',['receiptVersion','headers','loadBill'],{props,receipt:ref(null),receiptError:ref(''),receiptLoading:ref(false)});t.after(h.stop)
+  const h=harness('apps/erp/features/erp/sales/components/SalesDetailPanel.vue',['receiptVersion','headers','loadBill'],{props,receipt:ref(null),receiptError:ref(''),receiptLoading:ref(false)});t.after(h.stop)
   const first=h.context.loadBill()
   props.bill={id:'second',companyId:'two'}
   const second=h.context.loadBill()
@@ -58,7 +58,7 @@ test('slow responses cannot replace another selected bill and requests use that 
 
 test('history loads the selected page and shows a readable error on rejection',async t=>{
   const requests:any[]=[]
-  const h=harness('components/Sales/DetailPanel.vue',['receiptVersion','headers','loadHistory'],{
+  const h=harness('apps/erp/features/erp/sales/components/SalesDetailPanel.vue',['receiptVersion','headers','loadHistory'],{
     props:{bill:{id:'bill',companyId:'branch'},fetcher:async(url:string,options:any)=>{requests.push(options);throw {statusCode:403}}},
     histories:ref([{id:'old'}]),historyTotal:ref(25),historyPage:ref(2),historyError:ref(''),historyLoading:ref(false),
   });t.after(h.stop)
@@ -79,7 +79,7 @@ function historyEndpoint({foreign=false,cleanup=false,page='1'}={}) {
     if(sql.includes('FROM bill_history')) return {rows:[{id:'snapshot',data:{grand_total:100}}]}
     return {rows:[]}
   }}
-  const file='server/api/billSale/history.get.ts'
+  const file='apps/erp/server/api/billSale/history.get.ts'
   const source=ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true)
   const body=source.statements.filter(s=>!ts.isImportDeclaration(s)).map(s=>s.getText(source)).join('\n').replace('export default ','globalThis.handler = ')
   const context:any={createError,defineEventHandler:(fn:any)=>fn,getQuery:()=>({id:'bill',page}),getReadCompanyIds:async()=>['branch'],requireAuthSession:async()=>({data:{cleanup}}),pool:{connect:async()=>client}}

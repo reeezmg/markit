@@ -4,9 +4,9 @@
  *   npx tsx tests/payroll-attendance-shift.test.ts      (or: npm test)
  *
  * Tests the REAL source modules (no copies):
- *   - utils/attendance.ts                    (roster/monthly math)
- *   - server/utils/payroll.ts                (shift hours, worked hours, cycle line, dues)
- *   - server/utils/attendance-import.ts      (Excel parsers)
+ *   - apps/payroll/features/users/shared/utils/attendance.ts                    (roster/monthly math)
+ *   - apps/payroll/server/features/users/shared/payroll.ts                (shift hours, worked hours, cycle line, dues)
+ *   - apps/payroll/server/features/users/shared/attendance-import.ts      (Excel parsers)
  * Plus end-to-end extraction against the two real biometric .xls files (if present).
  */
 import fs from 'node:fs'
@@ -31,7 +31,7 @@ import {
     attendanceMetrics,
     shiftHours as attShiftHours,
     type AttendanceEntry,
-} from '../utils/attendance'
+} from '../apps/payroll/features/users/shared/utils/attendance'
 
 import {
     shiftHoursOf,
@@ -41,7 +41,7 @@ import {
     round2,
     type DayInput,
     type SalaryCfgLike,
-} from '../server/utils/payroll'
+} from '../apps/payroll/server/features/users/shared/payroll'
 
 import {
     parseCode,
@@ -49,7 +49,7 @@ import {
     parseTime,
     extractDaily,
     extractMonthly,
-} from '../server/utils/attendance-import'
+} from '../apps/payroll/server/features/users/shared/attendance-import'
 
 // ─── tiny test harness ───
 let passed = 0
@@ -98,7 +98,7 @@ test('no logs and no fallback = 0h', () => approx(workedHoursOf([]), 0))
 test('double check-in then one out counts first pair', () => approx(workedHoursOf([ci('09:00'), ci('10:00'), co('17:00')]), 8))
 
 // ════════════════════════════════════════════════════════════
-section('ATTENDANCE — utils/attendance.ts helpers')
+section('ATTENDANCE — apps/payroll/features/users/shared/utils/attendance.ts helpers')
 // ════════════════════════════════════════════════════════════
 test('dateKey formats Y-M-D', () => eq(dateKey(new Date('2026-06-09T10:00:00')), '2026-06-09'))
 test('hoursBetween 09:00→17:00 = 8', () => approx(hoursBetween(at('09:00'), at('17:00')), 8))

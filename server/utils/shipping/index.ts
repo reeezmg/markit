@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { pool } from '../../db'
 import { useCompanyRequestSession } from '../companyRequestScope'
-import { afterSalesAvailable, activateServiceAgreements, serviceLock } from '../after-sales-lifecycle'
+import { afterSalesAvailable, activateServiceAgreements, serviceLock } from '../../../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
 import { shippingError } from './http'
 import { createShippingService, type ShippingOptions } from './service'
 import type { ShippingDB } from './cartonization'

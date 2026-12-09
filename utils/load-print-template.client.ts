@@ -1,4 +1,4 @@
-import { activeTemplate, printSettingsSchema, type PrintSettings } from './print-templates';
+import { activeTemplate, printSettingsSchema, type PrintSettings } from '../apps/erp/features/print-design/shared/utils/print-templates';
 
 // Bump once for the company-wide base-default rollout; older cached defaults are stale.
 const PRINT_DESIGN_CACHE_PREFIX = 'markit-print-designs:v2:';

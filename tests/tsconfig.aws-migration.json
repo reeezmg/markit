@@ -19,14 +19,14 @@
   },
   "include": [
     "aws-migration-globals.d.ts",
-    "../server/utils/awsStorefront.ts",
-    "../server/utils/storefrontTransport.ts",
-    "../server/utils/storefrontAgent.ts",
-    "../server/utils/storefrontSource.ts",
-    "../server/api/ecommerce-cms/storefront-source/*.ts",
-    "../server/api/ecommerce-cms/storefront-agent/models.get.ts",
-    "../server/api/ecommerce-cms/storefront-design/*.ts",
-    "../server/utils/storefrontDesign.ts",
-    "../server/utils/storefrontDesignOutcome.ts"
+    "../apps/storefront/server/features/storefront/editor/awsStorefront.ts",
+    "../apps/storefront/server/features/storefront/editor/storefrontTransport.ts",
+    "../apps/storefront/server/features/storefront/editor/storefrontAgent.ts",
+    "../apps/storefront/server/features/storefront/editor/storefrontSource.ts",
+    "../apps/storefront/server/api/ecommerce-cms/storefront-source/*.ts",
+    "../apps/storefront/server/api/ecommerce-cms/storefront-agent/models.get.ts",
+    "../apps/storefront/server/api/ecommerce-cms/storefront-design/*.ts",
+    "../apps/storefront/server/features/storefront/editor/storefrontDesign.ts",
+    "../apps/storefront/server/features/storefront/editor/storefrontDesignOutcome.ts"
   ]
 }

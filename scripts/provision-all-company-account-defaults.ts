@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import dotenv from 'dotenv';
 import {Pool} from 'pg';
-import {provisionCompanyAccountDefaults} from '../server/utils/accountant/company-account-defaults';
+import {provisionCompanyAccountDefaults} from '../apps/finance/server/features/accountant/shared/company-account-defaults';
 dotenv.config({quiet:true});
 const apply=process.argv.includes('--apply');
 const dir='scripts/production-accounting/runs/all-company-defaults-2026-10-06';fs.mkdirSync(dir,{recursive:true});

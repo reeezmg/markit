@@ -1,7 +1,7 @@
 import { defineEventHandler } from 'h3';
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
-import { customLabelVariables } from '~/utils/label-variables';
+import { customLabelVariables } from '~/apps/erp/features/print-design/shared/utils/label-variables';
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);

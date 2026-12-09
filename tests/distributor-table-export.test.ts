@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import ExcelJS from 'exceljs';
-import { createDistributorTableExcel, createDistributorTablePdf, type DistributorTableReport } from '../utils/distributor-table-export.client';
+import { createDistributorTableExcel, createDistributorTablePdf, type DistributorTableReport } from '../apps/erp/features/distributor/shared/utils/distributor-table-export.client';
 
 const report: DistributorTableReport = {
   title: 'Accounts', company: 'Export Test Company', supplier: 'Export Test Supplier', period: '01 Oct 2026 to 23 Oct 2026',

@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {ref,watch,nextTick} from 'vue';
 
 test('sales history handles missing account and categories arriving after a snapshot',async()=>{
-  const source=readFileSync('pages/saleshistory/[billId].vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source=readFileSync('apps/erp/pages/saleshistory/[billId].vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('history.ts',source,ts.ScriptTarget.Latest,true);
   const statement=ast.statements.find(node=>ts.isExpressionStatement(node)&&ts.isCallExpression(node.expression)&&
     node.expression.expression.getText(ast)==='watch'&&node.expression.arguments[0].getText(ast).includes('bill'));

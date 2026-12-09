@@ -22,8 +22,8 @@ function constant(file, name) {
   return vm.runInNewContext(`(${expression})`, { field: (label,...types) => ({label,types}), money: label => ({label,types:['CASH','BANK']}) });
 }
 const groups = constant('utils/account-defaults.ts', 'accountDefaultGroups');
-const onlineRoles = { ...Object.fromEntries(Object.entries(constant('server/utils/accountant/erp.ts','erpRoles')).filter(([key])=>key!=='expense')),
-  ...constant('server/utils/accountant/ecommerce.ts','extraRoles') };
+const onlineRoles = { ...Object.fromEntries(Object.entries(constant('apps/finance/server/features/accountant/shared/erp.ts','erpRoles')).filter(([key])=>key!=='expense')),
+  ...constant('apps/finance/server/features/accountant/shared/ecommerce.ts','extraRoles') };
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 });
 const db = await pool.connect();
 const saved = [];

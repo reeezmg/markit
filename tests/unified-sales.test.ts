@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { ref } from 'vue'
-import { salesView, salesViews, salesInvoiceRedirect, salesExportColumns } from '../utils/sales-view'
+import { salesView, salesViews, salesInvoiceRedirect, salesExportColumns } from '../apps/erp/features/erp/shared/utils/sales-view'
 import { salesViewSql } from '../server/utils/sales-view'
-import { invoiceBalance } from '../utils/invoice-flow'
+import { invoiceBalance } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow'
 import { harness, plain } from './billing/harness'
 
 test('sales navigation validates views and preserves old invoice links and their selected company/search', () => {
@@ -36,14 +36,14 @@ async function api(body: any) {
     if(sql.includes('AS received'))return {rows:[{total:1000,received:400,balance:600,overdue:600}]}
     return {rows:[{credit_collections:400,total_collections:400}]}
   },release(){}}
-  const src=readFileSync('server/api/billSale/findManyBills.post.ts','utf8')
+  const src=readFileSync('apps/erp/server/api/billSale/findManyBills.post.ts','utf8')
   const js=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
   const modules:any={
     '~/server/utils/companyRequestScope':{useCompanyRequestSession:async()=>({data:{companyId:'company',allStores:false,cleanup:false}})},
     '~/server/utils/organizationReadScope':{getReadCompanyIds:async()=>['company']},
-    '~/server/utils/report-bill-sales':{billSalesSql:()=> 'SELECT collections'},
+    '~/apps/erp/server/features/reports/shared/report-bill-sales':{billSalesSql:()=> 'SELECT collections'},
     '~/server/utils/sales-view':{salesViewSql},
-    '~/server/utils/invoice-flow':{invoiceSendStatusSql:'NULL'},
+    '~/apps/erp/server/features/erp/billing/invoice-flow':{invoiceSendStatusSql:'NULL'},
     '~/server/db':{pool:{connect:async()=>db}},
     h3:{defineEventHandler:(fn:any)=>fn,readBody:async()=>body,createError:({statusMessage}:any)=>Error(statusMessage)},
   }
@@ -82,7 +82,7 @@ test('invoice codes and subjects use bound search values; sorting stays within t
 })
 
 test('invoice exports include exact issued numbers, customers, due dates and remaining balances',()=>{
-  const h=harness('pages/erp/sales.vue',['formatInvoiceForExport','formatDateTimeForExport','getBillDiscountAmount','buildSalesExportData'],{invoiceBalance,format:()=> '30 Oct 2026'})
+  const h=harness('apps/erp/pages/erp/sales.vue',['formatInvoiceForExport','formatDateTimeForExport','getBillDiscountAmount','buildSalesExportData'],{invoiceBalance,format:()=> '30 Oct 2026'})
   const {billRows}=h.context.buildSalesExportData([{invoiceNumber:42,billPrefix:'SALE',invoiceCode:'INV-42',grandTotal:1000,paymentMethod:'Credit',paymentStatus:'PENDING',client:{name:'Customer'},dueDate:'2026-11-10',payments:[{amount:400,status:'POS_CREDIT_RECEIPT'}]}])
   assert.equal(billRows[0].invoiceNumber,'INV-42');assert.equal(billRows[0].amountReceived,400);assert.equal(billRows[0].balanceDue,600)
   assert.equal(billRows[0].customer,'Customer');assert.equal(billRows[0].dueDate,'2026-11-10');assert.equal(billRows[0].paymentStatus,'Partially paid')
@@ -92,7 +92,7 @@ test('invoice exports include exact issued numbers, customers, due dates and rem
 })
 test('export pagination retains the selected tab, company and filters when the screen changes mid-download',async()=>{
   const requests:any[]=[],view=ref('invoices'),dateFilter=ref('all'),search=ref('INV-42'),companyId=ref('company'),readIds=ref(['company'])
-  const h=harness('pages/erp/sales.vue',['fetchFilteredSalesForExport'],{
+  const h=harness('apps/erp/pages/erp/sales.vue',['fetchFilteredSalesForExport'],{
     salesView:view,dateFilter,search,selectedStatus:ref([]),selectedPaymentMethods:ref([]),minGrandTotal:ref(null),maxGrandTotal:ref(null),
     getUtcDateRangeForApi:()=>({startDate:'2026-01-01',endDate:'2026-12-31'}),sort:ref({column:'invoiceNumber',direction:'desc'}),
     canUseCleanupToggle:ref(false),showCleanedValues:ref(false),useAuth:()=>({session:ref({companyId:'company'})}),companyScope:{companyId,readIds},
@@ -104,7 +104,7 @@ test('export pagination retains the selected tab, company and filters when the s
 })
 test('unified columns retain invoice terms, due dates and sending actions without changing sale columns',()=>{
   const invoiceView=ref(false)
-  const h=harness('pages/erp/sales.vue',['getColumns','columns'],{invoiceView,isMobile:ref(false),useAuth:()=>({session:ref({})}),canSeeCleanupRealValues:ref(false)})
+  const h=harness('apps/erp/pages/erp/sales.vue',['getColumns','columns'],{invoiceView,isMobile:ref(false),useAuth:()=>({session:ref({})}),canSeeCleanupRealValues:ref(false)})
   assert.ok(!h.context.columns.value.some((c:any)=>c.key==='dueDate'))
   invoiceView.value=true
   for(const key of ['dueDate','amountReceived','balanceDue','invoicePaymentTerms','subject','sendStatus'])assert.ok(h.context.columns.value.some((c:any)=>c.key===key))

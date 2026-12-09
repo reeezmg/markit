@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Pool} from 'pg';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {selectDistributorAccounts} from '../server/utils/distributor-account-selection';
+import {selectDistributorAccounts} from '../apps/erp/server/features/distributor/shared/distributor-account-selection';
 const pool=new Pool({connectionString:process.env.DATABASE_URL}),c=await pool.connect(),schema='settings_supplier_test_'+randomUUID().replaceAll('-','');
 const migration=(n:string)=>fs.readFileSync(new URL('../prisma/migrations/'+n+'/migration.sql',import.meta.url),'utf8');
 async function tx<T>(fn:()=>Promise<T>){await c.query('BEGIN');try{await c.query(`SET LOCAL search_path TO "${schema}"`);const r=await fn();await c.query('COMMIT');return r;}catch(e){await c.query('ROLLBACK');throw e;}}

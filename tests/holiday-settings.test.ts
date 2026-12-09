@@ -1,6 +1,6 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assertHolidayManager, holidayYear, validateHoliday } from '../server/utils/holiday-settings'
+import { assertHolidayManager, holidayYear, validateHoliday } from '../apps/payroll/server/features/users/shared/holiday-settings'
 
 test('rejects impossible dates and accepts leap day without UTC date drift', () => {
     for (const date of ['2026-02-29', '2026-02-30', '2026-04-31', '2026-13-01', '2026-00-01', '2026-01-00', '2026-1-1', '1999-12-31', '2101-01-01']) {
@@ -36,10 +36,10 @@ test('holiday endpoints enforce role, tenant ownership, duplicate protection and
     const { Readable } = await import('node:stream')
     const { createEvent } = await import('h3')
     const { prisma } = await import('../server/prisma')
-    const create = (await import('../server/api/users/holidays.post')).default as any
-    const update = (await import('../server/api/users/holidays/[id].put')).default as any
-    const remove = (await import('../server/api/users/holidays/[id].delete')).default as any
-    const bulk = (await import('../server/api/users/holidays/bulk.post')).default as any
+    const create = (await import('../apps/payroll/server/api/users/holidays.post')).default as any
+    const update = (await import('../apps/payroll/server/api/users/holidays/[id].put')).default as any
+    const remove = (await import('../apps/payroll/server/api/users/holidays/[id].delete')).default as any
+    const bulk = (await import('../apps/payroll/server/api/users/holidays/bulk.post')).default as any
     let role = 'manager'
     const previousAuth = (globalThis as any).requireAuthSession
     ;(globalThis as any).requireAuthSession = async () => ({ data: { id: 'staff', companyId: 'company-a', role } })

@@ -1,4 +1,4 @@
-import { classicReceiptTemplate, newElement, type PrintElement } from '../utils/print-templates'
+import { classicReceiptTemplate, newElement, type PrintElement } from '../apps/erp/features/print-design/shared/utils/print-templates'
 
 /** The old starter's persisted constructs, independent of the new tool-based defaults. */
 export function legacyReceiptFixture() {

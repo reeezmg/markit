@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { computed, ref } from 'vue';
 
 test('coupon list query remains reactive after Nuxt setup context ends', () => {
-  const source = readFileSync('components/Coupon/CouponList.vue', 'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source = readFileSync('apps/erp/features/coupon/index/components/CouponList.vue', 'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast = ts.createSourceFile('coupon.ts', source, ts.ScriptTarget.Latest, true);
   const statements = ast.statements.filter(node => ts.isVariableStatement(node) &&
     node.declarationList.declarations.some(declaration => ['useAuth', 'queryArgs'].includes(declaration.name.getText(ast))))

@@ -77,7 +77,7 @@ try {
     await Promise.all(
       names.map(async (name) => [
         name,
-        (await import('../server/api/report/' + name + '.get')).default,
+        (await import('../apps/erp/server/api/report' + name + '.get')).default,
       ])
     )
   );
@@ -158,7 +158,7 @@ try {
   const beforeExport = queryCount;
   const dailyExcel = await call(
     (
-      await import('../server/api/report/generate-sales.excel.get')
+      await import('../apps/erp/server/api/report/generate-sales.excel.get')
     ).default
   );
   assert.equal(queryCount - beforeExport, 3);
@@ -192,7 +192,7 @@ try {
     if (typeof cell.value === 'string') assert.doesNotMatch(cell.value, /^(Opening|Closing)( cash \+ banks)?$/i);
   }));
   for (const name of ['generate-profit.pdf', 'generate-sales.pdf', 'generate-summary.pdf']) {
-    const buffer = await call((await import('../server/api/report/' + name + '.get')).default);
+    const buffer = await call((await import('../apps/erp/server/api/report' + name + '.get')).default);
     assert.ok(Buffer.from(buffer).subarray(0, 4).toString() === '%PDF');
     if (name === 'generate-sales.pdf') {
       const text = Buffer.from(buffer).toString('latin1');

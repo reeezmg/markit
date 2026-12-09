@@ -519,7 +519,7 @@ const onVerifyOtp = async () => {
         </UDashboardSection>
          <UDivider class="my-4" />
 
-        <!-- ~/components/settings/DeleteAccountModal.vue -->
+        <!-- ~/features/settings/index/components/SettingsDeleteAccountModal.vue -->
         <SettingsDeleteAccountModal v-model="isDeleteAccountModalOpen" />
     </UDashboardPanelContent>
 </template>

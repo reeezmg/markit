@@ -19,7 +19,7 @@ export default defineEventHandler(async event => {
   const isWrite = !['GET', 'HEAD'].includes(event.method) && !/findMany|by-ids|search|findFirst/.test(path);
   event.context.companyScopeChecks = [];
   const body = isWrite ? await readBody(event) : null;
-  let companyId = getHeader(event, 'x-company-id') || query.companyId || body?.companyId || session.data.companyId;
+  const companyId = getHeader(event, 'x-company-id') || query.companyId || body?.companyId || session.data.companyId;
   if (typeof companyId !== 'string') throw createError({ statusCode: 400, statusMessage: 'Invalid company' });
   await assertCompanyAccess(event, companyId);
   if (query.companyId !== undefined && query.companyId !== companyId) {
@@ -27,6 +27,8 @@ export default defineEventHandler(async event => {
   }
   event.context.requestCompanyId = companyId;
   if (!isWrite || !body) return;
+  // Expense creation validates and locks its category and party inside the write transaction.
+  if (event.method === 'POST' && /^\/api\/accounts\/expenses\/?$/.test(path)) return;
   async function check(model: string, id: unknown, mustExist = false) {
     if (typeof id !== 'string' || !id) return;
     const row = await (prisma as any)[model].findUnique({ where: { id }, select: { companyId: true } });

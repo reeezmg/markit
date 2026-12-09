@@ -223,9 +223,9 @@ try {
     return event;
   }
   try {
-    const createPayment = (await import('../server/api/distributor/payments.post')).default;
-    const updatePayment = (await import('../server/api/distributor/payments/[id].put')).default;
-    const deletePayment = (await import('../server/api/distributor/payments/[id].delete')).default;
+    const createPayment = (await import('../apps/erp/server/api/distributor/payments.post')).default;
+    const updatePayment = (await import('../apps/erp/server/api/distributor/payments/[id].put')).default;
+    const deletePayment = (await import('../apps/erp/server/api/distributor/payments/[id].delete')).default;
     const payment = await createPayment(paymentEvent('POST', { distributorId: supplier, amount: 25, paymentType: 'CASH', createExpense: true }));
     const linkedExpense = (await db.query('SELECT expense_id FROM distributor_payments WHERE id=$1', [payment.id])).rows[0].expense_id;
     assert.ok(linkedExpense);

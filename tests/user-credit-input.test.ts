@@ -1,6 +1,6 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assertCreditManager, validateUserCredit } from '../server/utils/user-credit-input'
+import { assertCreditManager, validateUserCredit } from '../apps/payroll/server/features/users/shared/user-credit-input'
 const body = { userId: 'staff', type: 'CREDIT', amount: 100.25, paymentMode: 'CASH', transactionDate: '2026-09-29', note: ' Advance ' }
 test('credit input derives posting directions and keeps manual writes separate from sources', () => {
     const credit = validateUserCredit(body)
@@ -26,9 +26,9 @@ test('write endpoints reject unauthorized and forged requests before acquiring a
     const { Readable } = await import('node:stream')
     const { createEvent } = await import('h3')
     const { pool } = await import('../server/db')
-    const create = (await import('../server/api/users/credit-ledger.post')).default as any
-    const edit = (await import('../server/api/users/credit-ledger/[id].put')).default as any
-    const remove = (await import('../server/api/users/credit-ledger/[id].delete')).default as any
+    const create = (await import('../apps/payroll/server/api/users/credit-ledger.post')).default as any
+    const edit = (await import('../apps/payroll/server/api/users/credit-ledger/[id].put')).default as any
+    const remove = (await import('../apps/payroll/server/api/users/credit-ledger/[id].delete')).default as any
     let role = 'user'; let connections = 0
     const oldAuth = (globalThis as any).requireAuthSession
     const oldConnect = pool.connect
@@ -51,8 +51,8 @@ test('write endpoints reject unauthorized and forged requests before acquiring a
 test('edit/delete preserve ownership, reject reassignment and roll back posting failures', async () => {
     const { Readable } = await import('node:stream'); const { createEvent } = await import('h3')
     const { pool } = await import('../server/db')
-    const edit = (await import('../server/api/users/credit-ledger/[id].put')).default as any
-    const remove = (await import('../server/api/users/credit-ledger/[id].delete')).default as any
+    const edit = (await import('../apps/payroll/server/api/users/credit-ledger/[id].put')).default as any
+    const remove = (await import('../apps/payroll/server/api/users/credit-ledger/[id].delete')).default as any
     const calls: { sql: string; values?: any[] }[] = []
     let found = true, failMoney = false
     const originalTime = new Date('2026-09-29T10:42:00Z')

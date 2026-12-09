@@ -1,0 +1,3645 @@
+{
+  "routes": [
+    {
+      "path": "/ai",
+      "name": "ai",
+      "file": "pages/ai.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ai/usage",
+      "name": "ai-usage",
+      "file": "pages/ai/usage.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ai/models",
+      "name": "ai-models",
+      "file": "pages/ai/models.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/crm",
+      "file": "pages/crm.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/crm/",
+      "name": "crm",
+      "file": "pages/crm/index.vue"
+    },
+    {
+      "path": "/crm/leads",
+      "name": "crm-leads",
+      "file": "pages/crm/leads.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/crm/funnel",
+      "name": "crm-funnel",
+      "file": "pages/crm/funnel.vue"
+    },
+    {
+      "path": "/crm/reports",
+      "name": "crm-reports",
+      "file": "pages/crm/reports.vue"
+    },
+    {
+      "path": "/crm/calendar",
+      "name": "crm-calendar",
+      "file": "pages/crm/calendar.vue"
+    },
+    {
+      "path": "/crm/segments",
+      "name": "crm-segments",
+      "file": "pages/crm/segments.vue"
+    },
+    {
+      "path": "/crm/settings",
+      "name": "crm-settings",
+      "file": "pages/crm/settings.vue"
+    },
+    {
+      "path": "/crm/campaigns",
+      "name": "crm-campaigns",
+      "file": "pages/crm/campaigns.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/crm/activities",
+      "name": "crm-activities",
+      "file": "pages/crm/activities.vue"
+    },
+    {
+      "path": "/crm/deals",
+      "name": "crm-deals",
+      "file": "pages/crm/deals/index.vue"
+    },
+    {
+      "path": "/crm/accounts",
+      "name": "crm-accounts",
+      "file": "pages/crm/accounts/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/crm/deals/:dealId()",
+      "name": "crm-deals-dealId",
+      "file": "pages/crm/deals/[dealId].vue"
+    },
+    {
+      "path": "/crm/accounts/:accountId()",
+      "name": "crm-accounts-accountId",
+      "file": "pages/crm/accounts/[accountId].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp",
+      "name": "erp",
+      "file": "pages/erp.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/sales",
+      "name": "erp-sales",
+      "file": "pages/erp/sales.vue"
+    },
+    {
+      "path": "/erp/billing",
+      "name": "erp-billing",
+      "file": "pages/erp/billing.vue"
+    },
+    {
+      "path": "/erp/accounts",
+      "name": "erp-accounts",
+      "file": "pages/erp/accounts.vue"
+    },
+    {
+      "path": "/erp/expenses",
+      "name": "erp-expenses",
+      "file": "pages/erp/expenses.vue"
+    },
+    {
+      "path": "/erp/invoices",
+      "name": "erp-invoices",
+      "file": "pages/erp/invoices.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/payments",
+      "name": "erp-payments",
+      "file": "pages/erp/payments.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/settings",
+      "name": "erp-settings",
+      "file": "pages/erp/settings.vue"
+    },
+    {
+      "path": "/erp/quotes/add",
+      "name": "erp-quotes-add",
+      "file": "pages/erp/quotes/add.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/online",
+      "name": "erp-online",
+      "file": "pages/erp/online/index.vue"
+    },
+    {
+      "path": "/erp/quotes",
+      "name": "erp-quotes",
+      "file": "pages/erp/quotes/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/quotes/design",
+      "name": "erp-quotes-design",
+      "file": "pages/erp/quotes/design.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/edit/:salesId()",
+      "name": "erp-edit-salesId",
+      "file": "pages/erp/edit/[salesId].vue"
+    },
+    {
+      "path": "/erp/invoice-drafts",
+      "name": "erp-invoice-drafts",
+      "file": "pages/erp/invoice-drafts.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/online/:salesId()",
+      "name": "erp-online-salesId",
+      "file": "pages/erp/online/[salesId].vue"
+    },
+    {
+      "path": "/erp/sales-orders/add",
+      "name": "erp-sales-orders-add",
+      "file": "pages/erp/sales-orders/add.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/recurring-expenses",
+      "name": "erp-recurring-expenses",
+      "file": "pages/erp/recurring-expenses.vue"
+    },
+    {
+      "path": "/erp/sales-orders",
+      "name": "erp-sales-orders",
+      "file": "pages/erp/sales-orders/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/sales-orders/design",
+      "name": "erp-sales-orders-design",
+      "file": "pages/erp/sales-orders/design.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/quotes/edit/:quoteId()",
+      "name": "erp-quotes-edit-quoteId",
+      "file": "pages/erp/quotes/edit/[quoteId].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/retainer-invoices",
+      "name": "erp-retainer-invoices",
+      "file": "pages/erp/retainer-invoices/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/recurring-invoices",
+      "name": "erp-recurring-invoices",
+      "file": "pages/erp/recurring-invoices/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/erp/sales-orders/edit/:orderId()",
+      "name": "erp-sales-orders-edit-orderId",
+      "file": "pages/erp/sales-orders/edit/[orderId].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/blogs",
+      "file": "pages/blogs.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/blogs/",
+      "name": "blogs",
+      "file": "pages/blogs/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/blogs/:slug()",
+      "name": "blogs-slug",
+      "file": "pages/blogs/[slug].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/blogs/what_is_try_n_buy",
+      "name": "blogs-what_is_try_n_buy",
+      "file": "pages/blogs/what_is_try_n_buy.vue"
+    },
+    {
+      "path": "/",
+      "name": "index",
+      "file": "pages/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/loans",
+      "file": "pages/loans.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/loans/",
+      "name": "loans",
+      "file": "pages/loans/index.vue"
+    },
+    {
+      "path": "/loans/history",
+      "name": "loans-history",
+      "file": "pages/loans/history.vue"
+    },
+    {
+      "path": "/loans/:loanId()",
+      "name": "loans-loanId",
+      "file": "pages/loans/[loanId].vue"
+    },
+    {
+      "path": "/loans/settings",
+      "name": "loans-settings",
+      "file": "pages/loans/settings.vue"
+    },
+    {
+      "path": "/loans/repayments",
+      "name": "loans-repayments",
+      "file": "pages/loans/repayments.vue"
+    },
+    {
+      "path": "/login",
+      "name": "login",
+      "file": "pages/login.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order",
+      "file": "pages/order.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/ndr",
+      "name": "order-ndr",
+      "file": "pages/order/ndr.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/pack",
+      "name": "order-pack",
+      "file": "pages/order/pack.vue"
+    },
+    {
+      "path": "/order/",
+      "name": "order",
+      "file": "pages/order/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/ready",
+      "name": "order-ready",
+      "file": "pages/order/ready.vue"
+    },
+    {
+      "path": "/order/create",
+      "name": "order-create",
+      "file": "pages/order/create.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/pickup",
+      "name": "order-pickup",
+      "file": "pages/order/pickup.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/returns",
+      "name": "order-returns",
+      "file": "pages/order/returns.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/trynbuy",
+      "name": "order-trynbuy",
+      "file": "pages/order/trynbuy.vue"
+    },
+    {
+      "path": "/order/bookings",
+      "name": "order-bookings",
+      "file": "pages/order/bookings.vue"
+    },
+    {
+      "path": "/order/exchange",
+      "name": "order-exchange",
+      "file": "pages/order/exchange.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/requests",
+      "name": "order-requests",
+      "file": "pages/order/requests.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/order/ecomorders",
+      "name": "order-ecomorders",
+      "file": "pages/order/ecomorders.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/terms",
+      "name": "terms",
+      "file": "pages/terms.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/users",
+      "file": "apps/payroll/pages/users.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/users/",
+      "name": "users",
+      "file": "apps/payroll/pages/users/index.vue"
+    },
+    {
+      "path": "/users/shift",
+      "name": "users-shift",
+      "file": "apps/payroll/pages/users/shift.vue"
+    },
+    {
+      "path": "/users/leaves",
+      "name": "users-leaves",
+      "file": "apps/payroll/pages/users/leaves.vue"
+    },
+    {
+      "path": "/users/ledger",
+      "name": "users-ledger",
+      "file": "apps/payroll/pages/users/ledger.vue"
+    },
+    {
+      "path": "/users/salary",
+      "name": "users-salary",
+      "file": "apps/payroll/pages/users/salary.vue"
+    },
+    {
+      "path": "/users/salary/cycle/:id()",
+      "name": "users-salary-cycle-id",
+      "file": "apps/payroll/pages/users/salary/cycle/[id].vue"
+    },
+    {
+      "path": "/users/holidays",
+      "name": "users-holidays",
+      "file": "apps/payroll/pages/users/holidays.vue"
+    },
+    {
+      "path": "/users/attendance",
+      "name": "users-attendance",
+      "file": "apps/payroll/pages/users/attendance.vue"
+    },
+    {
+      "path": "/users/credit-bills",
+      "name": "users-credit-bills",
+      "file": "apps/payroll/pages/users/credit-bills.vue"
+    },
+    {
+      "path": "/client",
+      "file": "pages/client.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/client/",
+      "name": "client",
+      "file": "pages/client/index.vue"
+    },
+    {
+      "path": "/coupon",
+      "file": "pages/coupon.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/coupon/",
+      "name": "coupon",
+      "file": "pages/coupon/index.vue"
+    },
+    {
+      "path": "/cleanup",
+      "name": "cleanup",
+      "file": "pages/cleanup.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/connect",
+      "file": "pages/connect.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/connect/",
+      "name": "connect",
+      "file": "pages/connect/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/connect/whatsapp",
+      "name": "connect-whatsapp",
+      "file": "pages/connect/whatsapp.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/connect/instagram",
+      "name": "connect-instagram",
+      "file": "pages/connect/instagram.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/landing",
+      "name": "landing",
+      "file": "pages/landing.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/offline",
+      "file": "pages/offline.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/offline/",
+      "name": "offline",
+      "file": "pages/offline/index.vue"
+    },
+    {
+      "path": "/reports",
+      "name": "reports",
+      "file": "pages/reports.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/reports/gst",
+      "name": "reports-gst",
+      "file": "pages/reports/gst.vue"
+    },
+    {
+      "path": "/reports/daily",
+      "name": "reports-daily",
+      "file": "pages/reports/daily.vue"
+    },
+    {
+      "path": "/reports/users",
+      "name": "reports-users",
+      "file": "pages/reports/users.vue"
+    },
+    {
+      "path": "/reports/online",
+      "name": "reports-online",
+      "file": "pages/reports/online.vue"
+    },
+    {
+      "path": "/reports/profit",
+      "name": "reports-profit",
+      "file": "pages/reports/profit.vue"
+    },
+    {
+      "path": "/reports/summary",
+      "name": "reports-summary",
+      "file": "pages/reports/summary.vue",
+      "meta": {
+        "middleware": "admin"
+      }
+    },
+    {
+      "path": "/reports/accounts",
+      "name": "reports-accounts",
+      "file": "pages/reports/accounts.vue"
+    },
+    {
+      "path": "/accounts",
+      "name": "accounts",
+      "file": "pages/accounts.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/accounts/tax",
+      "name": "accounts-tax",
+      "file": "pages/accounts/tax.vue"
+    },
+    {
+      "path": "/accounts/cash",
+      "name": "accounts-cash",
+      "file": "pages/accounts/cash.vue"
+    },
+    {
+      "path": "/accounts/credit",
+      "name": "accounts-credit",
+      "file": "pages/accounts/credit.vue"
+    },
+    {
+      "path": "/accounts/transfer",
+      "name": "accounts-transfer",
+      "file": "pages/accounts/transfer.vue"
+    },
+    {
+      "path": "/accounts/bank/:id()",
+      "name": "accounts-bank-id",
+      "file": "pages/accounts/bank/[id].vue"
+    },
+    {
+      "path": "/accounts/bank",
+      "name": "accounts-bank",
+      "file": "pages/accounts/bank/index.vue"
+    },
+    {
+      "path": "/accounts/investment",
+      "name": "accounts-investment",
+      "file": "pages/accounts/investment.vue"
+    },
+    {
+      "path": "/accounts/transaction",
+      "name": "accounts-transaction",
+      "file": "pages/accounts/transaction.vue"
+    },
+    {
+      "path": "/checkout",
+      "file": "pages/checkout.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/checkout/",
+      "name": "checkout",
+      "file": "pages/checkout/index.vue"
+    },
+    {
+      "path": "/checkout/:orderId()",
+      "name": "checkout-orderId",
+      "file": "pages/checkout/[orderId].vue"
+    },
+    {
+      "path": "/products",
+      "file": "pages/products.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/products/add",
+      "name": "products-add",
+      "file": "pages/products/add.vue"
+    },
+    {
+      "path": "/products/",
+      "name": "products",
+      "file": "pages/products/index.vue"
+    },
+    {
+      "path": "/products/purchase",
+      "name": "products-purchase",
+      "file": "pages/products/purchase.vue"
+    },
+    {
+      "path": "/products/edit/:id()",
+      "name": "products-edit-id",
+      "file": "pages/products/edit/[id].vue"
+    },
+    {
+      "path": "/products/brands/add",
+      "name": "products-brands-add",
+      "file": "pages/products/brands/add.vue"
+    },
+    {
+      "path": "/products/brands",
+      "name": "products-brands",
+      "file": "pages/products/brands/index.vue"
+    },
+    {
+      "path": "/products/stocks",
+      "name": "products-stocks",
+      "file": "pages/products/stocks/index.vue"
+    },
+    {
+      "path": "/products/categories/add",
+      "name": "products-categories-add",
+      "file": "pages/products/categories/add.vue"
+    },
+    {
+      "path": "/products/collections/add",
+      "name": "products-collections-add",
+      "file": "pages/products/collections/add.vue"
+    },
+    {
+      "path": "/products/brands/edit/:id()",
+      "name": "products-brands-edit-id",
+      "file": "pages/products/brands/edit/[id].vue"
+    },
+    {
+      "path": "/products/categories",
+      "name": "products-categories",
+      "file": "pages/products/categories/index.vue"
+    },
+    {
+      "path": "/products/dimensions",
+      "name": "products-dimensions",
+      "file": "pages/products/dimensions/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/products/collections",
+      "name": "products-collections",
+      "file": "pages/products/collections/index.vue"
+    },
+    {
+      "path": "/products/categories/edit/:id()",
+      "name": "products-categories-edit-id",
+      "file": "pages/products/categories/edit/[id].vue"
+    },
+    {
+      "path": "/products/collections/edit/:id()",
+      "name": "products-collections-edit-id",
+      "file": "pages/products/collections/edit/[id].vue"
+    },
+    {
+      "path": "/register",
+      "name": "register",
+      "file": "pages/register.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings",
+      "file": "pages/settings.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings/",
+      "name": "settings",
+      "file": "pages/settings/index.vue"
+    },
+    {
+      "path": "/settings/store",
+      "name": "settings-store",
+      "file": "pages/settings/store.vue"
+    },
+    {
+      "path": "/settings/account",
+      "name": "settings-account",
+      "file": "pages/settings/account.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings/printer",
+      "name": "settings-printer",
+      "file": "pages/settings/printer.vue"
+    },
+    {
+      "path": "/settings/sidebar",
+      "name": "settings-sidebar",
+      "file": "pages/settings/sidebar.vue"
+    },
+    {
+      "path": "/settings/branches",
+      "name": "settings-branches",
+      "file": "pages/settings/branches.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings/products",
+      "name": "settings-products",
+      "file": "pages/settings/products.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings/requests",
+      "name": "settings-requests",
+      "file": "pages/settings/requests.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/settings/numbering",
+      "name": "settings-numbering",
+      "file": "pages/settings/numbering.vue"
+    },
+    {
+      "path": "/dashboard",
+      "file": "pages/dashboard.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/dashboard/",
+      "name": "dashboard",
+      "file": "pages/dashboard/index.vue"
+    },
+    {
+      "path": "/launching",
+      "name": "launching",
+      "file": "pages/launching.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/marketing",
+      "file": "pages/marketing.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/marketing/",
+      "name": "marketing",
+      "file": "pages/marketing/index.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/nonetwork",
+      "name": "nonetwork",
+      "file": "pages/nonetwork.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/accountant",
+      "file": "pages/accountant.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/accountant/",
+      "name": "accountant",
+      "file": "pages/accountant/index.vue"
+    },
+    {
+      "path": "/accountant/:view()",
+      "name": "accountant-view",
+      "file": "pages/accountant/[view].vue"
+    },
+    {
+      "path": "/accountant/manual-journals/add",
+      "name": "accountant-manual-journals-add",
+      "file": "pages/accountant/manual-journals/add.vue"
+    },
+    {
+      "path": "/accountant/manual-journals/:id()/edit",
+      "name": "accountant-manual-journals-id-edit",
+      "file": "pages/accountant/manual-journals/[id]/edit.vue"
+    },
+    {
+      "path": "/after-sales",
+      "file": "pages/after-sales.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/after-sales/",
+      "name": "after-sales",
+      "file": "pages/after-sales/index.vue"
+    },
+    {
+      "path": "/after-sales/items",
+      "name": "after-sales-items",
+      "file": "pages/after-sales/items.vue"
+    },
+    {
+      "path": "/after-sales/warranty",
+      "name": "after-sales-warranty",
+      "file": "pages/after-sales/warranty.vue"
+    },
+    {
+      "path": "/after-sales/guarantee",
+      "name": "after-sales-guarantee",
+      "file": "pages/after-sales/guarantee.vue"
+    },
+    {
+      "path": "/after-sales/maintenance",
+      "name": "after-sales-maintenance",
+      "file": "pages/after-sales/maintenance.vue"
+    },
+    {
+      "path": "/after-sales/customers/:clientId()",
+      "name": "after-sales-customers-clientId",
+      "file": "pages/after-sales/customers/[clientId].vue"
+    },
+    {
+      "path": "/after-sales/products/:customerProductId()",
+      "name": "after-sales-products-customerProductId",
+      "file": "pages/after-sales/products/[customerProductId].vue"
+    },
+    {
+      "path": "/distributor",
+      "file": "pages/distributor.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/distributor/",
+      "name": "distributor",
+      "file": "pages/distributor/index.vue"
+    },
+    {
+      "path": "/distributor/credit",
+      "name": "distributor-credit",
+      "file": "pages/distributor/credit.vue"
+    },
+    {
+      "path": "/distributor/payments",
+      "name": "distributor-payments",
+      "file": "pages/distributor/payments.vue"
+    },
+    {
+      "path": "/distributor/purchaseOrder",
+      "name": "distributor-purchaseOrder",
+      "file": "pages/distributor/purchaseOrder.vue"
+    },
+    {
+      "path": "/distributor/purchase-return",
+      "name": "distributor-purchase-return",
+      "file": "pages/distributor/purchase-return.vue"
+    },
+    {
+      "path": "/distributor/add-purchase-return",
+      "name": "distributor-add-purchase-return",
+      "file": "pages/distributor/add-purchase-return.vue"
+    },
+    {
+      "path": "/distributor/edit-purchase-return/:id()",
+      "name": "distributor-edit-purchase-return-id",
+      "file": "pages/distributor/edit-purchase-return/[id].vue"
+    },
+    {
+      "path": "/investments",
+      "file": "pages/investments.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/investments/",
+      "name": "investments",
+      "file": "pages/investments/index.vue"
+    },
+    {
+      "path": "/investments/capital",
+      "name": "investments-capital",
+      "file": "pages/investments/capital.vue"
+    },
+    {
+      "path": "/investments/payouts",
+      "name": "investments-payouts",
+      "file": "pages/investments/payouts.vue"
+    },
+    {
+      "path": "/investments/allocate",
+      "name": "investments-allocate",
+      "file": "pages/investments/allocate.vue"
+    },
+    {
+      "path": "/investments/overview",
+      "name": "investments-overview",
+      "file": "pages/investments/overview.vue"
+    },
+    {
+      "path": "/investments/settings",
+      "name": "investments-settings",
+      "file": "pages/investments/settings.vue"
+    },
+    {
+      "path": "/investments/ownership",
+      "name": "investments-ownership",
+      "file": "pages/investments/ownership.vue"
+    },
+    {
+      "path": "/investments/loans",
+      "name": "investments-loans",
+      "file": "pages/investments/loans/index.vue"
+    },
+    {
+      "path": "/investments/loans/history",
+      "name": "investments-loans-history",
+      "file": "pages/investments/loans/history.vue"
+    },
+    {
+      "path": "/investments/loans/:loanId()",
+      "name": "investments-loans-loanId",
+      "file": "pages/investments/loans/[loanId].vue"
+    },
+    {
+      "path": "/investments/investors",
+      "name": "investments-investors",
+      "file": "pages/investments/investors/index.vue"
+    },
+    {
+      "path": "/investments/investors/:investorId()",
+      "name": "investments-investors-investorId",
+      "file": "pages/investments/investors/[investorId].vue"
+    },
+    {
+      "path": "/marketplace",
+      "name": "marketplace",
+      "file": "pages/marketplace.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/receipt/:id()",
+      "name": "receipt-id",
+      "file": "pages/receipt/[id].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/saleshistory",
+      "file": "pages/saleshistory.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/saleshistory/",
+      "name": "saleshistory",
+      "file": "pages/saleshistory/index.vue"
+    },
+    {
+      "path": "/saleshistory/:billId()",
+      "name": "saleshistory-billId",
+      "file": "pages/saleshistory/[billId].vue"
+    },
+    {
+      "path": "/storelanding",
+      "name": "storelanding",
+      "file": "pages/storelanding.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/notifications",
+      "name": "notifications",
+      "file": "pages/notifications.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/quote/:token()",
+      "name": "quote-token",
+      "file": "pages/quote/[token].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/statement/:id()",
+      "name": "statement-id",
+      "file": "pages/statement/[id].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/forgot-password",
+      "name": "forgot-password",
+      "file": "pages/forgot-password.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ecommerce-cms/faq",
+      "name": "ecommerce-cms-faq",
+      "file": "pages/ecommerce-cms/faq.vue"
+    },
+    {
+      "path": "/storefront/editor",
+      "name": "storefront-editor",
+      "file": "pages/storefront/editor.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ecommerce-cms/blogs",
+      "name": "ecommerce-cms-blogs",
+      "file": "pages/ecommerce-cms/blogs.vue"
+    },
+    {
+      "path": "/ecommerce-cms/gallery",
+      "name": "ecommerce-cms-gallery",
+      "file": "pages/ecommerce-cms/gallery.vue"
+    },
+    {
+      "path": "/ecommerce-cms/payment",
+      "name": "ecommerce-cms-payment",
+      "file": "pages/ecommerce-cms/payment.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ecommerce-cms/reviews",
+      "name": "ecommerce-cms-reviews",
+      "file": "pages/ecommerce-cms/reviews.vue"
+    },
+    {
+      "path": "/ecommerce-cms/feedback",
+      "name": "ecommerce-cms-feedback",
+      "file": "pages/ecommerce-cms/feedback.vue"
+    },
+    {
+      "path": "/ecommerce-cms/messages",
+      "name": "ecommerce-cms-messages",
+      "file": "pages/ecommerce-cms/messages.vue"
+    },
+    {
+      "path": "/ecommerce-cms/policies",
+      "name": "ecommerce-cms-policies",
+      "file": "pages/ecommerce-cms/policies.vue"
+    },
+    {
+      "path": "/ecommerce-cms/shipping",
+      "name": "ecommerce-cms-shipping",
+      "file": "pages/ecommerce-cms/shipping.vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    },
+    {
+      "path": "/ecommerce-cms/customers",
+      "name": "ecommerce-cms-customers",
+      "file": "pages/ecommerce-cms/customers.vue"
+    },
+    {
+      "path": "/ecommerce-cms/marketing",
+      "name": "ecommerce-cms-marketing",
+      "file": "pages/ecommerce-cms/marketing.vue"
+    },
+    {
+      "path": "/print-design/:kind()/:id()",
+      "name": "print-design-kind-id",
+      "file": "pages/print-design/[kind]/[id].vue",
+      "meta": {
+        "__nuxt_dynamic_meta_key": {}
+      }
+    }
+  ],
+  "apis": [
+    {
+      "path": "/api/accountant/**:path",
+      "method": "ANY",
+      "file": "server/api/accountant/[...path].ts"
+    },
+    {
+      "path": "/api/accounts/bank-ledger.pdf",
+      "method": "GET",
+      "file": "server/api/accounts/bank-ledger.pdf.get.ts"
+    },
+    {
+      "path": "/api/accounts/banks",
+      "method": "POST",
+      "file": "server/api/accounts/banks.post.ts"
+    },
+    {
+      "path": "/api/accounts/banks/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/banks/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/banks/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/banks/[id].put.ts"
+    },
+    {
+      "path": "/api/accounts/cash-ledger.pdf",
+      "method": "GET",
+      "file": "server/api/accounts/cash-ledger.pdf.get.ts"
+    },
+    {
+      "path": "/api/accounts/cashledger",
+      "method": "GET",
+      "file": "server/api/accounts/cashledger.get.ts"
+    },
+    {
+      "path": "/api/accounts/company-users",
+      "method": "GET",
+      "file": "server/api/accounts/company-users.get.ts"
+    },
+    {
+      "path": "/api/accounts/creditledger",
+      "method": "GET",
+      "file": "server/api/accounts/creditledger.get.ts"
+    },
+    {
+      "path": "/api/accounts/expense-categories",
+      "method": "GET",
+      "file": "server/api/accounts/expense-categories.get.ts"
+    },
+    {
+      "path": "/api/accounts/expense-categories",
+      "method": "POST",
+      "file": "server/api/accounts/expense-categories.post.ts"
+    },
+    {
+      "path": "/api/accounts/expense-categories/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/expense-categories/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/expense-parties",
+      "method": "GET",
+      "file": "server/api/accounts/expense-parties.get.ts"
+    },
+    {
+      "path": "/api/accounts/expenses",
+      "method": "GET",
+      "file": "server/api/accounts/expenses.get.ts"
+    },
+    {
+      "path": "/api/accounts/expenses",
+      "method": "POST",
+      "file": "server/api/accounts/expenses.post.ts"
+    },
+    {
+      "path": "/api/accounts/expenses/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/expenses/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/expenses/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/expenses/[id].put.ts"
+    },
+    {
+      "path": "/api/accounts/expenses/status",
+      "method": "POST",
+      "file": "server/api/accounts/expenses/status.post.ts"
+    },
+    {
+      "path": "/api/accounts/investments",
+      "method": "POST",
+      "file": "server/api/accounts/investments.post.ts"
+    },
+    {
+      "path": "/api/accounts/investments/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/investments/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/investments/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/investments/[id].put.ts"
+    },
+    {
+      "path": "/api/accounts/next-number",
+      "method": "GET",
+      "file": "server/api/accounts/next-number.get.ts"
+    },
+    {
+      "path": "/api/accounts/opening-balances",
+      "method": "PUT",
+      "file": "server/api/accounts/opening-balances.put.ts"
+    },
+    {
+      "path": "/api/accounts/primary-bank",
+      "method": "PUT",
+      "file": "server/api/accounts/primary-bank.put.ts"
+    },
+    {
+      "path": "/api/accounts/primaryledger",
+      "method": "GET",
+      "file": "server/api/accounts/primaryledger.get.ts"
+    },
+    {
+      "path": "/api/accounts/recurring-expenses",
+      "method": "GET",
+      "file": "server/api/accounts/recurring-expenses/index.get.ts"
+    },
+    {
+      "path": "/api/accounts/recurring-expenses",
+      "method": "POST",
+      "file": "server/api/accounts/recurring-expenses/index.post.ts"
+    },
+    {
+      "path": "/api/accounts/recurring-expenses/:id",
+      "method": "PATCH",
+      "file": "server/api/accounts/recurring-expenses/[id].patch.ts"
+    },
+    {
+      "path": "/api/accounts/recurring-expenses/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/recurring-expenses/[id].put.ts"
+    },
+    {
+      "path": "/api/accounts/recurring-expenses/process",
+      "method": "POST",
+      "file": "server/api/accounts/recurring-expenses/process.post.ts"
+    },
+    {
+      "path": "/api/accounts/secondaryledger",
+      "method": "GET",
+      "file": "server/api/accounts/secondaryledger.get.ts"
+    },
+    {
+      "path": "/api/accounts/taxledger",
+      "method": "GET",
+      "file": "server/api/accounts/taxledger.get.ts"
+    },
+    {
+      "path": "/api/accounts/transactions",
+      "method": "POST",
+      "file": "server/api/accounts/transactions.post.ts"
+    },
+    {
+      "path": "/api/accounts/transactions/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/transactions/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/transactions/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/transactions/[id].put.ts"
+    },
+    {
+      "path": "/api/accounts/transactions/status",
+      "method": "POST",
+      "file": "server/api/accounts/transactions/status.post.ts"
+    },
+    {
+      "path": "/api/accounts/transfers",
+      "method": "POST",
+      "file": "server/api/accounts/transfers.post.ts"
+    },
+    {
+      "path": "/api/accounts/transfers/:id",
+      "method": "DELETE",
+      "file": "server/api/accounts/transfers/[id].delete.ts"
+    },
+    {
+      "path": "/api/accounts/transfers/:id",
+      "method": "PUT",
+      "file": "server/api/accounts/transfers/[id].put.ts"
+    },
+    {
+      "path": "/api/after-sales/catalog",
+      "method": "GET",
+      "file": "server/api/after-sales/catalog/index.get.ts"
+    },
+    {
+      "path": "/api/after-sales/catalog/charges",
+      "method": "POST",
+      "file": "server/api/after-sales/catalog/charges.post.ts"
+    },
+    {
+      "path": "/api/after-sales/configurations",
+      "method": "GET",
+      "file": "server/api/after-sales/configurations/index.get.ts"
+    },
+    {
+      "path": "/api/after-sales/configurations",
+      "method": "POST",
+      "file": "server/api/after-sales/configurations/index.post.ts"
+    },
+    {
+      "path": "/api/after-sales/configurations/archive",
+      "method": "POST",
+      "file": "server/api/after-sales/configurations/archive.post.ts"
+    },
+    {
+      "path": "/api/after-sales/configurations/preview",
+      "method": "POST",
+      "file": "server/api/after-sales/configurations/preview.post.ts"
+    },
+    {
+      "path": "/api/after-sales/customers/:id",
+      "method": "GET",
+      "file": "server/api/after-sales/customers/[id].get.ts"
+    },
+    {
+      "path": "/api/after-sales/jobs",
+      "method": "GET",
+      "file": "server/api/after-sales/jobs/index.get.ts"
+    },
+    {
+      "path": "/api/after-sales/jobs",
+      "method": "POST",
+      "file": "server/api/after-sales/jobs/index.post.ts"
+    },
+    {
+      "path": "/api/after-sales/jobs/invoice",
+      "method": "POST",
+      "file": "server/api/after-sales/jobs/invoice.post.ts"
+    },
+    {
+      "path": "/api/after-sales/links",
+      "method": "GET",
+      "file": "server/api/after-sales/links.get.ts"
+    },
+    {
+      "path": "/api/after-sales/maintenance",
+      "method": "GET",
+      "file": "server/api/after-sales/maintenance.get.ts"
+    },
+    {
+      "path": "/api/after-sales/process",
+      "method": "POST",
+      "file": "server/api/after-sales/process.post.ts"
+    },
+    {
+      "path": "/api/after-sales/products",
+      "method": "GET",
+      "file": "server/api/after-sales/products/index.get.ts"
+    },
+    {
+      "path": "/api/after-sales/products",
+      "method": "POST",
+      "file": "server/api/after-sales/products/index.post.ts"
+    },
+    {
+      "path": "/api/after-sales/products/:id",
+      "method": "GET",
+      "file": "server/api/after-sales/products/[id].get.ts"
+    },
+    {
+      "path": "/api/after-sales/products/update",
+      "method": "POST",
+      "file": "server/api/after-sales/products/update.post.ts"
+    },
+    {
+      "path": "/api/after-sales/sale-context",
+      "method": "GET",
+      "file": "server/api/after-sales/sale-context.get.ts"
+    },
+    {
+      "path": "/api/after-sales/staff",
+      "method": "GET",
+      "file": "server/api/after-sales/staff.get.ts"
+    },
+    {
+      "path": "/api/ai/chat",
+      "method": "POST",
+      "file": "server/api/ai/chat.post.ts"
+    },
+    {
+      "path": "/api/ai/chats",
+      "method": "GET",
+      "file": "server/api/ai/chats.get.ts"
+    },
+    {
+      "path": "/api/ai/chats",
+      "method": "POST",
+      "file": "server/api/ai/chats.post.ts"
+    },
+    {
+      "path": "/api/ai/chats/:id",
+      "method": "DELETE",
+      "file": "server/api/ai/chats/[id].delete.ts"
+    },
+    {
+      "path": "/api/ai/chats/:id",
+      "method": "GET",
+      "file": "server/api/ai/chats/[id].get.ts"
+    },
+    {
+      "path": "/api/ai/media",
+      "method": "POST",
+      "file": "server/api/ai/media.post.ts"
+    },
+    {
+      "path": "/api/ai/providers",
+      "method": "GET",
+      "file": "server/api/ai/providers/index.get.ts"
+    },
+    {
+      "path": "/api/ai/providers",
+      "method": "POST",
+      "file": "server/api/ai/providers/index.post.ts"
+    },
+    {
+      "path": "/api/ai/providers/:id",
+      "method": "DELETE",
+      "file": "server/api/ai/providers/[id].delete.ts"
+    },
+    {
+      "path": "/api/ai/providers/:id",
+      "method": "PUT",
+      "file": "server/api/ai/providers/[id].put.ts"
+    },
+    {
+      "path": "/api/ai/usage",
+      "method": "GET",
+      "file": "server/api/ai/usage.get.ts"
+    },
+    {
+      "path": "/api/aify",
+      "method": "POST",
+      "file": "server/api/aify.post.ts"
+    },
+    {
+      "path": "/api/attendance/calendar",
+      "method": "GET",
+      "file": "apps/payroll/server/api/attendance/calendar.get.ts"
+    },
+    {
+      "path": "/api/attendance/decision",
+      "method": "POST",
+      "file": "apps/payroll/server/api/attendance/decision.post.ts"
+    },
+    {
+      "path": "/api/attendance/import",
+      "method": "POST",
+      "file": "apps/payroll/server/api/attendance/import.post.ts"
+    },
+    {
+      "path": "/api/attendance/manual",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/attendance/manual.delete.ts"
+    },
+    {
+      "path": "/api/attendance/manual",
+      "method": "POST",
+      "file": "apps/payroll/server/api/attendance/manual.post.ts"
+    },
+    {
+      "path": "/api/attendance/punch",
+      "method": "POST",
+      "file": "apps/payroll/server/api/attendance/punch.post.ts"
+    },
+    {
+      "path": "/api/attendance/request",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/attendance/request.delete.ts"
+    },
+    {
+      "path": "/api/attendance/request",
+      "method": "POST",
+      "file": "apps/payroll/server/api/attendance/request.post.ts"
+    },
+    {
+      "path": "/api/auth/accessible-companies",
+      "method": "GET",
+      "file": "auth/server/api/auth/accessible-companies.get.ts"
+    },
+    {
+      "path": "/api/auth/auth",
+      "method": "ANY",
+      "file": "auth/server/api/auth/auth.ts"
+    },
+    {
+      "path": "/api/auth/changeAccountDetails",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeAccountDetails.put.ts"
+    },
+    {
+      "path": "/api/auth/changeAddress",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeAddress.put.ts"
+    },
+    {
+      "path": "/api/auth/changeCategory",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeCategory.put.ts"
+    },
+    {
+      "path": "/api/auth/changeDeliveryConfig",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeDeliveryConfig.put.ts"
+    },
+    {
+      "path": "/api/auth/changeDeliveryType",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeDeliveryType.put.ts"
+    },
+    {
+      "path": "/api/auth/changeIncludeCost",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeIncludeCost.put.ts"
+    },
+    {
+      "path": "/api/auth/changeIncludeTax",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeIncludeTax.put.ts"
+    },
+    {
+      "path": "/api/auth/changeIncludeUserTrack",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeIncludeUserTrack.put.ts"
+    },
+    {
+      "path": "/api/auth/changeInputs",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeInputs.put.ts"
+    },
+    {
+      "path": "/api/auth/changeisaiimage",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeisaiimage.put.ts"
+    },
+    {
+      "path": "/api/auth/changeLogo",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeLogo.put.ts"
+    },
+    {
+      "path": "/api/auth/changeNotes",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeNotes.put.ts"
+    },
+    {
+      "path": "/api/auth/changeOpeningBalance",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeOpeningBalance.put.ts"
+    },
+    {
+      "path": "/api/auth/changePointsValue",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changePointsValue.put.ts"
+    },
+    {
+      "path": "/api/auth/changePrefixes",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changePrefixes.put.ts"
+    },
+    {
+      "path": "/api/auth/changePrinterLabelSize",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changePrinterLabelSize.put.ts"
+    },
+    {
+      "path": "/api/auth/changeprofiledetails",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeprofiledetails.put.ts"
+    },
+    {
+      "path": "/api/auth/changeStorePhone",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeStorePhone.put.ts"
+    },
+    {
+      "path": "/api/auth/changeStoreUniqueName",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeStoreUniqueName.put.ts"
+    },
+    {
+      "path": "/api/auth/changeTiming",
+      "method": "PUT",
+      "file": "auth/server/api/auth/changeTiming.put.ts"
+    },
+    {
+      "path": "/api/auth/cleanup",
+      "method": "POST",
+      "file": "auth/server/api/auth/cleanup.post.ts"
+    },
+    {
+      "path": "/api/auth/existinguser",
+      "method": "POST",
+      "file": "auth/server/api/auth/existinguser.post.ts"
+    },
+    {
+      "path": "/api/auth/forgetPassword",
+      "method": "POST",
+      "file": "auth/server/api/auth/forgetPassword.post.ts"
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "file": "auth/server/api/auth/login.post.ts"
+    },
+    {
+      "path": "/api/auth/logout",
+      "method": "POST",
+      "file": "auth/server/api/auth/logout.post.ts"
+    },
+    {
+      "path": "/api/auth/read-scope",
+      "method": "POST",
+      "file": "auth/server/api/auth/read-scope.post.ts"
+    },
+    {
+      "path": "/api/auth/register",
+      "method": "POST",
+      "file": "auth/server/api/auth/register.post.ts"
+    },
+    {
+      "path": "/api/auth/resetPassword",
+      "method": "POST",
+      "file": "auth/server/api/auth/resetPassword.post.ts"
+    },
+    {
+      "path": "/api/auth/selected-accounts",
+      "method": "POST",
+      "file": "auth/server/api/auth/selected-accounts.post.ts"
+    },
+    {
+      "path": "/api/auth/session",
+      "method": "GET",
+      "file": "auth/server/api/auth/session.get.ts"
+    },
+    {
+      "path": "/api/auth/session",
+      "method": "PUT",
+      "file": "auth/server/api/auth/session.put.ts"
+    },
+    {
+      "path": "/api/auth/startNewYear",
+      "method": "PUT",
+      "file": "auth/server/api/auth/startNewYear.put.ts"
+    },
+    {
+      "path": "/api/auth/switch-company",
+      "method": "POST",
+      "file": "auth/server/api/auth/switch-company.post.ts"
+    },
+    {
+      "path": "/api/auth/view-scope",
+      "method": "POST",
+      "file": "auth/server/api/auth/view-scope.post.ts"
+    },
+    {
+      "path": "/api/bill/by-barcode",
+      "method": "GET",
+      "file": "server/api/bill/by-barcode.get.ts"
+    },
+    {
+      "path": "/api/bill/create",
+      "method": "POST",
+      "file": "server/api/bill/create.post.ts"
+    },
+    {
+      "path": "/api/bill/createAccount",
+      "method": "POST",
+      "file": "server/api/bill/createAccount.post.ts"
+    },
+    {
+      "path": "/api/bill/findBillCounter",
+      "method": "POST",
+      "file": "server/api/bill/findBillCounter.post.ts"
+    },
+    {
+      "path": "/api/bill/findFirstEntry",
+      "method": "GET",
+      "file": "server/api/bill/findFirstEntry.get.ts"
+    },
+    {
+      "path": "/api/bill/findFirstItem",
+      "method": "GET",
+      "file": "server/api/bill/findFirstItem.get.ts"
+    },
+    {
+      "path": "/api/bill/findManyAccount",
+      "method": "GET",
+      "file": "server/api/bill/findManyAccount.get.ts"
+    },
+    {
+      "path": "/api/bill/findManyCategory",
+      "method": "GET",
+      "file": "server/api/bill/findManyCategory.get.ts"
+    },
+    {
+      "path": "/api/bill/findManyClient",
+      "method": "GET",
+      "file": "server/api/bill/findManyClient.get.ts"
+    },
+    {
+      "path": "/api/bill/findManyCoupon",
+      "method": "GET",
+      "file": "server/api/bill/findManyCoupon.get.ts"
+    },
+    {
+      "path": "/api/bill/findUniqueClient",
+      "method": "GET",
+      "file": "server/api/bill/findUniqueClient.get.ts"
+    },
+    {
+      "path": "/api/bill/offline",
+      "method": "POST",
+      "file": "server/api/bill/offline.post.ts"
+    },
+    {
+      "path": "/api/bill/redeemClientPoints",
+      "method": "POST",
+      "file": "server/api/bill/redeemClientPoints.post.ts"
+    },
+    {
+      "path": "/api/bill/searchItems",
+      "method": "GET",
+      "file": "server/api/bill/searchItems.get.ts"
+    },
+    {
+      "path": "/api/bill/startNewYear",
+      "method": "POST",
+      "file": "server/api/bill/startNewYear.post.ts"
+    },
+    {
+      "path": "/api/bill/status-history",
+      "method": "GET",
+      "file": "server/api/bill/status-history.get.ts"
+    },
+    {
+      "path": "/api/bill/update",
+      "method": "POST",
+      "file": "server/api/bill/update.post.ts"
+    },
+    {
+      "path": "/api/billEdit/deleteBill",
+      "method": "POST",
+      "file": "server/api/billEdit/deleteBill.post.ts"
+    },
+    {
+      "path": "/api/billEdit/findEntriesToDelete",
+      "method": "POST",
+      "file": "server/api/billEdit/findEntriesToDelete.post.ts"
+    },
+    {
+      "path": "/api/billEdit/findUniqueBill",
+      "method": "GET",
+      "file": "server/api/billEdit/findUniqueBill.get.ts"
+    },
+    {
+      "path": "/api/billSale/deleteBill",
+      "method": "POST",
+      "file": "server/api/billSale/deleteBill.post.ts"
+    },
+    {
+      "path": "/api/billSale/findManyBills",
+      "method": "POST",
+      "file": "server/api/billSale/findManyBills.post.ts"
+    },
+    {
+      "path": "/api/billSale/history",
+      "method": "GET",
+      "file": "server/api/billSale/history.get.ts"
+    },
+    {
+      "path": "/api/billSale/invoices",
+      "method": "GET",
+      "file": "server/api/billSale/invoices.get.ts"
+    },
+    {
+      "path": "/api/billSale/payments",
+      "method": "GET",
+      "file": "server/api/billSale/payments.get.ts"
+    },
+    {
+      "path": "/api/billSale/receipt",
+      "method": "GET",
+      "file": "server/api/billSale/receipt.get.ts"
+    },
+    {
+      "path": "/api/billSale/receipts",
+      "method": "GET",
+      "file": "server/api/billSale/receipts.get.ts"
+    },
+    {
+      "path": "/api/billSale/receipts",
+      "method": "POST",
+      "file": "server/api/billSale/receipts.post.ts"
+    },
+    {
+      "path": "/api/billSale/restoreBill",
+      "method": "POST",
+      "file": "server/api/billSale/restoreBill.post.ts"
+    },
+    {
+      "path": "/api/billSale/reverseReceipt",
+      "method": "POST",
+      "file": "server/api/billSale/reverseReceipt.post.ts"
+    },
+    {
+      "path": "/api/billSale/share-receipt",
+      "method": "POST",
+      "file": "server/api/billSale/share-receipt.post.ts"
+    },
+    {
+      "path": "/api/billSale/updateBillNotes",
+      "method": "POST",
+      "file": "server/api/billSale/updateBillNotes.post.ts"
+    },
+    {
+      "path": "/api/billSale/updatePaymentMethod",
+      "method": "POST",
+      "file": "server/api/billSale/updatePaymentMethod.post.ts"
+    },
+    {
+      "path": "/api/billSale/updatePaymentStatus",
+      "method": "POST",
+      "file": "server/api/billSale/updatePaymentStatus.post.ts"
+    },
+    {
+      "path": "/api/branches",
+      "method": "GET",
+      "file": "server/api/branches/index.get.ts"
+    },
+    {
+      "path": "/api/branches",
+      "method": "POST",
+      "file": "server/api/branches/index.post.ts"
+    },
+    {
+      "path": "/api/branches/head-office",
+      "method": "POST",
+      "file": "server/api/branches/head-office.post.ts"
+    },
+    {
+      "path": "/api/cart",
+      "method": "ANY",
+      "file": "server/api/cart/index.ts"
+    },
+    {
+      "path": "/api/cart/get",
+      "method": "GET",
+      "file": "server/api/cart/get.get.ts"
+    },
+    {
+      "path": "/api/cart/merge",
+      "method": "POST",
+      "file": "server/api/cart/merge.post.ts"
+    },
+    {
+      "path": "/api/cart/update",
+      "method": "POST",
+      "file": "server/api/cart/update.post.ts"
+    },
+    {
+      "path": "/api/category/stock-by-category.pdf",
+      "method": "GET",
+      "file": "server/api/category/stock-by-category.pdf.get.ts"
+    },
+    {
+      "path": "/api/cleanup/bulkPaymentMethod",
+      "method": "POST",
+      "file": "server/api/cleanup/bulkPaymentMethod.post.ts"
+    },
+    {
+      "path": "/api/cleanup/deleteCleanupBill",
+      "method": "POST",
+      "file": "server/api/cleanup/deleteCleanupBill.post.ts"
+    },
+    {
+      "path": "/api/cleanup/getCleanupBill",
+      "method": "POST",
+      "file": "server/api/cleanup/getCleanupBill.post.ts"
+    },
+    {
+      "path": "/api/clientauth/login",
+      "method": "POST",
+      "file": "auth/server/api/clientauth/login.post.ts"
+    },
+    {
+      "path": "/api/clientauth/logout",
+      "method": "POST",
+      "file": "auth/server/api/clientauth/logout.post.ts"
+    },
+    {
+      "path": "/api/clientauth/register",
+      "method": "POST",
+      "file": "auth/server/api/clientauth/register.post.ts"
+    },
+    {
+      "path": "/api/clientauth/session",
+      "method": "GET",
+      "file": "auth/server/api/clientauth/session.get.ts"
+    },
+    {
+      "path": "/api/clients/membership",
+      "method": "PUT",
+      "file": "server/api/clients/membership.put.ts"
+    },
+    {
+      "path": "/api/clients/next-number",
+      "method": "GET",
+      "file": "server/api/clients/next-number.get.ts"
+    },
+    {
+      "path": "/api/clients/pipeline",
+      "method": "PUT",
+      "file": "server/api/clients/pipeline.put.ts"
+    },
+    {
+      "path": "/api/connect/instagram/:action",
+      "method": "ANY",
+      "file": "server/api/connect/instagram/[action].ts"
+    },
+    {
+      "path": "/api/connect/instagram/callback",
+      "method": "GET",
+      "file": "server/api/connect/instagram/callback.get.ts"
+    },
+    {
+      "path": "/api/connect/instagram/webhook",
+      "method": "ANY",
+      "file": "server/api/connect/instagram/webhook.ts"
+    },
+    {
+      "path": "/api/connect/whatsapp/:action",
+      "method": "ANY",
+      "file": "server/api/connect/whatsapp/[action].ts"
+    },
+    {
+      "path": "/api/connect/whatsapp/webhook",
+      "method": "ANY",
+      "file": "server/api/connect/whatsapp/webhook.ts"
+    },
+    {
+      "path": "/api/counter/increment",
+      "method": "POST",
+      "file": "server/api/counter/increment.post.ts"
+    },
+    {
+      "path": "/api/coupons/generate",
+      "method": "POST",
+      "file": "server/api/coupons/generate.post.ts"
+    },
+    {
+      "path": "/api/crm/**:path",
+      "method": "ANY",
+      "file": "server/api/crm/[...path].ts"
+    },
+    {
+      "path": "/api/cron/after-sales",
+      "method": "GET",
+      "file": "server/api/cron/after-sales.get.ts"
+    },
+    {
+      "path": "/api/cron/crm",
+      "method": "GET",
+      "file": "server/api/cron/crm.get.ts"
+    },
+    {
+      "path": "/api/cron/loans",
+      "method": "GET",
+      "file": "server/api/cron/loans.get.ts"
+    },
+    {
+      "path": "/api/cron/recurring-expenses",
+      "method": "GET",
+      "file": "server/api/cron/recurring-expenses.get.ts"
+    },
+    {
+      "path": "/api/cron/recurring-invoices",
+      "method": "GET",
+      "file": "server/api/cron/recurring-invoices.get.ts"
+    },
+    {
+      "path": "/api/cron/whatsapp-notifications",
+      "method": "GET",
+      "file": "server/api/cron/whatsapp-notifications.get.ts"
+    },
+    {
+      "path": "/api/dashboard",
+      "method": "GET",
+      "file": "server/api/dashboard.get.ts"
+    },
+    {
+      "path": "/api/dimensions",
+      "method": "GET",
+      "file": "server/api/dimensions.get.ts"
+    },
+    {
+      "path": "/api/dimensions",
+      "method": "POST",
+      "file": "server/api/dimensions.post.ts"
+    },
+    {
+      "path": "/api/dimensions/:id",
+      "method": "DELETE",
+      "file": "server/api/dimensions/[id].delete.ts"
+    },
+    {
+      "path": "/api/dimensions/:id",
+      "method": "PUT",
+      "file": "server/api/dimensions/[id].put.ts"
+    },
+    {
+      "path": "/api/discount/apply",
+      "method": "POST",
+      "file": "server/api/discount/apply.post.ts"
+    },
+    {
+      "path": "/api/distributor/credits",
+      "method": "POST",
+      "file": "server/api/distributor/credits.post.ts"
+    },
+    {
+      "path": "/api/distributor/credits/:id",
+      "method": "DELETE",
+      "file": "server/api/distributor/credits/[id].delete.ts"
+    },
+    {
+      "path": "/api/distributor/credits/:id",
+      "method": "PUT",
+      "file": "server/api/distributor/credits/[id].put.ts"
+    },
+    {
+      "path": "/api/distributor/form",
+      "method": "GET",
+      "file": "server/api/distributor/form.get.ts"
+    },
+    {
+      "path": "/api/distributor/payments",
+      "method": "POST",
+      "file": "server/api/distributor/payments.post.ts"
+    },
+    {
+      "path": "/api/distributor/payments/:id",
+      "method": "DELETE",
+      "file": "server/api/distributor/payments/[id].delete.ts"
+    },
+    {
+      "path": "/api/distributor/payments/:id",
+      "method": "PUT",
+      "file": "server/api/distributor/payments/[id].put.ts"
+    },
+    {
+      "path": "/api/distributor/save",
+      "method": "POST",
+      "file": "server/api/distributor/save.post.ts"
+    },
+    {
+      "path": "/api/distributors/next-number",
+      "method": "GET",
+      "file": "server/api/distributors/next-number.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-credits.excel",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-credits.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-credits.pdf",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-credits.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-payments.excel",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-payments.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-payments.pdf",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-payments.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-po.excel",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-po.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/distributor-po.pdf",
+      "method": "GET",
+      "file": "server/api/downloads/distributor-po.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/purchase-orders.excel",
+      "method": "GET",
+      "file": "server/api/downloads/purchase-orders.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/purchase-orders.pdf",
+      "method": "GET",
+      "file": "server/api/downloads/purchase-orders.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/purchase-return.pdf",
+      "method": "GET",
+      "file": "server/api/downloads/purchase-return.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/user-expenses.excel",
+      "method": "GET",
+      "file": "apps/payroll/server/api/downloads/user-expenses.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/user-expenses.pdf",
+      "method": "GET",
+      "file": "apps/payroll/server/api/downloads/user-expenses.pdf.get.ts"
+    },
+    {
+      "path": "/api/downloads/user-sales.excel",
+      "method": "GET",
+      "file": "apps/payroll/server/api/downloads/user-sales.excel.get.ts"
+    },
+    {
+      "path": "/api/downloads/user-sales.pdf",
+      "method": "GET",
+      "file": "apps/payroll/server/api/downloads/user-sales.pdf.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/blogs",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/blogs/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/blogs",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/blogs/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/blogs/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/blogs/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/blogs/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/blogs/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/customers",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/customers/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/customers/:id",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/customers/[id].get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/customers/:id/activities",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/customers/[id]/activities.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/customers/:id/activities/:activityId",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/customers/[id]/activities/[activityId].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/faq",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/faq/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/faq",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/faq/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/faq/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/faq/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/faq/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/faq/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/feedback",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/feedback/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/feedback",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/feedback/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/feedback/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/feedback/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/feedback/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/feedback/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/feedback/clients",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/feedback/clients.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/gallery",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/gallery/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/gallery",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/gallery/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/gallery/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/gallery/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/gallery/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/gallery/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/marketing/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing/automations",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/marketing/automations.put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing/campaigns",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/marketing/campaigns.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing/campaigns/:id/cancel",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/marketing/campaigns/[id]/cancel.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing/campaigns/:id/queue",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/marketing/campaigns/[id]/queue.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/marketing/process",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/marketing/process.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/messages",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/messages/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/messages/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/messages/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/messages/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/messages/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/cancel",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/orders/cancel.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/client-search",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/orders/client-search.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/coupons",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/orders/coupons.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/create",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/orders/create.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/product-search",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/orders/product-search.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/orders/status",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/orders/status.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/payment/test",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/payment/test.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/add",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/pickup/add.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/exclude",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/pickup/exclude.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/pending",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/pickup/pending.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/raise",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/pickup/raise.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/remaining",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/pickup/remaining.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/requests",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/pickup/requests.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/schedule",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/pickup/schedule.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/pickup/status",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/pickup/status.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/returns",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/returns/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/returns/create",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/returns/create.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/returns/orders",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/returns/orders.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/returns/status",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/returns/status.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/reviews",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/reviews/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/reviews/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/reviews/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/reviews/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/reviews/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/bulk-create",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/bulk-create.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/bulk-label",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/bulk-label.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/bulk-preview",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/bulk-preview.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/cancel",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/cancel.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/create",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/create.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/ewaybill",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/ewaybill.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/exchange",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/exchange.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/label",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/label.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/label-data",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/label-data.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/label-pdf",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/label-pdf.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/label-size",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/label-size.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/label-size",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/label-size.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/labels-zip",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/labels-zip.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/ndr",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/ndr.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/ndr-list",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/ndr-list.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/ndr-status",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/ndr-status.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/order-create",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/order-create.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/order-preview",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/order-preview.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/pickup-locations/:id/register",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/pickup-locations/[id]/register.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/providers",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/providers.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/reverse",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/reverse.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/serviceability",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/serviceability.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/test",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/test.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/track",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/track.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/track-bulk",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/shipping/track-bulk.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/shipping/update",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/shipping/update.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/chat",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/chat.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/fork",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/fork.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/media",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/media.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/models",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-agent/models.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/queue",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-agent/queue/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/queue",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/queue/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/queue/:id",
+      "method": "DELETE",
+      "file": "server/api/ecommerce-cms/storefront-agent/queue/[id].delete.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/queue/:id",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/storefront-agent/queue/[id].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/queue/reorder",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/storefront-agent/queue/reorder.put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/session",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-agent/session.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/sessions",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-agent/sessions.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/status",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-agent/status.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/steer",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/steer.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/stop",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/stop.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-agent/undo",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-agent/undo.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-chat",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-chat.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-design",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-design/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-design",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-design/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-design/skip",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-design/skip.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-memory",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-memory.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-memory",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/storefront-memory.put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-migrate-ids",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-migrate-ids.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-pages",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-pages/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-pages/:slug",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-pages/[slug].get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-pages/:slug",
+      "method": "PUT",
+      "file": "server/api/ecommerce-cms/storefront-pages/[slug].put.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-pages/seed-defaults",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-pages/seed-defaults.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-source",
+      "method": "GET",
+      "file": "server/api/ecommerce-cms/storefront-source/index.get.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-source",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-source/index.post.ts"
+    },
+    {
+      "path": "/api/ecommerce-cms/storefront-source/publish",
+      "method": "POST",
+      "file": "server/api/ecommerce-cms/storefront-source/publish.post.ts"
+    },
+    {
+      "path": "/api/expenses/next-number",
+      "method": "GET",
+      "file": "server/api/expenses/next-number.get.ts"
+    },
+    {
+      "path": "/api/gemini",
+      "method": "ANY",
+      "file": "server/api/gemini.js"
+    },
+    {
+      "path": "/api/gettax",
+      "method": "GET",
+      "file": "server/api/gettax.get.ts"
+    },
+    {
+      "path": "/api/getuser",
+      "method": "GET",
+      "file": "apps/payroll/server/api/getuser.get.ts"
+    },
+    {
+      "path": "/api/item",
+      "method": "POST",
+      "file": "server/api/item.post.ts"
+    },
+    {
+      "path": "/api/items/findFirst",
+      "method": "GET",
+      "file": "server/api/items/findFirst.get.ts"
+    },
+    {
+      "path": "/api/mails",
+      "method": "ANY",
+      "file": "server/api/mails.ts"
+    },
+    {
+      "path": "/api/marketing/unsubscribe",
+      "method": "GET",
+      "file": "server/api/marketing/unsubscribe.get.ts"
+    },
+    {
+      "path": "/api/marketing/unsubscribe",
+      "method": "POST",
+      "file": "server/api/marketing/unsubscribe.post.ts"
+    },
+    {
+      "path": "/api/model/**",
+      "method": "ANY",
+      "file": "server/api/model/[...].ts"
+    },
+    {
+      "path": "/api/notifications",
+      "method": "GET",
+      "file": "server/api/notifications/index.get.ts"
+    },
+    {
+      "path": "/api/notifications/:id/read",
+      "method": "PATCH",
+      "file": "server/api/notifications/[id]/read.patch.ts"
+    },
+    {
+      "path": "/api/notifications/notify",
+      "method": "POST",
+      "file": "server/api/notifications/notify.post.ts"
+    },
+    {
+      "path": "/api/notifications/read-all",
+      "method": "PATCH",
+      "file": "server/api/notifications/read-all.patch.ts"
+    },
+    {
+      "path": "/api/options/brands",
+      "method": "ANY",
+      "file": "server/api/options/brands.ts"
+    },
+    {
+      "path": "/api/options/categories",
+      "method": "ANY",
+      "file": "server/api/options/categories.ts"
+    },
+    {
+      "path": "/api/options/distributors",
+      "method": "ANY",
+      "file": "server/api/options/distributors.ts"
+    },
+    {
+      "path": "/api/options/ratings",
+      "method": "ANY",
+      "file": "server/api/options/ratings.ts"
+    },
+    {
+      "path": "/api/organization/context",
+      "method": "GET",
+      "file": "server/api/organization/context.get.ts"
+    },
+    {
+      "path": "/api/organization/transfer",
+      "method": "POST",
+      "file": "server/api/organization/transfer.post.ts"
+    },
+    {
+      "path": "/api/product-custom-fields",
+      "method": "GET",
+      "file": "server/api/product-custom-fields/index.get.ts"
+    },
+    {
+      "path": "/api/product-custom-fields",
+      "method": "POST",
+      "file": "server/api/product-custom-fields/index.post.ts"
+    },
+    {
+      "path": "/api/product-inputs",
+      "method": "GET",
+      "file": "server/api/product-inputs.get.ts"
+    },
+    {
+      "path": "/api/product-inputs",
+      "method": "POST",
+      "file": "server/api/product-inputs.post.ts"
+    },
+    {
+      "path": "/api/products/:id",
+      "method": "GET",
+      "file": "server/api/products/[id].get.ts"
+    },
+    {
+      "path": "/api/products/by-ids",
+      "method": "POST",
+      "file": "server/api/products/by-ids.post.ts"
+    },
+    {
+      "path": "/api/products/category-tax",
+      "method": "GET",
+      "file": "server/api/products/category-tax.get.ts"
+    },
+    {
+      "path": "/api/products/create",
+      "method": "POST",
+      "file": "server/api/products/create.post.ts"
+    },
+    {
+      "path": "/api/products/delete",
+      "method": "POST",
+      "file": "server/api/products/delete.post.ts"
+    },
+    {
+      "path": "/api/products/save-batch",
+      "method": "POST",
+      "file": "server/api/products/save-batch.post.ts"
+    },
+    {
+      "path": "/api/products/unassigned",
+      "method": "GET",
+      "file": "server/api/products/unassigned.get.ts"
+    },
+    {
+      "path": "/api/products/update",
+      "method": "POST",
+      "file": "server/api/products/update.post.ts"
+    },
+    {
+      "path": "/api/purchaseorder/:id",
+      "method": "GET",
+      "file": "server/api/purchaseorder/[id].get.ts"
+    },
+    {
+      "path": "/api/purchaseorder/create",
+      "method": "POST",
+      "file": "server/api/purchaseorder/create.post.ts"
+    },
+    {
+      "path": "/api/purchaseorder/due-cleared",
+      "method": "PATCH",
+      "file": "server/api/purchaseorder/due-cleared.patch.ts"
+    },
+    {
+      "path": "/api/purchaseorder/options",
+      "method": "GET",
+      "file": "server/api/purchaseorder/options.get.ts"
+    },
+    {
+      "path": "/api/purchaseorder/recalculate",
+      "method": "POST",
+      "file": "server/api/purchaseorder/recalculate.post.ts"
+    },
+    {
+      "path": "/api/purchaseorder/save",
+      "method": "POST",
+      "file": "server/api/purchaseorder/save.post.ts"
+    },
+    {
+      "path": "/api/purchaseorder/update",
+      "method": "POST",
+      "file": "server/api/purchaseorder/update.post.ts"
+    },
+    {
+      "path": "/api/purchasereturn/:id",
+      "method": "DELETE",
+      "file": "server/api/purchasereturn/[id].delete.ts"
+    },
+    {
+      "path": "/api/purchasereturn/:id",
+      "method": "GET",
+      "file": "server/api/purchasereturn/[id].get.ts"
+    },
+    {
+      "path": "/api/purchasereturn/create",
+      "method": "POST",
+      "file": "server/api/purchasereturn/create.post.ts"
+    },
+    {
+      "path": "/api/purchasereturn/findItem",
+      "method": "GET",
+      "file": "server/api/purchasereturn/findItem.get.ts"
+    },
+    {
+      "path": "/api/purchasereturn/update",
+      "method": "PUT",
+      "file": "server/api/purchasereturn/update.put.ts"
+    },
+    {
+      "path": "/api/quote-share",
+      "method": "GET",
+      "file": "server/api/quote-share.get.ts"
+    },
+    {
+      "path": "/api/quote-share",
+      "method": "POST",
+      "file": "server/api/quote-share.post.ts"
+    },
+    {
+      "path": "/api/quotes",
+      "method": "GET",
+      "file": "server/api/quotes/index.get.ts"
+    },
+    {
+      "path": "/api/quotes",
+      "method": "POST",
+      "file": "server/api/quotes/index.post.ts"
+    },
+    {
+      "path": "/api/quotes/:quoteId",
+      "method": "DELETE",
+      "file": "server/api/quotes/[quoteId].delete.ts"
+    },
+    {
+      "path": "/api/quotes/:quoteId",
+      "method": "GET",
+      "file": "server/api/quotes/[quoteId].get.ts"
+    },
+    {
+      "path": "/api/quotes/:quoteId",
+      "method": "PUT",
+      "file": "server/api/quotes/[quoteId].put.ts"
+    },
+    {
+      "path": "/api/quotes/:quoteId/share",
+      "method": "POST",
+      "file": "server/api/quotes/[quoteId]/share.post.ts"
+    },
+    {
+      "path": "/api/quotes/:quoteId/workflow",
+      "method": "POST",
+      "file": "server/api/quotes/[quoteId]/workflow.post.ts"
+    },
+    {
+      "path": "/api/quotes/preferences",
+      "method": "GET",
+      "file": "server/api/quotes/preferences.get.ts"
+    },
+    {
+      "path": "/api/quotes/preferences",
+      "method": "PUT",
+      "file": "server/api/quotes/preferences.put.ts"
+    },
+    {
+      "path": "/api/r2/delete",
+      "method": "POST",
+      "file": "server/api/r2/delete.post.ts"
+    },
+    {
+      "path": "/api/r2/signed-url",
+      "method": "POST",
+      "file": "server/api/r2/signed-url.post.ts"
+    },
+    {
+      "path": "/api/r2/upload",
+      "method": "POST",
+      "file": "server/api/r2/upload.post.ts"
+    },
+    {
+      "path": "/api/r2/upload-url",
+      "method": "POST",
+      "file": "server/api/r2/upload-url.post.ts"
+    },
+    {
+      "path": "/api/receipt-share",
+      "method": "GET",
+      "file": "server/api/receipt-share.get.ts"
+    },
+    {
+      "path": "/api/recurring-invoices",
+      "method": "GET",
+      "file": "server/api/recurring-invoices/index.get.ts"
+    },
+    {
+      "path": "/api/recurring-invoices",
+      "method": "POST",
+      "file": "server/api/recurring-invoices/index.post.ts"
+    },
+    {
+      "path": "/api/recurring-invoices/:id",
+      "method": "GET",
+      "file": "server/api/recurring-invoices/[id].get.ts"
+    },
+    {
+      "path": "/api/recurring-invoices/:id",
+      "method": "PUT",
+      "file": "server/api/recurring-invoices/[id].put.ts"
+    },
+    {
+      "path": "/api/recurring-invoices/:id/actions",
+      "method": "POST",
+      "file": "server/api/recurring-invoices/[id]/actions.post.ts"
+    },
+    {
+      "path": "/api/report/account",
+      "method": "GET",
+      "file": "server/api/report/account.get.ts"
+    },
+    {
+      "path": "/api/report/dashboard",
+      "method": "GET",
+      "file": "server/api/report/dashboard.get.ts"
+    },
+    {
+      "path": "/api/report/generate-gstr1.excel",
+      "method": "GET",
+      "file": "server/api/report/generate-gstr1.excel.get.ts"
+    },
+    {
+      "path": "/api/report/generate-gstr2b.excel",
+      "method": "GET",
+      "file": "server/api/report/generate-gstr2b.excel.get.ts"
+    },
+    {
+      "path": "/api/report/generate-gstr3b.excel",
+      "method": "GET",
+      "file": "server/api/report/generate-gstr3b.excel.get.ts"
+    },
+    {
+      "path": "/api/report/generate-profit.pdf",
+      "method": "GET",
+      "file": "server/api/report/generate-profit.pdf.get.ts"
+    },
+    {
+      "path": "/api/report/generate-sales.excel",
+      "method": "GET",
+      "file": "server/api/report/generate-sales.excel.get.ts"
+    },
+    {
+      "path": "/api/report/generate-sales.pdf",
+      "method": "GET",
+      "file": "server/api/report/generate-sales.pdf.get.ts"
+    },
+    {
+      "path": "/api/report/generate-summary.pdf",
+      "method": "GET",
+      "file": "server/api/report/generate-summary.pdf.get.ts"
+    },
+    {
+      "path": "/api/report/gstr1",
+      "method": "GET",
+      "file": "server/api/report/gstr1.get.ts"
+    },
+    {
+      "path": "/api/report/gstr2b",
+      "method": "GET",
+      "file": "server/api/report/gstr2b.get.ts"
+    },
+    {
+      "path": "/api/report/gstr3b",
+      "method": "GET",
+      "file": "server/api/report/gstr3b.get.ts"
+    },
+    {
+      "path": "/api/report/online",
+      "method": "GET",
+      "file": "server/api/report/online.get.ts"
+    },
+    {
+      "path": "/api/report/onlinebills",
+      "method": "GET",
+      "file": "server/api/report/onlinebills.get.ts"
+    },
+    {
+      "path": "/api/report/profit",
+      "method": "GET",
+      "file": "server/api/report/profit.get.ts"
+    },
+    {
+      "path": "/api/report/report",
+      "method": "GET",
+      "file": "server/api/report/report.get.ts"
+    },
+    {
+      "path": "/api/report/summary",
+      "method": "GET",
+      "file": "server/api/report/summary.get.ts"
+    },
+    {
+      "path": "/api/retainer-invoices",
+      "method": "GET",
+      "file": "server/api/retainer-invoices/index.get.ts"
+    },
+    {
+      "path": "/api/retainer-invoices",
+      "method": "POST",
+      "file": "server/api/retainer-invoices/index.post.ts"
+    },
+    {
+      "path": "/api/retainer-invoices/:id",
+      "method": "GET",
+      "file": "server/api/retainer-invoices/[id].get.ts"
+    },
+    {
+      "path": "/api/retainer-invoices/:id",
+      "method": "PUT",
+      "file": "server/api/retainer-invoices/[id].put.ts"
+    },
+    {
+      "path": "/api/retainer-invoices/:id/actions",
+      "method": "POST",
+      "file": "server/api/retainer-invoices/[id]/actions.post.ts"
+    },
+    {
+      "path": "/api/retainer-invoices/options",
+      "method": "GET",
+      "file": "server/api/retainer-invoices/options.get.ts"
+    },
+    {
+      "path": "/api/salary/_payment",
+      "method": "ANY",
+      "file": "apps/payroll/server/api/salary/_payment.ts"
+    },
+    {
+      "path": "/api/salary/adjustment",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/adjustment.post.ts"
+    },
+    {
+      "path": "/api/salary/clear-cycle",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/clear-cycle.post.ts"
+    },
+    {
+      "path": "/api/salary/config",
+      "method": "GET",
+      "file": "apps/payroll/server/api/salary/config.get.ts"
+    },
+    {
+      "path": "/api/salary/config",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/config.post.ts"
+    },
+    {
+      "path": "/api/salary/dues",
+      "method": "GET",
+      "file": "apps/payroll/server/api/salary/dues.get.ts"
+    },
+    {
+      "path": "/api/salary/final-settlement",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/final-settlement.post.ts"
+    },
+    {
+      "path": "/api/salary/pay",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/pay.post.ts"
+    },
+    {
+      "path": "/api/salary/pay-with-credit",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/pay-with-credit.post.ts"
+    },
+    {
+      "path": "/api/salary/payment-options",
+      "method": "GET",
+      "file": "apps/payroll/server/api/salary/payment-options.get.ts"
+    },
+    {
+      "path": "/api/salary/payment/:id",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/salary/payment/[id].delete.ts"
+    },
+    {
+      "path": "/api/salary/payment/:id",
+      "method": "PUT",
+      "file": "apps/payroll/server/api/salary/payment/[id].put.ts"
+    },
+    {
+      "path": "/api/salary/payroll/cycle/:id",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/salary/payroll/cycle/[id].delete.ts"
+    },
+    {
+      "path": "/api/salary/payroll/cycle/:id",
+      "method": "GET",
+      "file": "apps/payroll/server/api/salary/payroll/cycle/[id].get.ts"
+    },
+    {
+      "path": "/api/salary/payroll/run",
+      "method": "POST",
+      "file": "apps/payroll/server/api/salary/payroll/run.post.ts"
+    },
+    {
+      "path": "/api/sales-orders",
+      "method": "GET",
+      "file": "server/api/sales-orders/index.get.ts"
+    },
+    {
+      "path": "/api/sales-orders",
+      "method": "POST",
+      "file": "server/api/sales-orders/index.post.ts"
+    },
+    {
+      "path": "/api/sales-orders/:orderId",
+      "method": "DELETE",
+      "file": "server/api/sales-orders/[orderId].delete.ts"
+    },
+    {
+      "path": "/api/sales-orders/:orderId",
+      "method": "GET",
+      "file": "server/api/sales-orders/[orderId].get.ts"
+    },
+    {
+      "path": "/api/sales-orders/:orderId",
+      "method": "PUT",
+      "file": "server/api/sales-orders/[orderId].put.ts"
+    },
+    {
+      "path": "/api/sales-orders/preferences",
+      "method": "GET",
+      "file": "server/api/sales-orders/preferences.get.ts"
+    },
+    {
+      "path": "/api/sales-orders/preferences",
+      "method": "PUT",
+      "file": "server/api/sales-orders/preferences.put.ts"
+    },
+    {
+      "path": "/api/secret",
+      "method": "ANY",
+      "file": "server/api/secret.ts"
+    },
+    {
+      "path": "/api/send-otp",
+      "method": "ANY",
+      "file": "server/api/send-otp.ts"
+    },
+    {
+      "path": "/api/settings/billing-preferences",
+      "method": "GET",
+      "file": "server/api/settings/billing-preferences.get.ts"
+    },
+    {
+      "path": "/api/settings/billing-preferences",
+      "method": "PUT",
+      "file": "server/api/settings/billing-preferences.put.ts"
+    },
+    {
+      "path": "/api/settings/customer-product-numbering",
+      "method": "GET",
+      "file": "server/api/settings/customer-product-numbering.get.ts"
+    },
+    {
+      "path": "/api/settings/customer-product-numbering",
+      "method": "PUT",
+      "file": "server/api/settings/customer-product-numbering.put.ts"
+    },
+    {
+      "path": "/api/settings/label-variables",
+      "method": "GET",
+      "file": "server/api/settings/label-variables.get.ts"
+    },
+    {
+      "path": "/api/settings/label-variables",
+      "method": "POST",
+      "file": "server/api/settings/label-variables.post.ts"
+    },
+    {
+      "path": "/api/settings/payment-terms",
+      "method": "GET",
+      "file": "server/api/settings/payment-terms.get.ts"
+    },
+    {
+      "path": "/api/settings/payment-terms",
+      "method": "POST",
+      "file": "server/api/settings/payment-terms.post.ts"
+    },
+    {
+      "path": "/api/settings/print-templates",
+      "method": "GET",
+      "file": "server/api/settings/print-templates.get.ts"
+    },
+    {
+      "path": "/api/settings/print-templates",
+      "method": "PUT",
+      "file": "server/api/settings/print-templates.put.ts"
+    },
+    {
+      "path": "/api/settings/sales-workflow",
+      "method": "GET",
+      "file": "server/api/settings/sales-workflow.get.ts"
+    },
+    {
+      "path": "/api/settings/sales-workflow",
+      "method": "PUT",
+      "file": "server/api/settings/sales-workflow.put.ts"
+    },
+    {
+      "path": "/api/settings/sidebar-navigation",
+      "method": "GET",
+      "file": "server/api/settings/sidebar-navigation.get.ts"
+    },
+    {
+      "path": "/api/settings/sidebar-navigation",
+      "method": "PUT",
+      "file": "server/api/settings/sidebar-navigation.put.ts"
+    },
+    {
+      "path": "/api/shopify/shopifyImage",
+      "method": "POST",
+      "file": "server/api/shopify/shopifyImage.post.ts"
+    },
+    {
+      "path": "/api/shopify/shopifyProduct",
+      "method": "POST",
+      "file": "server/api/shopify/shopifyProduct.post.ts"
+    },
+    {
+      "path": "/api/shopifyRegister",
+      "method": "POST",
+      "file": "server/api/shopifyRegister.post.ts"
+    },
+    {
+      "path": "/api/statement/_helpers",
+      "method": "ANY",
+      "file": "server/api/statement/_helpers.ts"
+    },
+    {
+      "path": "/api/statement/banks",
+      "method": "GET",
+      "file": "server/api/statement/banks.get.ts"
+    },
+    {
+      "path": "/api/statement/execute",
+      "method": "POST",
+      "file": "server/api/statement/execute.post.ts"
+    },
+    {
+      "path": "/api/statement/execute-row",
+      "method": "POST",
+      "file": "server/api/statement/execute-row.post.ts"
+    },
+    {
+      "path": "/api/statement/find-operation",
+      "method": "POST",
+      "file": "server/api/statement/find-operation.post.ts"
+    },
+    {
+      "path": "/api/statement/row/:id",
+      "method": "PUT",
+      "file": "server/api/statement/row/[id].put.ts"
+    },
+    {
+      "path": "/api/statement/upload",
+      "method": "POST",
+      "file": "server/api/statement/upload.post.ts"
+    },
+    {
+      "path": "/api/stock-aggregate",
+      "method": "POST",
+      "file": "server/api/stock-aggregate.post.ts"
+    },
+    {
+      "path": "/api/tiktok/getShopName",
+      "method": "GET",
+      "file": "server/api/tiktok/getShopName.get.ts"
+    },
+    {
+      "path": "/api/tiktok/getToken",
+      "method": "POST",
+      "file": "server/api/tiktok/getToken.post.ts"
+    },
+    {
+      "path": "/api/updateCompany",
+      "method": "PUT",
+      "file": "server/api/updateCompany.put.ts"
+    },
+    {
+      "path": "/api/upload",
+      "method": "ANY",
+      "file": "server/api/upload.ts"
+    },
+    {
+      "path": "/api/user/report",
+      "method": "GET",
+      "file": "apps/payroll/server/api/user/report.get.ts"
+    },
+    {
+      "path": "/api/users/add",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/add.post.ts"
+    },
+    {
+      "path": "/api/users/credit-bills",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/credit-bills.get.ts"
+    },
+    {
+      "path": "/api/users/credit-ledger",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/credit-ledger.get.ts"
+    },
+    {
+      "path": "/api/users/credit-ledger",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/credit-ledger.post.ts"
+    },
+    {
+      "path": "/api/users/credit-ledger/:id",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/users/credit-ledger/[id].delete.ts"
+    },
+    {
+      "path": "/api/users/credit-ledger/:id",
+      "method": "PUT",
+      "file": "apps/payroll/server/api/users/credit-ledger/[id].put.ts"
+    },
+    {
+      "path": "/api/users/holidays",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/holidays.get.ts"
+    },
+    {
+      "path": "/api/users/holidays",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/holidays.post.ts"
+    },
+    {
+      "path": "/api/users/holidays/:id",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/users/holidays/[id].delete.ts"
+    },
+    {
+      "path": "/api/users/holidays/:id",
+      "method": "PUT",
+      "file": "apps/payroll/server/api/users/holidays/[id].put.ts"
+    },
+    {
+      "path": "/api/users/holidays/bulk",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/holidays/bulk.post.ts"
+    },
+    {
+      "path": "/api/users/leave-balances",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/leave-balances.get.ts"
+    },
+    {
+      "path": "/api/users/leaves",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/leaves.get.ts"
+    },
+    {
+      "path": "/api/users/leaves",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/leaves.post.ts"
+    },
+    {
+      "path": "/api/users/leaves/:id",
+      "method": "DELETE",
+      "file": "apps/payroll/server/api/users/leaves/[id].delete.ts"
+    },
+    {
+      "path": "/api/users/leaves/:id",
+      "method": "PUT",
+      "file": "apps/payroll/server/api/users/leaves/[id].put.ts"
+    },
+    {
+      "path": "/api/users/ledger",
+      "method": "GET",
+      "file": "apps/payroll/server/api/users/ledger.get.ts"
+    },
+    {
+      "path": "/api/users/shifts",
+      "method": "POST",
+      "file": "apps/payroll/server/api/users/shifts.post.ts"
+    },
+    {
+      "path": "/api/users/shifts/:id",
+      "method": "PUT",
+      "file": "apps/payroll/server/api/users/shifts/[id].put.ts"
+    },
+    {
+      "path": "/api/verify-otp",
+      "method": "ANY",
+      "file": "server/api/verify-otp.ts"
+    },
+    {
+      "path": "/api/webhooks/shipping/:companyId/:provider",
+      "method": "POST",
+      "file": "server/api/webhooks/shipping/[companyId]/[provider].post.ts"
+    },
+    {
+      "path": "/api/webhooks/vercel",
+      "method": "POST",
+      "file": "server/api/webhooks/vercel.post.ts"
+    },
+    {
+      "path": "/api/whatsapp-notifications/:action",
+      "method": "ANY",
+      "file": "server/api/whatsapp-notifications/[action].ts"
+    },
+    {
+      "path": "/api/whatsapp-usage",
+      "method": "GET",
+      "file": "server/api/whatsapp-usage.get.ts"
+    },
+    {
+      "path": "/api/whatsapp/send-coupon-message",
+      "method": "POST",
+      "file": "server/api/whatsapp/send-coupon-message.post.ts"
+    },
+    {
+      "path": "/api/whatsapp/send-payment-template",
+      "method": "POST",
+      "file": "server/api/whatsapp/send-payment-template.post.ts"
+    },
+    {
+      "path": "/api/whatsapp/send-pending-template",
+      "method": "POST",
+      "file": "server/api/whatsapp/send-pending-template.post.ts"
+    },
+    {
+      "path": "/api/whatsapp/webhook",
+      "method": "ANY",
+      "file": "server/api/whatsapp/webhook.ts"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Form pages
+
+Use the Quote editor as the baseline for forms that have several kinds of input or repeatable line items. Add the fields and sections the workflow needs. Small forms can use a compact version of the same layout. [Quote editor](../../apps/erp/features/erp/shared/components/QuotesEditor.vue) · [Quote workflow](../apps/erp/sales/quotes.md)
+
+1. **Header and context.** Give the page a clear Add/Edit title, a back action and the selected company where relevant. Reuse the app's add/edit shell when the pages share a contract. Show loading and Retry when saved data cannot load. Preserve record ownership when editing.
+2. **Fields in task order.** Group related inputs under short headings, such as Customer, Document details and Terms. Use a responsive grid with longer inputs spanning the available width. Add, hide or reorder fields according to the workflow or approved company preference. Keep field meaning, labels, required state and validation clear. If configurable fields are needed, check the existing feature or model before proposing a new data contract.
+3. **Editable line items when needed.** Put search and Add item near the table. Use stable row IDs, labelled controls, clear units and reachable row actions. Keep numeric entry readable and use the feature's precision, rounding and validation. On narrow screens, preserve access to every field through scrolling or a stacked layout.
+4. **Totals and actions.** Keep totals near the items and put the primary Save action in a consistent footer, using a sticky footer when a long form benefits. Put secondary actions such as Save & print beside it when they are part of the workflow. Use a single guarded submit path so Enter, repeated clicks and alternate buttons do not create duplicate requests.
+
+Use client validation for immediate feedback and server validation for the actual write. Keep values and explain errors after failed saves. Only show success after persistence. Update lists and details from the returned record or invalidate the affected scoped queries. Preserve existing idempotency and revision checks where the feature uses them. Recompute business totals on the server.
+
+Draft restoration is useful for long create forms. Restore on mount under a versioned, validated key captured for the originating company and user. Respect the feature's data retention rules. Preserve edits on failure, clear a draft after save or explicit discard, and keep saved-document edits protected from stale revisions. Use an unsaved-change warning where a draft cannot be safely restored. Keep scoped drafts, browser preferences and server document data separate. [Quote draft helper](../../apps/erp/features/erp/shared/utils/quote-draft.ts)
+
+Read the shared [control guidance](CONTROLS.md) for inputs and actions. If a change alters field defaults, draft compatibility or save behavior, update the owning form guide with the visible effect.

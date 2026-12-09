@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { selectDistributorAccounts } from '../server/utils/distributor-account-selection';
-import { creditAccountSelection, creditAccountRoles, distributorCreditKind } from '../utils/distributor-credit-kind';
-import { distributorAccountingTransactions } from '../utils/distributor-accounting-transactions';
+import { selectDistributorAccounts } from '../apps/erp/server/features/distributor/shared/distributor-account-selection';
+import { creditAccountSelection, creditAccountRoles, distributorCreditKind } from '../apps/erp/features/distributor/shared/utils/distributor-credit-kind';
+import { distributorAccountingTransactions } from '../apps/erp/features/distributor/shared/utils/distributor-accounting-transactions';
 
 function database({ enabled=true, invalidExpense=false, existing={} as Record<string,string> }={}) {
   let snapshot: any;

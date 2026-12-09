@@ -1,19 +1,20 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Billing preference drawer checks</title><style>body{font:14px Arial;margin:20px}label{display:block;margin:10px 0}textarea,select{display:block;width:90%;padding:6px}button,a{margin:5px;padding:8px}form{max-width:640px;border:1px solid #ddd;padding:15px}fieldset{border:0}</style></head><body><pre id="result">RUNNING</pre><div id="app"></div><script type="module">
 import * as Vue from 'vue';
-import Preferences from '../components/Billing/Preferences.vue';
-import { emptyBillingPreferences, normalizeBillingPreferences } from '../utils/billing-preferences.ts';
-import { invoicePaymentTerms } from '../utils/invoice-payment-terms.ts';
+import Preferences from '../apps/erp/features/erp/shared/components/BillingPreferences.vue';
+import { emptyBillingPreferences, normalizeBillingPreferences } from '../apps/erp/features/erp/shared/utils/billing-preferences.ts';
+import { invoicePaymentTerms } from '../apps/erp/features/erp/shared/utils/invoice-payment-terms.ts';
+import { useBillReceiptActions } from '../apps/erp/features/erp/shared/composables/useBillReceiptActions.ts';
 const state=Vue.reactive({open:false,document:'invoice',company:'company'}),saved=new Map(),calls=[];
 let canManage=true,failSave=false;
 const fetch=async(url,options)=>{
  const key=options.headers['x-company-id']+':'+options.query.document;calls.push({key,method:options.method||'GET'});
  if(options.method==='PUT'){if(failSave)throw Error('Could not save. Please retry.');saved.set(key,normalizeBillingPreferences(options.body,options.query.document));return {}}
- return {preferences:structuredClone(saved.get(key)||emptyBillingPreferences(options.query.document)),terms:invoicePaymentTerms,canManage};
+ return {preferences:structuredClone(saved.get(key)||emptyBillingPreferences(options.query.document)),terms:invoicePaymentTerms,canManage,canManageBillPolicy:canManage};
 };
 Object.assign(window,Vue,{useCompanyScope:()=>({fetch}),useToast:()=>({add(){}})});
 const app=Vue.createApp({setup:()=>()=>Vue.h(Preferences,{modelValue:state.open,'onUpdate:modelValue':value=>state.open=value,document:state.document,companyId:state.company})});
 app.component('USlideover',{props:['modelValue'],setup:(p,{slots})=>()=>p.modelValue?Vue.h('aside',{role:'dialog'},slots.default?.()):null});
-app.component('UButton',{inheritAttrs:false,props:['to','disabled','loading','type'],setup:(p,{attrs,slots})=>()=>Vue.h(p.to?'a':'button',{...attrs,...(p.to?{href:p.to.path+'?entryCompany='+p.to.query.entryCompany}:{type:p.type||'button',disabled:p.disabled||p.loading})},slots.default?.())});
+app.component('UButton',{inheritAttrs:false,props:['to','disabled','loading','type'],setup:(p,{attrs,slots})=>()=>Vue.h(p.to?'a':'button',{...attrs,...(p.to?{href:p.to.path+'?'+new URLSearchParams(p.to.query)}:{type:p.type||'button',disabled:p.disabled||p.loading})},slots.default?.())});
 app.component('UFormGroup',{props:['label'],setup:(p,{slots})=>()=>Vue.h('label',[p.label,slots.default?.()])});
 app.component('UTextarea',{inheritAttrs:false,props:['modelValue'],emits:['update:modelValue'],setup:(p,{attrs,emit})=>()=>Vue.h('textarea',{...attrs,value:p.modelValue,onInput:e=>emit('update:modelValue',e.target.value)})});
 app.component('USelect',{inheritAttrs:false,props:['modelValue','options','optionAttribute','valueAttribute'],emits:['update:modelValue'],setup:(p,{attrs,emit})=>()=>Vue.h('select',{...attrs,value:p.modelValue,onChange:e=>emit('update:modelValue',e.target.value)},p.options.map(option=>Vue.h('option',{value:typeof option==='object'?option[p.valueAttribute]:option},typeof option==='object'?option[p.optionAttribute]:option)))});
@@ -35,13 +36,30 @@ try{
  await open();check(field('Default invoice customer notes').value==='Default invoice note','Cancel changed saved notes');state.open=false;await tick();
  logs.push('PASS invoice drawer save/reopen, due terms, table preferences and Cancel');
  await open('sale');check(!field('Default invoice payment terms'),'Invoice payment terms leaked into sales');check(field('Default sale customer notes').value==='','Invoice defaults leaked into sales');
+ set('Allow bill edits','limited');await tick();set('Hours after creation','12');set('Maximum item discount per unit (%)','15');set('Maximum overall bill discount (%)','5');
+ document.querySelector('input[value="biller"]').click();
+ for (const action of ['none','print','download']) {
+   document.querySelector('input[value="'+action+'"]').click();
+   await Vue.nextTick();
+ }
  set('Default sale customer notes','Sale note');await tick();failSave=true;document.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await tick();
  check(state.open&&document.querySelector('[role="alert"]'),'Failed save did not retain drawer/error');check(field('Default sale customer notes').value==='Sale note','Failed save lost notes');
  failSave=false;document.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await tick();check(saved.get('company:sale').customerNotes==='Sale note','Retry did not save');
+ const policy=saved.get('company:sale').billPolicy;
+ check(policy.receiptActions.join(',')==='send','After-save action choices were not saved');
+ check(policy.editHours===12&&policy.editMode==='limited'&&!policy.editorRoles.includes('biller')&&policy.itemDiscountPercent===15&&policy.billDiscountPercent===5,'Bill controls were not saved');
  logs.push('PASS independent sales settings and save failure/retry retain entered values');
  canManage=false;await open('invoice','branch');check(button('Save preferences').disabled,'Read-only role can save');check(field('Default invoice customer notes').matches(':disabled'),'Read-only role can edit');check(field('Default invoice customer notes').value==='','Company defaults leaked');
- check(document.querySelector('a').href.endsWith('/settings/printer?entryCompany=branch'),'Receipt design link uses wrong company');
+ const receiptLink=document.querySelector('form a[href^="/erp/settings"]');
+ check(receiptLink?.getAttribute('href')==='/erp/settings?entryCompany=branch&section=printer','Receipt design link uses wrong company: '+receiptLink?.getAttribute('href'));
  logs.push('PASS company isolation, read-only controls and company receipt-design link');
+ localStorage.setItem('markit_selected_action','print');
+ let receipt;
+ const actionsApp=Vue.createApp({setup(){receipt=useBillReceiptActions(policy.receiptActions);return ()=>null}});
+ actionsApp.mount(document.createElement('div'));
+ check(receipt.selectedAction.value==='send'&&receipt.actionItems[0].map(item=>item.label).join(',')==='Send','Disabled saved action replaced the company choice');
+ actionsApp.unmount();
+ localStorage.removeItem('markit_selected_action');
  document.querySelector('#result').textContent=logs.join('\n')+'\nALL PASSED';
 }catch(error){document.querySelector('#result').textContent=logs.join('\n')+'\nFAILED: '+error.stack}
 </script></body></html>

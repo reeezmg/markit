@@ -6,9 +6,9 @@ import { test } from 'node:test'
 import { createEvent } from 'h3'
 import { pool } from '../server/db'
 import { prisma } from '../server/prisma'
-import { saveProductServiceLinks } from '../server/utils/after-sales'
-import { defaultServiceRules, serviceToday, addServiceDate } from '../utils/after-sales'
-import { newQuoteLine } from '../utils/erp-quote'
+import { saveProductServiceLinks } from '../apps/erp/server/features/after-sales/shared/after-sales'
+import { defaultServiceRules, serviceToday, addServiceDate } from '../apps/erp/features/after-sales/shared/utils/after-sales'
+import { newQuoteLine } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
 
 // Real route handlers, PostgreSQL and installed posting/stock triggers. Authentication
 // is supplied by the harness; no browser login is simulated. No DDL, migrations or
@@ -54,16 +54,16 @@ test('after-sales API workflow against installed schema (rollback only)', async 
     ;(pool as any).connect = async () => client
     ;(pool as any).query = (sql: string, args?: any[]) => db.query(sql, args)
     const modules = await Promise.all([
-      import('../server/api/after-sales/staff.get'), import('../server/api/after-sales/configurations/index.get'),
-      import('../server/api/after-sales/configurations/index.post'), import('../server/api/after-sales/configurations/archive.post'),
-      import('../server/api/after-sales/configurations/preview.post'), import('../server/api/after-sales/products/index.get'),
-      import('../server/api/after-sales/products/index.post'), import('../server/api/after-sales/products/[id].get'),
-      import('../server/api/after-sales/products/update.post'), import('../server/api/after-sales/jobs/index.get'),
-      import('../server/api/after-sales/jobs/index.post'), import('../server/api/after-sales/jobs/invoice.post'),
-      import('../server/api/after-sales/catalog/index.get'), import('../server/api/after-sales/catalog/charges.post'),
-      import('../server/api/after-sales/maintenance.get'), import('../server/api/after-sales/process.post'),
-      import('../server/api/after-sales/links.get'), import('../server/api/after-sales/sale-context.get'),
-      import('../server/api/after-sales/customers/[id].get')
+      import('../apps/erp/server/api/after-sales/staff.get'), import('../apps/erp/server/api/after-sales/configurations/index.get'),
+      import('../apps/erp/server/api/after-sales/configurations/index.post'), import('../apps/erp/server/api/after-sales/configurations/archive.post'),
+      import('../apps/erp/server/api/after-sales/configurations/preview.post'), import('../apps/erp/server/api/after-sales/products/index.get'),
+      import('../apps/erp/server/api/after-sales/products/index.post'), import('../apps/erp/server/api/after-sales/products/[id].get'),
+      import('../apps/erp/server/api/after-sales/products/update.post'), import('../apps/erp/server/api/after-sales/jobs/index.get'),
+      import('../apps/erp/server/api/after-sales/jobs/index.post'), import('../apps/erp/server/api/after-sales/jobs/invoice.post'),
+      import('../apps/erp/server/api/after-sales/catalog/index.get'), import('../apps/erp/server/api/after-sales/catalog/charges.post'),
+      import('../apps/erp/server/api/after-sales/maintenance.get'), import('../apps/erp/server/api/after-sales/process.post'),
+      import('../apps/erp/server/api/after-sales/links.get'), import('../apps/erp/server/api/after-sales/sale-context.get'),
+      import('../apps/erp/server/api/after-sales/customers/[id].get')
     ])
     const [staff, configs, saveConfig, archive, preview, products, register, detail, update, jobs, saveJob, invoice, catalog, charge, maintenance, processDue, links, context, customerHistory] = modules.map(m => m.default)
     async function call(handler: any, method = 'GET', body: any = {}, id?: string, query = '', requestCompany = company) {
@@ -285,7 +285,7 @@ test('after-sales API workflow against installed schema (rollback only)', async 
     }
     if (process.env.AFTER_SALES_BROWSER_E2E === '1') await t.test('browser forms through real HTTP handlers and PostgreSQL (rollback only)', async () => {
       const { runAfterSalesBrowser } = await import('./after-sales-browser-bridge')
-      const findClients = (await import('../server/api/bill/findManyClient.get')).default
+      const findClients = (await import('../apps/erp/server/api/bill/findManyClient.get')).default
       const routes: Record<string, any> = {
         'GET /api/after-sales/staff': staff, 'GET /api/after-sales/configurations': configs,
         'POST /api/after-sales/configurations': saveConfig, 'POST /api/after-sales/configurations/preview': preview,

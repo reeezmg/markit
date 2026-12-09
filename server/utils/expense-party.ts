@@ -1,5 +1,5 @@
 import { createError } from 'h3';
-import { normalizeExpenseParty } from '../../utils/expense-party';
+import { normalizeExpenseParty } from '../../apps/erp/features/erp/expenses/shared/utils/expense-party';
 
 export async function validateExpenseParty(db: any, companyId: string, body: any, previous?: any) {
   if (body.expensecategoryId && !(await db.query('SELECT id FROM expense_categories WHERE company_id=$1 AND id=$2 FOR SHARE', [companyId, body.expensecategoryId])).rowCount) {

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import ts from 'typescript'
 
 function fixture(options: { session?: any; error?: any; recoveryRows?: number } = {}) {
-  const source = ts.createSourceFile('agent.ts', readFileSync('server/utils/storefrontAgent.ts', 'utf8'), ts.ScriptTarget.Latest, true)
+  const source = ts.createSourceFile('agent.ts', readFileSync('apps/storefront/server/features/storefront/editor/storefrontAgent.ts', 'utf8'), ts.ScriptTarget.Latest, true)
   const declarations = source.statements.filter(node => ts.isFunctionDeclaration(node)
     && ['startStorefrontInteraction', 'getStorefrontInteraction', 'releaseUnacceptedStorefrontStart'].includes(node.name?.text || ''))
   const js = ts.transpileModule(declarations.map(node => node.getText(source)).join('\n'), {

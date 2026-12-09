@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { Pool } from 'pg'
-import { readNotificationFacts } from '../server/utils/whatsapp-notification-sources'
+import { readNotificationFacts } from '../apps/connect/server/features/connect/whatsapp/whatsapp-notification-sources'
 const db=new Pool({connectionString:process.env.DATABASE_URL})
 try{
   const rows=(await db.query(`SELECT name,to_regclass('public.connect_whatsapp_connections') IS NOT NULL AS connect_ready,

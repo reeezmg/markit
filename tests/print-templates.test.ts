@@ -1,38 +1,38 @@
-import { defaultQuoteDesign, normalizeQuoteDesign } from '../utils/quote-design';
-import { absoluteLetterSpacing, verticalTextOffset, paintColor, compositeFills, transformLayerVector, layerCornerRadii, layerPadding, layerBoxStyle } from '../utils/designer-presentation';
-import { STANDARD_LABEL_ID } from '../utils/print-templates';
+import { defaultQuoteDesign, normalizeQuoteDesign } from '../apps/erp/features/erp/quotes/shared/utils/quote-design';
+import { absoluteLetterSpacing, verticalTextOffset, paintColor, compositeFills, transformLayerVector, layerCornerRadii, layerPadding, layerBoxStyle } from '../apps/erp/features/print-design/shared/utils/designer-presentation';
+import { STANDARD_LABEL_ID } from '../apps/erp/features/print-design/shared/utils/print-templates';
 import { labelBarcodeModuleWidth, buildLabelPrintJobs } from '../composables/printCommands';
-import { receiptPaperSizes, labelPaperSizes, resizePrintPaper } from '../utils/print-paper';
-import { originalLabelTemplate, printElementValue, elementIsVisible, elementIsStruck, labelHasDiscount, templateSchema, printElementMargins, setPrintFlowTop } from '../utils/print-templates';
+import { receiptRollSizes, labelPaperSizes, resizePrintPaper } from '../apps/erp/features/print-design/shared/utils/print-paper';
+import { originalLabelTemplate, printElementValue, elementIsVisible, elementIsStruck, labelHasDiscount, templateSchema, printElementMargins, setPrintFlowTop } from '../apps/erp/features/print-design/shared/utils/print-templates';
 import { getReceiptFinishing, saveReceiptFinishing, receiptFinishBytes, receiptBottomMarginMm, RECEIPT_FINISHING_KEY } from '../utils/receipt-finishing';
-import { templatePrintBytes } from '../utils/print-template-renderer.client';
+import { templatePrintBytes } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client';
 import { buildBillReceiptBytes, buildReportReceiptBytes } from '../composables/printCommands';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activeTemplate, defaultTemplate, newElement, emptyPrintSettings, fieldValue, monochromeBytes, printSettingsSchema } from '../utils/print-templates';
+import { activeTemplate, defaultTemplate, newElement, emptyPrintSettings, fieldValue, monochromeBytes, printSettingsSchema } from '../apps/erp/features/print-design/shared/utils/print-templates';
 import { cachePrintSettings, loadPrintTemplate } from '../utils/load-print-template.client';
-import { labelVariables, customLabelVariables, labelSampleData } from '../utils/label-variables';
+import { labelVariables, customLabelVariables, labelSampleData } from '../apps/erp/features/print-design/shared/utils/label-variables';
 import { loadLabelVariables } from '../utils/load-label-variables.client';
-import { readLabelVariables } from '../server/utils/labelVariables';
+import { readLabelVariables } from '../apps/erp/server/features/print-design/shared/labelVariables';
 import { Prisma } from '@prisma/client';
-import { resizeLabelBox, type ResizeHandle } from '../utils/label-box';
+import { resizeLabelBox, type ResizeHandle } from '../apps/erp/features/print-design/shared/utils/label-box';
 import { effectScope, nextTick, ref } from 'vue';
-import { useDesignerHistory } from '../utils/designer-history';
-import { NO_TAX_RECEIPT_ID, noTaxReceiptTemplate } from '../utils/print-templates';
+import { useDesignerHistory } from '../apps/erp/features/print-design/shared/utils/designer-history';
+import { NO_TAX_RECEIPT_ID, noTaxReceiptTemplate } from '../apps/erp/features/print-design/shared/utils/print-templates';
 import { noTaxReceiptLayout, noTaxReceiptDocument } from '../utils/no-tax-receipt';
-import { createReceiptShare, verifyReceiptShare } from '../server/utils/receiptShare';
-import { receiptPdfBuffer } from '../server/utils/receiptPdf';
-import { tableCellValue, receiptTableFields } from '../utils/receipt-table';
+import { createReceiptShare, verifyReceiptShare } from '../apps/erp/server/features/receipt/shared/receiptShare';
+import { receiptPdfBuffer } from '../apps/erp/server/features/receipt/shared/receiptPdf';
+import { tableCellValue, receiptTableFields } from '../apps/erp/features/print-design/shared/utils/receipt-table';
 import { loadReceiptTable } from '../utils/load-receipt-table.client';
-import { classicReceiptTemplate, CLASSIC_RECEIPT_ID } from '../utils/print-templates';
+import { classicReceiptTemplate, CLASSIC_RECEIPT_ID } from '../apps/erp/features/print-design/shared/utils/print-templates';
 import { receiptSummary } from '../utils/receipt-summary';
-import { tableColumnLines, tableColumnTotal } from '../utils/receipt-table';
+import { tableColumnLines, tableColumnTotal } from '../apps/erp/features/print-design/shared/utils/receipt-table';
 import { receiptPhotoFixture } from './receipt-photo-fixture';
-import { printLayerTree, printBindingFields, setPrintBinding, printElementPresentation, patchPrintPresentation, printLayerLocalBox, printFrameMoveSize, printTreeDepth } from '../utils/print-designer';
-import { upgradeReceiptToolTemplate } from '../utils/receipt-tool-template';
-import { upgradeLabelToolTemplate } from '../utils/label-tool-template';
+import { printLayerTree, printBindingFields, setPrintBinding, printElementPresentation, patchPrintPresentation, printLayerLocalBox, printFrameMoveSize, printTreeDepth } from '../apps/erp/features/print-design/shared/utils/print-designer';
+import { upgradeReceiptToolTemplate } from '../apps/erp/features/print-design/shared/utils/receipt-tool-template';
+import { upgradeLabelToolTemplate } from '../apps/erp/features/print-design/shared/utils/label-tool-template';
 import { legacyReceiptFixture } from './legacy-receipt-fixture';
-import { flattenQuoteLayers } from '../utils/quote-layers';
+import { flattenQuoteLayers } from '../apps/erp/features/erp/quotes/shared/utils/quote-layers';
 
 test('print frames preserve nested data links, locks and style through saved version-one settings', () => {
   const template = defaultTemplate('label');
@@ -585,7 +585,7 @@ test('standard paper presets resize existing elements within bounds without losi
     assert.deepEqual(resized.elements.map(e => e.field), original.elements.map(e => e.field));
     assert.equal(original.width, 50);
   }
-  for (const preset of receiptPaperSizes) assert.equal(templateSchema.safeParse(resizePrintPaper(noTaxReceiptTemplate(), preset.width)).success, true);
+  for (const preset of receiptRollSizes) assert.equal(templateSchema.safeParse(resizePrintPaper(noTaxReceiptTemplate(), preset.width)).success, true);
   assert.throws(() => resizePrintPaper(originalLabelTemplate(), 0));
 });
 

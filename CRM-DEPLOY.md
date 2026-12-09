@@ -3,7 +3,7 @@
 ## Dedicated sales CRM
 
 The new `/crm` workspace is separate from the storefront email tools below. See
-`docs/ARCH-crm.md` for its contracts. Its new database prerequisite is the prepared
+`docs/apps/crm/ARCH-crm.md` for its contracts. Its new database prerequisite is the prepared
 `20261118220000_dedicated_crm` migration creating six CRM tables and adding three CompanyClient columns. Applying it requires
 a separate explicit instruction under AGENTS.md after preparation in `schema.zmodel`.
 Implementation, generation and tests never install it. Do not apply every pending migration.
@@ -38,7 +38,7 @@ and client/deal/activity counts remain unchanged. The targeted removal was separ
 authorized and applied on 23 November 2026 using
 `node --import tsx scripts/apply-remove-crm-business-accounts.ts --apply`; locked
 backup and record fingerprints passed. This runner previews without `--apply` and
-does not register Prisma migration history. Do not reapply historical migrations. See `docs/ARCH-crm.md`.
+does not register Prisma migration history. Do not reapply historical migrations. See `docs/apps/crm/ARCH-crm.md`.
 
 ## Existing storefront email marketing
 

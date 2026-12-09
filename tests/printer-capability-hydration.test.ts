@@ -13,5 +13,5 @@ test('printer hardware capability has the same initial server and browser markup
     return()=>h('div',value.value?'Connect USB printer':'USB unavailable');
   }}));
   assert.equal(await render(true),await render(false));
-  assert.match(source,/onMounted\(async \(\) => \{\s*webUsbSupported\.value = isWebUsbSupported\(\)/);
+  assert.match(source,/onMounted\(\(\) => \{\s*webUsbSupported\.value = isWebUsbSupported\(\)/);
 });

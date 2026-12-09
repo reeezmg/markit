@@ -2,7 +2,7 @@ import 'dotenv/config'
 import assert from 'node:assert/strict'
 import { createEvent, createError } from 'h3'
 import { pool } from '../server/db'
-import handler from '../server/api/bill/status-history.get'
+import handler from '../apps/erp/server/api/bill/status-history.get'
 
 let signedIn = true
 Object.assign(globalThis, {

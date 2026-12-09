@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { addInvoiceDays, invoiceCents, invoiceToday, nextRecurringDate, recurringInput, retainerBalances, retainerInput } from '../utils/invoice-programs'
-import { recurringAction, saveRecurringInvoice, readRecurringInvoice, processRecurringInvoices } from '../server/utils/recurring-invoices'
-import { retainerAction, saveRetainer, readRetainer } from '../server/utils/retainer-invoices'
-import { receiptBill, reverseBillReceipt, assertNoBillReceipts } from '../server/utils/bill-receipts'
-import { invoiceListQuery } from '../server/utils/invoice-lists'
-import { programRequest } from '../utils/invoice-program-request.client'
+import { addInvoiceDays, invoiceCents, invoiceToday, nextRecurringDate, recurringInput, retainerBalances, retainerInput } from '../apps/erp/features/erp/shared/utils/invoice-programs'
+import { recurringAction, saveRecurringInvoice, readRecurringInvoice, processRecurringInvoices } from '../apps/erp/server/features/erp/recurring-invoices/recurring-invoices'
+import { retainerAction, saveRetainer, readRetainer } from '../apps/erp/server/features/erp/retainer-invoices/retainer-invoices'
+import { receiptBill, reverseBillReceipt, assertNoBillReceipts } from '../apps/erp/server/features/erp/billing/bill-receipts'
+import { invoiceListQuery } from '../apps/erp/server/features/erp/billing/invoice-lists'
+import { programRequest } from '../apps/erp/features/erp/shared/utils/invoice-program-request.client'
 
 const context = { companyId: 'company', userId: 'user' }, today = invoiceToday()
 const template = () => ({ clientId:'customer',quoteDate:today,expiryDate:'',referenceNumber:'',subject:'Maintenance',salesperson:'',status:'DRAFT',

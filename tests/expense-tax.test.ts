@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {expenseTaxAmounts} from '../utils/expense-tax';
+import {expenseTaxAmounts} from '../apps/erp/features/erp/expenses/shared/utils/expense-tax';
 assert.deepEqual(expenseTaxAmounts(1180,180,180),{taxAmount:180,recoverableTaxAmount:180});
 assert.deepEqual(expenseTaxAmounts(1180,180,0),{taxAmount:180,recoverableTaxAmount:0});
 assert.deepEqual(expenseTaxAmounts(1180,180,90),{taxAmount:180,recoverableTaxAmount:90});

@@ -7,15 +7,15 @@ import ts from 'typescript';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
 
-const files=['components/Expense/TaxFields.vue','components/Expense/ExpenseQuickAdd.vue','components/Expense/ExpenseForm.vue','components/Accountant/ErpConnection.vue','pages/erp/billing.vue','pages/erp/sales.vue','pages/erp/expenses.vue','components/Distributor/AccountingTransactions.vue','components/Distributor/Accounting.vue','components/Distributor/AccountSelection.vue','components/Distributor/PaymentFormModal.vue',
-  'components/AddProduct/TopBar.vue','pages/distributor/index.vue','pages/distributor/payments.vue','pages/distributor/purchaseOrder.vue','pages/distributor/add-purchase-return.vue',
-  'pages/distributor/edit-purchase-return/[id].vue','pages/distributor/purchase-return.vue','pages/products/purchase.vue','pages/products/add.vue','pages/products/index.vue'];
-const productList=readFileSync('pages/products/index.vue','utf8');
+const files=['apps/erp/features/erp/expenses/shared/components/ExpenseTaxFields.vue','apps/erp/features/erp/expenses/shared/components/ExpenseQuickAdd.vue','apps/erp/features/erp/expenses/shared/components/ExpenseForm.vue','apps/finance/features/accountant/shared/components/AccountantErpConnection.vue','apps/erp/pages/erp/billing.vue','apps/erp/pages/erp/sales.vue','apps/erp/pages/erp/expenses.vue','apps/erp/features/distributor/shared/components/DistributorAccountingTransactions.vue','features/settings/account/components/DistributorAccounting.vue','apps/erp/features/distributor/shared/components/DistributorAccountSelection.vue','apps/erp/features/distributor/shared/components/DistributorPaymentFormModal.vue',
+  'apps/erp/features/products/shared/components/AddProductTopBar.vue','apps/erp/pages/distributor/index.vue','apps/erp/pages/distributor/payments.vue','apps/erp/pages/distributor/purchaseOrder.vue','apps/erp/pages/distributor/add-purchase-return.vue',
+  'apps/erp/pages/distributor/edit-purchase-return/[id].vue','apps/erp/pages/distributor/purchase-return.vue','apps/erp/pages/products/purchase.vue','apps/erp/pages/products/add.vue','apps/erp/pages/products/index.vue'];
+const productList=readFileSync('apps/erp/pages/products/index.vue','utf8');
 assert.ok(productList.includes("$fetch('/api/products/delete'"),'Product list deletes through the PO/accounting-aware endpoint');
 assert.ok(!productList.includes('DeleteProduct.mutateAsync'),'Product list must not bypass purchase recalculation');
 const errors:string[]=[];
-files.push('components/Distributor/Form.vue');
-files.push('components/Investments/ProfileModal.vue','components/Investments/MovementModal.vue','components/Accountant/MoneyPage.vue','components/Accountant/AccountTransfersPage.vue','components/Accountant/AccountantManagementPage.vue','components/Accountant/EcommercePage.vue','pages/settings/account.vue');
+files.push('apps/erp/features/distributor/shared/components/DistributorForm.vue');
+files.push('apps/finance/features/investments/shared/components/InvestmentsProfileModal.vue','apps/finance/features/investments/shared/components/InvestmentsMovementModal.vue','apps/finance/features/accountant/[view]/components/AccountantMoneyPage.vue','apps/finance/features/accountant/[view]/components/AccountantAccountTransfersPage.vue','apps/finance/features/accountant/[view]/components/AccountantManagementPage.vue','apps/finance/features/accountant/[view]/components/AccountantEcommercePage.vue','apps/finance/features/accountant/settings/components/FinanceAccountSettings.vue');
 Object.assign(globalThis,Vue,{
   useSelectedAccounts:()=>({get:async()=>({defaults:{purchase:{}}})}),
   useNuxtApp:()=>({$auth:{session:Vue.ref({role:'admin'})}}),useToast:()=>({add(){}}),

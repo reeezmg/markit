@@ -126,3 +126,27 @@ test('edit keeps the bill unsaved when the registration lookup fails', async t =
   assert.equal(h.state.isSaving.value, false)
   assert.notEqual(h.toasts.at(-1)?.color, 'green')
 })
+
+for (const first of ['entries', 'serials'] as const) test(`edit starts both reads and waits when ${first} finishes first`, async t => {
+  const gates = { entries: deferred(), serials: deferred() }
+  const started: string[] = []
+  const h = setup('edit', {
+    serialRegistration: { waitUntilReady: () => { started.push('serials'); return gates.serials.promise } },
+    $fetch: async (url: string) => {
+      if (url.endsWith('findEntriesToDelete')) { started.push('entries'); return gates.entries.promise }
+      assert.equal(url, '/api/bill/update')
+      started.push('update')
+      return {}
+    },
+  })
+  t.after(h.stop)
+  const saving = h.save()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual([...started].sort(), ['entries', 'serials'])
+  gates[first].resolve([])
+  await new Promise(resolve => setImmediate(resolve))
+  assert.ok(!started.includes('update'))
+  gates[first === 'entries' ? 'serials' : 'entries'].resolve([])
+  await saving
+  assert.equal(started.filter(step => step === 'update').length, 1)
+})

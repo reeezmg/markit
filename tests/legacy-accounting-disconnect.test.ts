@@ -14,7 +14,7 @@ import { pool } from '../server/db';
 function files(dir:string):string[] { return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]); }
 const runtime=files('server').filter(file=>file.endsWith('.ts'));
 assert.doesNotMatch(fs.readFileSync('server/utils/account-ledger.ts','utf8'),/\b(?:INSERT|UPDATE|DELETE|CREATE|ALTER)\s|ensureAccountLedgerSchema|rebuildAccountLedger|recalculateAccountLedgerBalances/,'Runtime archive module must contain readers only');
-for(const root of ['pages','components','composables']) for(const file of files(root).filter(f=>/\.(ts|vue)$/.test(f))) {
+for(const root of ['pages','components','features','composables']) for(const file of files(root).filter(f=>/\.(ts|vue)$/.test(f))) {
   if(file.startsWith(`pages${path.sep}accounts${path.sep}`))continue;
   assert.doesNotMatch(fs.readFileSync(file,'utf8'),/useFind\w*BankAccount|useFind\w*CashAccount|lib\/(?:company-)?hooks\/(?:bank-account|cash-account|account-ledger-entry)|account-ledger|scripts\/lib\/legacy-account-ledger/,`Source UI still imports old accounting: ${file}`);
 }
@@ -65,14 +65,14 @@ try {
       await assert.rejects(scoped.company.create({data:{id:'company',name:'x',[field.name]:{[operation]:{companyId:'company'}}}}),(e:any)=>e.statusCode===410);
   }
   assert.equal(calls,0,'Generated legacy writes never reach the database');
-  for(const file of ['pages/accounts.vue','pages/accounts/bank/index.vue','pages/accounts/bank/[id].vue','pages/accounts/investment.vue','pages/settings/store.vue','components/Accounts/List.vue']) {
+  for(const file of ['apps/finance/pages/accounts.vue','apps/finance/pages/accounts/bank/index.vue','apps/finance/pages/accounts/bank/[id].vue','apps/finance/pages/accounts/investment.vue','features/settings/shared/components/CompanyStoreSettings.vue','apps/finance/features/accounts/shared/components/AccountsList.vue']) {
     const source=fs.readFileSync(file,'utf8'),result=parse(source,{filename:file});assert.deepEqual(result.errors,[],file);
     const script=compileScript(result.descriptor,{id:file});
     const template=compileTemplate({source:result.descriptor.template!.content,filename:file,id:file,compilerOptions:{bindingMetadata:script.bindings}});
     assert.deepEqual(template.errors,[],file);
     assert.doesNotMatch(source,/\/api\/accounts\/(?:investments|banks|primary-bank|opening-balances|transactions)|\/api\/statement\/upload/,file);
   }
-  const {executeOperation,deleteExecutedRecord}=await import('../server/api/statement/_helpers');
+  const {executeOperation,deleteExecutedRecord}=await import('../apps/finance/server/api/statement/_helpers');
   for(const operation of ['TRANSFER','TRANSACTION','INVESTMENT']){
     await assert.rejects(executeOperation({id:'row',description:'',debit:10,date:'2026-10-06'},operation,{},'company'),/read-only/);
     await assert.rejects(deleteExecutedRecord(operation,{operationId:'old',insertedData:{company_id:'company'}}),/read-only/);

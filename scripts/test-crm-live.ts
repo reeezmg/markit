@@ -5,12 +5,12 @@ import { mkdirSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
-import handler from '../server/api/crm/[...path]'
+import handler from '../apps/crm/server/api/crm/[...path]'
 import { pool } from '../server/db'
 import { prisma } from '../server/prisma'
-import { crmRow } from '../server/utils/crm'
-import { processCrmReminders } from '../server/utils/crm-reminders'
-import { defaultCrmSettings, crmCsv, parseCrmCsv } from '../utils/crm'
+import { crmRow } from '../apps/crm/server/features/crm/shared/crm'
+import { processCrmReminders } from '../apps/crm/server/features/crm/shared/crm-reminders'
+import { defaultCrmSettings, crmCsv, parseCrmCsv } from '../apps/crm/utils/crm'
 
 // Persistent DML exercise. Never installs schemas or sends external messages.
 // Requires task-specific authorization; all source transitions target newly created QA records.

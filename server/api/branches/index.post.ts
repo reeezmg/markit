@@ -1,5 +1,5 @@
 import { prisma } from '~/server/prisma';
-import { initializeNewCompanyAccounts } from '~/server/utils/accountant/company-account-defaults';
+import { initializeNewCompanyAccounts } from '~/apps/finance/server/features/accountant/shared/company-account-defaults';
 
 export default eventHandler(async (event) => {
   const session = await requireAuthSession(event);

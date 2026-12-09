@@ -2,9 +2,9 @@
 import { createApp, nextTick } from 'vue';
 import jsPDF from 'jspdf';
 import ReceiptPreview from '../components/PrintTemplateReceipt.vue';
-import { designerFonts } from '../utils/designer-presentation.ts';
-import { classicReceiptTemplate, newElement, templateSchema } from '../utils/print-templates.ts';
-import { renderPrintTemplate, templatePrintBytes } from '../utils/print-template-renderer.client.ts';
+import { designerFonts } from '../apps/erp/features/print-design/shared/utils/designer-presentation.ts';
+import { classicReceiptTemplate, newElement, templateSchema } from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
+import { renderPrintTemplate, templatePrintBytes } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
 import { createThermalReceiptPDF, generateThermalReceiptPDF } from '../utils/thermal-receipt.client.ts';
 import { shareReceiptPDF } from '../utils/share-receipt.client.ts';
 import { prepareReceiptPrint } from '../composables/useWebUsbPrinter.ts';

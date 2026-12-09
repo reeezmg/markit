@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import pg from 'pg';
 
 dotenv.config({ quiet: true });
-const source = readFileSync('server/utils/accountant/loans.ts', 'utf8');
+const source = readFileSync('apps/finance/server/features/accountant/shared/loans.ts', 'utf8');
 const queries = [...source.matchAll(/'(SELECT e\.\*,e\.event_date::text AS event_date[^']*)'/g)].map(m => m[1]);
 assert.equal(queries.length, 2, 'Check the actual company-list and individual-history SQL');
 const schema = new URL(process.env.DATABASE_URL).searchParams.get('schema') || 'public';

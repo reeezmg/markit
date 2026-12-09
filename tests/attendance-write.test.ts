@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { attendanceDay, attendanceAnchor, localAttendanceTimes, writeAttendanceTimes, attendanceStaff, attendanceShift } from '../server/utils/attendance-write'
+import { attendanceDay, attendanceAnchor, localAttendanceTimes, writeAttendanceTimes, attendanceStaff, attendanceShift } from '../apps/payroll/server/features/users/shared/attendance-write'
 
 assert.throws(() => attendanceDay('2026-02-30'))
 assert.throws(() => attendanceDay('not-a-date'))

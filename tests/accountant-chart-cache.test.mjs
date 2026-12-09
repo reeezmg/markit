@@ -20,7 +20,7 @@ for (const source of ['PurchaseOrder', 'DistributorPayment', 'Bill', 'Expense'])
 }
 seed();
 let fail = false;
-const useAccountantApi = load('composables/useAccountantApi.ts', {
+const useAccountantApi = load('apps/finance/composables/useAccountantApi.ts', {
   useQueryClient: () => client, useToast: () => ({ add() {} }),
   useCompanyScope: () => ({ companyId: ref('company'), fetch: async () => { if (fail) throw Error('failed'); return {}; } }),
 }, 'useAccountantApi');

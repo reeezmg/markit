@@ -3,8 +3,7 @@ import path from 'node:path';
 import {parse,compileScript,compileTemplate,registerTS} from '@vue/compiler-sfc';
 import ts from 'typescript';
 registerTS(()=>ts);
-const roots=['pages/statement','pages/erp','pages/offline','pages/products','pages/distributor','pages/users','pages/client','pages/reports','pages/settings','pages/accountant','pages/accounts','pages/investments',
- 'components/Accountant','components/Expense','components/Investments','components/Distributor'];
+const roots=['pages/settings','features','apps'];
 const files=['layouts/default.vue'];
 function visit(root){if(!fs.existsSync(root))return;for(const e of fs.readdirSync(root,{withFileTypes:true})){const file=path.join(root,e.name);if(e.isDirectory())visit(file);else if(file.endsWith('.vue'))files.push(file);}}
 roots.forEach(visit);

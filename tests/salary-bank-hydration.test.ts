@@ -5,7 +5,7 @@ import ts from 'typescript';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
 test('salary payment bank options hydrate from the server snapshot',async()=>{
-  const src=readFileSync(process.env.SALARY_BANKS_SOURCE||'composables/useSalaryPaymentAccounts.ts','utf8');
+  const src=readFileSync(process.env.SALARY_BANKS_SOURCE||'apps/payroll/features/users/salary/shared/composables/useSalaryPaymentAccounts.ts','utf8');
   const js=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   const state=new Map();const useState=(key:string,init:any)=>{if(!state.has(key))state.set(key,Vue.ref(init()));return state.get(key);};
   const bindings={ref:Vue.ref,computed:Vue.computed,watch:Vue.watch,onMounted:Vue.onMounted,onServerPrefetch:Vue.onServerPrefetch,useState};

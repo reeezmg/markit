@@ -4,9 +4,6 @@ definePageMeta({
 });
 import { z } from 'zod';
 import type { FormError } from '#ui/types';
-import { usePushNotifications } from '~/composables/usePushNotifications'
-import { registerPush } from '~/composables/useCapPush'
-import { Capacitor } from '@capacitor/core'
 const reject = ref(true);
 const route = useRoute();
 const router = useRouter();
@@ -67,11 +64,6 @@ async function onSubmit(data: any) {
     try {
        const res = await authLogin(data.email.trim().toLowerCase(), data.password.trim());
 
-        if (!Capacitor.isNativePlatform()) {
-            void usePushNotifications().catch(error => console.error('Push registration failed:', error))
-        }else{
-             registerPush(useAuth().session.value?.id!)
-        }
 
        
     } catch (error) {

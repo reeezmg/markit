@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { salesAfterSalesFixture } from './helpers/sales-after-sales-fixture'
 import { saveSalesWorkflow } from '../server/utils/sales-workflow'
-import { defaultServiceRules, addServiceDate } from '../utils/after-sales'
-import { newQuoteLine } from '../utils/erp-quote'
-import { saveConfiguration, saveProductServiceLinks, updateCustomerProduct, saveServiceJob, invoiceServiceJob, processServices, registerManualProduct } from '../server/utils/after-sales'
-import { deliveredBillServices } from '../server/utils/after-sales-lifecycle'
-import { returnOrderServiceUnits } from '../server/utils/after-sales-returns'
-import { issueProgramInvoice } from '../server/utils/invoice-programs'
-import { writeQuote } from '../server/utils/erp-quotes'
-import { convertAcceptedQuote } from '../server/utils/quote-workflow'
-import { readQuotePreferences, saveQuotePreferences } from '../server/utils/quote-preferences'
-import { saveRecurringInvoice, readRecurringInvoice, generateRecurringOccurrence, recurringAction } from '../server/utils/recurring-invoices'
+import { defaultServiceRules, addServiceDate } from '../apps/erp/features/after-sales/shared/utils/after-sales'
+import { newQuoteLine } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
+import { saveConfiguration, saveProductServiceLinks, updateCustomerProduct, saveServiceJob, invoiceServiceJob, processServices, registerManualProduct } from '../apps/erp/server/features/after-sales/shared/after-sales'
+import { deliveredBillServices } from '../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
+import { returnOrderServiceUnits } from '../apps/erp/server/features/after-sales/shared/after-sales-returns'
+import { issueProgramInvoice } from '../apps/erp/server/features/erp/billing/invoice-programs'
+import { writeQuote } from '../apps/erp/server/features/erp/quotes/erp-quotes'
+import { convertAcceptedQuote } from '../apps/erp/server/features/erp/quotes/quote-workflow'
+import { readQuotePreferences, saveQuotePreferences } from '../apps/erp/server/features/erp/quotes/quote-preferences'
+import { saveRecurringInvoice, readRecurringInvoice, generateRecurringOccurrence, recurringAction } from '../apps/erp/server/features/erp/recurring-invoices/recurring-invoices'
 
 test('sale → coverage → service → invoice/return combinations on installed PostgreSQL (rollback only)', async t => {
   assert(process.env.DATABASE_URL, 'DATABASE_URL is required; this integration must execute rather than silently skip')
@@ -31,6 +31,71 @@ test('sale → coverage → service → invoice/return combinations on installed
   const stock = async (index = 0) => (await db.query('SELECT qty,sold_qty FROM items WHERE id=$1', [f.stock[index].item])).rows[0]
   const all = ['WARRANTY','GUARANTEE','MAINTENANCE']
   try {
+    await scenario('client points and stock follow create, edit, delete and restore', async () => {
+      const customer = f.customers[0]
+      const balance = async () => Number((await db.query('SELECT points FROM company_clients WHERE company_id=$1 AND client_id=$2',[company,customer])).rows[0].points)
+      const before = await balance(), original = await stock()
+      const body = f.saleBody([f.line(0,3),f.line(0,1,true)],'Cash',customer)
+      body.billPoints = 10
+      const {billId} = await f.call('/api/bill/create',body)
+      async function check(netPoints:number, sold:number) {
+        const item = await stock()
+        assert.equal(Number(item.qty), Number(original.qty)-sold)
+        assert.equal(Number(item.sold_qty), Number(original.sold_qty)+sold)
+        assert.equal(await balance(),before+netPoints)
+      }
+      await check(10,2)
+      await f.edit(billId,{billPoints:5,billData:{redeemedPoints:2}})
+      await check(13,2)
+      await f.call('/api/billSale/deleteBill',{billId,companyId:company})
+      await check(0,0)
+      await f.call('/api/billSale/restoreBill',{billId,companyId:company})
+      await check(13,2)
+    })
+    await scenario('mixed edit replaces a line, flips a sale to a return and survives two delete/restore cycles', async () => {
+      const {billId}=await f.sale([f.line(0,3),f.line(1,1)])
+      const entries=(await db.query('SELECT id,item_id FROM entries WHERE bill_id=$1',[billId])).rows
+      const edited=(index:number,qty:number,returned:boolean)=>({
+        name:f.stock[index].name,id:f.stock[index].item,variantId:f.stock[index].variant,
+        category:[{id:f.category}],qty,return:returned,rate:100,value:100*qty,
+      })
+      const kept=entries.find(row=>row.item_id===f.stock[0].item)
+      const removed=entries.find(row=>row.item_id===f.stock[1].item)
+      await f.edit(billId,{items:[{...edited(0,1,true),entryId:kept.id},edited(2,3,false)],
+        entriesToDelete:[{id:removed.id}],billData:{subtotal:200,grandTotal:200}})
+      async function check(deltas:number[]) {
+        for(const [index,delta] of deltas.entries()) assert.deepEqual(await stock(index),{qty:200-delta,sold_qty:delta})
+      }
+      await check([-1,0,3])
+      const args={billId,companyId:company}
+      for(const path of ['/api/billEdit/deleteBill','/api/billSale/deleteBill']){
+        await f.call(path,args);await check([0,0,0])
+        await assert.rejects(f.call(path,args));await check([0,0,0])
+        await f.call('/api/billSale/restoreBill',args);await check([-1,0,3])
+        await assert.rejects(f.call('/api/billSale/restoreBill',args));await check([-1,0,3])
+      }
+    })
+    await scenario('client reassignment, coupon retention and rejected redemption preserve balances', async () => {
+      const [first,second] = f.customers
+      const balances = async () => (await db.query('SELECT COALESCE(points,0) AS points FROM company_clients WHERE company_id=$1 AND client_id=ANY($2::text[]) ORDER BY array_position($2::text[],client_id)',[company,[first,second]])).rows.map(row=>Number(row.points))
+      const coupon = f.id()
+      await db.query("INSERT INTO coupons(id,code,type,company_id,start_date,end_date,updated_at) VALUES($1,$1,'FLAT',$2,now(),now()+interval '1 day',now())",[coupon,company])
+      const usage = async () => Number((await db.query('SELECT times_used FROM coupons WHERE id=$1',[coupon])).rows[0].times_used)
+      const body=f.saleBody([f.line()],'Cash',first)
+      const {billId}=await f.call('/api/bill/create',{...body,couponId:coupon,billPoints:10})
+      assert.deepEqual(await balances(),[10,0]);assert.equal(await usage(),1)
+      await assert.rejects(f.edit(billId,{couponId:f.id()}))
+      assert.deepEqual(await balances(),[10,0]);assert.equal(await usage(),1)
+      await assert.rejects(f.edit(billId,{couponId:coupon,billData:{redeemedPoints:1000}}))
+      assert.deepEqual(await balances(),[10,0]);assert.equal(await usage(),1)
+      await f.edit(billId,{couponId:coupon,billData:{clientId:second}})
+      assert.deepEqual(await balances(),[0,10]);assert.equal(await usage(),1)
+      assert.equal((await db.query('SELECT client_id FROM coupon_usages WHERE bill_id=$1',[billId])).rows[0].client_id,second)
+      await f.call('/api/billEdit/deleteBill',{billId,companyId:company})
+      assert.deepEqual(await balances(),[0,0]);assert.equal(await usage(),0)
+      await f.call('/api/billSale/restoreBill',{billId,companyId:company})
+      assert.deepEqual(await balances(),[0,10]);assert.equal(await usage(),1)
+    })
     if(process.env.AFTER_SALES_TEST_COMPANY_ID) await scenario('selected company existing product/customer: sale, saved coverage and exact-unit return',async()=>{
       await db.query('UPDATE accountant_v2_erp_settings SET enabled=$2 WHERE company_id=$1',[company,f.initialAccountingEnabled])
       const row=(await db.query(`SELECT p.id AS product_id,p.name,p.category_id,v.id AS variant_id,i.id AS item_id,i.barcode,i.qty,i.sold_qty,v.d_price,

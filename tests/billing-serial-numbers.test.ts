@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ref, computed, effectScope, nextTick } from 'vue';
 import ts from 'typescript';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
-import { useBillingSerialNumbers } from '../composables/useBillingSerialNumbers';
+import { useBillingSerialNumbers } from '../apps/erp/features/erp/shared/composables/useBillingSerialNumbers';
 import { composable, harness } from './billing/harness';
 
 function fixture(rows: any[] = [{ id: 'item', qty: 2, name: 'Product' }], enabled = true) {
@@ -37,7 +37,7 @@ test('serials map to each line and unit, including duplicate products, and trim 
 });
 
 test('serials survive real billing draft storage and switching without crossing drafts', async t => {
-    const draft = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
+    const draft = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
     await draft.mount();
     draft.result.items.value = [{ id: 'item', qty: 1, category: [], rate: 10, value: 10 }];
     const scope = effectScope(); t.after(() => scope.stop());
@@ -77,7 +77,7 @@ test('modal details include date-only units and remain attached to the same draf
 });
 
 test('modal edits are staged until Confirm and reopening after Cancel restores draft values', () => {
-    const { descriptor } = parse(readFileSync('components/Billing/SerialNumbers.vue', 'utf8'));
+    const { descriptor } = parse(readFileSync('apps/erp/features/erp/shared/components/BillingSerialNumbers.vue', 'utf8'));
     const ast = ts.createSourceFile('modal.ts', descriptor.scriptSetup!.content, ts.ScriptTarget.Latest, true);
     const nodes = ast.statements.filter(node => /^(const (open|details|draftReturns|count|returnOptions|selectedReturns)\b|function (show|selectReturns|confirm)\b)/.test(node.getText(ast))).map(node => node.getText(ast)).join('\n');
     const js = ts.transpileModule(nodes, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -104,13 +104,13 @@ test('covered returns keep exact-unit selection and ignore stale client reads', 
 });
 
 test('billing uses a gated row action instead of a serial column or registration panel', () => {
-    const file = 'pages/erp/billing.vue', source = readFileSync(file, 'utf8');
+    const file = 'apps/erp/pages/erp/billing.vue', source = readFileSync(file, 'utf8');
     assert.ok(!source.includes('<AfterSalesSaleRegistration'));
     for (const enabled of [false, true]) {
         const h = harness(file, ['columns'], { afterSalesEnabled: ref(enabled), showUnitColumn: ref(false), isUserTrackIncluded: ref(false), useAuth: () => ({ session: { value: { role: 'staff' } } }) });
         assert.equal(h.context.columns.value.some((column: any) => column.key === 'serialNumber'), false); h.stop();
     }
-    for (const filename of [file, 'components/Billing/SerialNumbers.vue']) {
+    for (const filename of [file, 'apps/erp/features/erp/shared/components/BillingSerialNumbers.vue']) {
         const { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename }); assert.deepEqual(errors, []);
         const script = compileScript(descriptor, { id: filename });
         assert.deepEqual(compileTemplate({ source: descriptor.template!.content, filename, id: filename, compilerOptions: { bindingMetadata: script.bindings } }).errors, []);
@@ -118,7 +118,7 @@ test('billing uses a gated row action instead of a serial column or registration
 });
 
 test('return cell updates retain selected serials belonging to other product rows', () => {
-    const { descriptor } = parse(readFileSync('components/Billing/SerialNumbers.vue', 'utf8'));
+    const { descriptor } = parse(readFileSync('apps/erp/features/erp/shared/components/BillingSerialNumbers.vue', 'utf8'));
     const ast = ts.createSourceFile('cell.ts', descriptor.scriptSetup!.content, ts.ScriptTarget.Latest, true);
     const nodes = ast.statements.filter(node => /^(const returnOptions|const selectedReturns|function selectReturns)/.test(node.getText(ast))).map(node => node.getText(ast)).join('\n');
     const js = ts.transpileModule(nodes, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -130,7 +130,7 @@ test('return cell updates retain selected serials belonging to other product row
 
 test('keyboard flow stays in the normal table columns with after-sales enabled', () => {
     const focused: string[] = [], enabled = ref(true);
-    const h = harness('pages/erp/billing.vue', ['moveFocus'], {
+    const h = harness('apps/erp/pages/erp/billing.vue', ['moveFocus'], {
         items: ref([{ id: 'item' }]), afterSalesEnabled: enabled, isUserTrackIncluded: ref(false),
         serialRegistration: { isCovered: () => true, owned: ref([]) },
         focusInput: (_row: number, field: string) => focused.push(field),

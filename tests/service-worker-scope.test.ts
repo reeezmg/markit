@@ -10,8 +10,7 @@ function worker() {
     match: async (request: Request | string) => saved.get(typeof request === 'string' ? request : request.url)?.clone() };
   runInNewContext(readFileSync('public/sw.js', 'utf8'), {
     self: { location: { origin: 'https://store.test' }, addEventListener: (type: string, handler: Function) => { handlers[type] = handler; }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    URL, console: { log() {}, warn() {} }, importScripts() {},
-    firebase: { initializeApp() {}, messaging: () => ({ onBackgroundMessage() {} }) },
+    URL, console: { log() {}, warn() {} },
     caches: { open: async () => cache, keys: async () => [], delete: async () => true },
     fetch: async () => { if (offline) throw Error('Offline fixture'); return new Response('network fixture', { status: 200 }); },
   });

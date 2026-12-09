@@ -3,9 +3,9 @@
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#333}button,input,select,textarea{font:inherit}button{cursor:pointer;background:transparent;border:0}h1,h2,h3,p{margin:0}button:disabled{cursor:default}.fixture-button{border:1px solid #ddd;border-radius:5px;padding:7px 12px;font-size:12px;background:white}.fixture-button.primary{background:#f97316;color:white;border-color:#f97316}.print-fixture{position:absolute;left:-10000px;top:0}#result{position:fixed;bottom:0;left:0;z-index:30000;background:white;font-size:10px;max-width:95vw}
 </style></head><body><div id="app"></div><pre id="result">Running</pre><script type="module">
 import * as Vue from 'vue'
-import DesignEditor from '../components/Quotes/DesignEditor.vue'
-import QuoteDocument from '../components/Quotes/Document.vue'
-import { quoteDesignTemplate, normalizeQuoteDesign } from '../utils/quote-design'
+import DesignEditor from '../apps/erp/features/erp/shared/components/QuotesDesignEditor.vue'
+import QuoteDocument from '../apps/erp/features/erp/quotes/shared/components/QuotesDocument.vue'
+import { quoteDesignTemplate, normalizeQuoteDesign } from '../apps/erp/features/erp/quotes/shared/utils/quote-design'
 Object.assign(globalThis,Vue)
 const logo=document.createElement('canvas');logo.width=80;logo.height=80;const ctx=logo.getContext('2d');ctx.fillStyle='#0d99ff';ctx.fillRect(0,0,80,80);ctx.fillStyle='white';ctx.font='bold 44px Arial';ctx.fillText('B',24,57)
 const company=Vue.ref({companyName:'Blue Nest',logo:logo.toDataURL('image/png'),companyPhone:'+91 98765 43210',companyEmail:'hello@bluenest.example',address:'Kochi, Kerala',currency:'INR'})

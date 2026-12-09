@@ -8,7 +8,11 @@ const markdownPath = path.join(root, 'docs', 'database', 'DB-CATALOG.md')
 const explanationsPath = path.join(root, 'docs', 'database', 'dbExplanations.json')
 const source = fs.readFileSync(sourcePath, 'utf8').replace(/\r\n/g, '\n')
 const ecommerceTablesPath = path.resolve(root, '..', 'ecommerce-api', 'api', 'app', 'tables.py')
-const codeRoots = ['storetools/server', 'server', 'ecommerce-api/api/app']
+const appRoot = path.join(root, 'apps')
+const appServerRoots = fs.existsSync(appRoot) ? fs.readdirSync(appRoot, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && fs.existsSync(path.join(appRoot, entry.name, 'nuxt.config.ts')))
+  .map(entry => `storetools/apps/${entry.name}/server`).sort() : []
+const codeRoots = ['storetools/server', ...appServerRoots, 'server', 'ecommerce-api/api/app']
 const codeFiles = []
 function gatherCodeFiles(directory) {
   if (!fs.existsSync(directory)) return

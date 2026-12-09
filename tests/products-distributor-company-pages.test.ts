@@ -58,14 +58,14 @@ const db = await pool.connect();
 
 try {
   const companyMiddleware = (await import('../server/middleware/company-request')).default as any;
-  const saveProducts = (await import('../server/api/products/save-batch.post')).default as any;
-  const readProduct = (await import('../server/api/products/[id].get')).default as any;
-  const updateProduct = (await import('../server/api/products/update.post')).default as any;
-  const deleteProduct = (await import('../server/api/products/delete.post')).default as any;
-  const stockAggregate = (await import('../server/api/stock-aggregate.post')).default as any;
-  const createPayment = (await import('../server/api/distributor/payments.post')).default as any;
-  const createPurchaseOrder = (await import('../server/api/purchaseorder/create.post')).default as any;
-  const createPurchaseReturn = (await import('../server/api/purchasereturn/create.post')).default as any;
+  const saveProducts = (await import('../apps/erp/server/api/products/save-batch.post')).default as any;
+  const readProduct = (await import('../apps/erp/server/api/products/[id].get')).default as any;
+  const updateProduct = (await import('../apps/erp/server/api/products/update.post')).default as any;
+  const deleteProduct = (await import('../apps/erp/server/api/products/delete.post')).default as any;
+  const stockAggregate = (await import('../apps/erp/server/api/stock-aggregate.post')).default as any;
+  const createPayment = (await import('../apps/erp/server/api/distributor/payments.post')).default as any;
+  const createPurchaseOrder = (await import('../apps/erp/server/api/purchaseorder/create.post')).default as any;
+  const createPurchaseReturn = (await import('../apps/erp/server/api/purchasereturn/create.post')).default as any;
 
   for (const fixture of fixtures) {
     sessionData = { ...sessionData, companyId: fixture.id, role: fixture.id === REEZC ? 'admin' : 'manager' };

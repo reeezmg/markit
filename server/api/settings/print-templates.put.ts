@@ -1,8 +1,8 @@
 import { createError, defineEventHandler, readBody } from 'h3';
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
-import { printPreference } from '~/server/utils/printTemplateSettings';
-import { printSettingsSchema } from '~/utils/print-templates';
+import { printPreference } from '~/apps/erp/server/features/print-design/shared/printTemplateSettings';
+import { printSettingsSchema } from '~/apps/erp/features/print-design/shared/utils/print-templates';
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);

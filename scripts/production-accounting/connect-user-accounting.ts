@@ -5,8 +5,8 @@ const ids=[...new Set(process.argv.filter(a=>a.startsWith('--company=')).map(a=>
 if(!ids.length)throw new Error('Supply explicit --company=<id> arguments');
 const apply=process.argv.includes('--apply');
 const {prisma}=await import('../../server/prisma');
-const {runAccountant}=await import('../../server/utils/accountant/context');
-const {userAccountingSettings,enableUserAccounting}=await import('../../server/utils/accountant/users');
+const {runAccountant}=await import('../../apps/finance/server/features/accountant/shared/context');
+const {userAccountingSettings,enableUserAccounting}=await import('../../apps/finance/server/features/accountant/shared/users');
 class Preview extends Error {constructor(readonly result:any){super('Preview rollback');}}
 const report=[];
 try {

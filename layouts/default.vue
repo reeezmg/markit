@@ -19,7 +19,7 @@ const sidebarSection = computed({
   set: (section: SidebarSection) => { selectedSections.value[auth.session.value?.companyId || ''] = section },
 })
 const sectionLabel = (section:SidebarSection) => sidebarSectionLabels[section]
-const sectionIcon = (section:string) => (({erp:'i-heroicons-credit-card',crm:'i-heroicons-user-group',storefront:'i-heroicons-globe-alt',connect:'i-heroicons-link'} as Record<string,string>)[section] || 'i-heroicons-squares-2x2')
+const sectionIcon = (section:string) => (({erp:'i-heroicons-credit-card',finance:'i-heroicons-banknotes',payroll:'i-heroicons-identification',crm:'i-heroicons-user-group',storefront:'i-heroicons-globe-alt',connect:'i-heroicons-link'} as Record<string,string>)[section] || 'i-heroicons-squares-2x2')
 
 
 const { isHelpSlideoverOpen } = useDashboard();
@@ -71,11 +71,14 @@ watch(() => [route.path, route.query.from, auth.session.value?.companyId, availa
     return (path === target.pathname || path.startsWith(`${target.pathname}/`)) &&
       [...target.searchParams].every(([key, value]) => route.query[key] === value);
   });
-  const desired: SidebarSection = path.startsWith('/crm') || path === '/client' && route.query.from === 'crm' ? 'crm'
+  const desired: SidebarSection = /^\/(accountant|accounts|investments|loans)(\/|$)/.test(path) ? 'finance'
+    : /^\/users(\/|$)/.test(path) ? 'payroll'
+    : path.startsWith('/crm') || path === '/client' && route.query.from === 'crm' ? 'crm'
     : path.startsWith('/connect') ? 'connect' : path.startsWith('/storefront/') || path.startsWith('/ecommerce-cms/') || path.startsWith('/ai/') ? 'storefront' : 'erp';
-  // Shared destinations (orders, Settings) keep their originating section.
+  // Global Settings and Client shortcuts keep their originating section.
+  const sharedDestination = path.startsWith('/settings') || path === '/client' && from !== 'crm';
   const currentMatches = matchesRoute(visibleMenus.value[sidebarSection.value]);
-  if (routeChanged && !path.startsWith('/settings') && (desired !== 'erp' || !currentMatches) && availableSections.value.includes(desired)) sidebarSection.value=desired;
+  if (routeChanged && !sharedDestination && (desired !== 'erp' || !currentMatches) && availableSections.value.includes(desired)) sidebarSection.value=desired;
   else if (!availableSections.value.includes(sidebarSection.value)) sidebarSection.value=availableSections.value[0] || 'erp';
 }, {immediate:true});
 
@@ -94,6 +97,12 @@ const isRouteActive = (to?: string) => {
   return (route.path === target.pathname || route.path.startsWith(`${target.pathname}/`)) &&
     [...target.searchParams].every(([key, value]) => route.query[key] === value)
 }
+
+const isSidebarLinkActive = (link: SidebarLink): boolean =>
+  isRouteActive(link.to) || !!link.children?.some(isSidebarLinkActive);
+const expandedSidebarLinks = computed(() => links.value.map(link =>
+  sidebarSection.value === 'finance' ? { ...link, defaultOpen: isSidebarLinkActive(link) } : link,
+));
 
 </script>
 
@@ -123,10 +132,10 @@ const isRouteActive = (to?: string) => {
                 </template>
             </UDashboardNavbar>
 
-            <UDashboardSidebar>
+            <UDashboardSidebar :ui="{ header: 'px-0.5' }">
                 <template v-if="availableSections.length > 1" #header>
-                    <div class="flex w-full items-center gap-0.5" role="tablist" aria-label="Sidebar section" aria-orientation="horizontal">
-                        <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)">
+                    <div class="flex w-full items-center justify-between" role="tablist" aria-label="Sidebar section" aria-orientation="horizontal">
+                        <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)" :ui="{ wrapper: 'relative inline-flex min-w-0 flex-1 max-w-10' }">
                             <button
                                 type="button"
                                 role="tab"
@@ -134,7 +143,7 @@ const isRouteActive = (to?: string) => {
                                 :aria-selected="sidebarSection === section"
                                 :tabindex="sidebarSection === section ? 0 : -1"
                                 :class="[
-                                    'flex h-10 w-10 shrink-0 items-center justify-center border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
+                                    'flex h-10 w-full items-center justify-center border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
                                     sidebarSection === section
                                         ? 'border-primary-500 text-primary-500'
                                         : 'border-transparent text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200',
@@ -150,10 +159,9 @@ const isRouteActive = (to?: string) => {
 
                 <p v-if="!availableSections.length" class="px-3 py-4 text-sm text-gray-500">No sidebar pages selected. Open Settings from your user menu to choose pages.</p>
                 <div class="space-y-1">
-                  <template v-for="link in links" :key="link.id || link.label">
-                    <AccountantSidebarNavigation v-if="link.id === 'accountant'" :allowed-paths="link.children?.map(child => child.to)" />
-                    <UDashboardSidebarLinks v-else :links="[link]" />
-                  </template>
+                  <UDashboardSidebarLinks v-for="link in expandedSidebarLinks"
+                    :key="sidebarSection === 'finance' ? `${link.id}-${link.defaultOpen}` : link.id || link.label"
+                    :links="[link]" />
                 </div>
 
                 <UDivider />
@@ -221,16 +229,13 @@ const isRouteActive = (to?: string) => {
                   <UButton
                     :icon="link.icon || 'i-heroicons-squares-2x2'"
                     color="gray"
-                    :variant="(link.id === 'accountant' ? isRouteActive('/accountant') : isRouteActive(link.to)) ? 'soft' : 'ghost'"
+                    :variant="(sidebarSection === 'finance' ? isSidebarLinkActive(link) : isRouteActive(link.to)) ? 'soft' : 'ghost'"
                     :aria-label="link.label"
                     class="w-10 h-10 justify-center"
                   />
 
                   <template #panel>
-                    <div v-if="link.id === 'accountant'" class="w-64 max-h-[70vh] overflow-y-auto p-3">
-                      <AccountantSidebarNavigation compact :allowed-paths="link.children?.map(child => child.to)" />
-                    </div>
-                    <div v-else class="w-60 p-2">
+                    <div class="w-60 max-h-[70vh] overflow-y-auto p-2">
                       <div class="text-sm font-medium px-2 py-1">{{ link.label }}</div>
                       <div class="space-y-1">
                         <NuxtLink

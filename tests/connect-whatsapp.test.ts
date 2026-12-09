@@ -4,12 +4,12 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createApp, createRouter, createError, eventHandler, getHeader, toNodeListener } from 'h3'
 import { pool } from '../server/db'
-import actionHandler from '../server/api/connect/whatsapp/[action]'
-import webhookHandler from '../server/api/connect/whatsapp/webhook'
-import { sealToken, openToken, validSignature, normalizeRecipient, validateTemplate } from '../server/utils/connect-whatsapp-security'
-import { canManageConnect } from '../utils/connect-access'
-import { recordingMode } from '../server/utils/connect-whatsapp'
-import { templateSendInputs, buildTemplateSendComponents } from '../utils/whatsapp-template-inputs'
+import actionHandler from '../apps/connect/server/api/connect/whatsapp/[action]'
+import webhookHandler from '../apps/connect/server/api/connect/whatsapp/webhook'
+import { sealToken, openToken, validSignature, normalizeRecipient, validateTemplate } from '../apps/connect/server/features/connect/whatsapp/connect-whatsapp-security'
+import { canManageConnect } from '../apps/connect/features/connect/shell/utils/connect-access'
+import { recordingMode } from '../apps/connect/server/features/connect/whatsapp/connect-whatsapp'
+import { templateSendInputs, buildTemplateSendComponents } from '../apps/connect/features/connect/whatsapp/utils/whatsapp-template-inputs'
 
 test('message inputs produce Meta payloads for named values, media and dynamic buttons without JSON editing', () => {
   const template = { parameter_format: 'NAMED', components: [
@@ -89,6 +89,7 @@ test('real HTTP handlers: tenant onboarding, templates, sending, receipt replay,
   const sqlCalls: string[] = [], graphCalls: string[] = []
   const result = (rows: any[] = []) => ({ rows, rowCount: rows.length })
   async function query(sql: string, args: any[] = []): Promise<any> {
+    if (sql.startsWith('UPDATE accountant_v2_accountant_audit')) return result()
     sqlCalls.push(sql)
     assert.ok(!/\b(CREATE|ALTER|DROP|TRUNCATE)\s+(TABLE|SCHEMA|INDEX|FUNCTION)/i.test(sql), 'runtime must never execute DDL')
     if (schemaMissing) throw Object.assign(new Error('missing table'), { code: '42P01' })

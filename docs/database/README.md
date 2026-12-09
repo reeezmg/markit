@@ -4,20 +4,24 @@
 
 | File | Purpose |
 |---|---|
-| [`dbMeta.json`](./dbMeta.json) | Every model, enum, effective field, mapping, default, attribute and relation |
-| [`dbExplanations.json`](./dbExplanations.json) | Editable model purpose and field explanations; new entries start blank |
-| [`DB-CATALOG.md`](./DB-CATALOG.md) | Generated human-readable model/field catalog |
-| [`../ARCH-schema.md`](../ARCH-schema.md) | Business meaning, workflow ownership and cross-model explanations |
-| [`WORKFLOWS.md`](./WORKFLOWS.md) | Plain-language map of the main records and their lifecycle |
+| [`dbMeta.json`](<dbMeta.json>) | Every model, enum, effective field, mapping, default, attribute and relation |
+| [`dbExplanations.json`](<dbExplanations.json>) | Editable model purpose and field explanations; new entries start blank |
+| [`DB-CATALOG.md`](<DB-CATALOG.md>) | Generated human-readable model/field catalog |
+| [`SCHEMA.md`](<SCHEMA.md>) | Business meaning, workflow ownership and cross-model explanations |
+| [`WORKFLOWS.md`](<WORKFLOWS.md>) | Plain-language map of the main records and their lifecycle |
 
 The generator parses all model and enum blocks, materializes inherited fields, and retains model/field attributes. It merges the editable explanations into both catalogs without overwriting existing wording. Newly discovered models and fields receive empty explanation strings in `dbExplanations.json`; fill those after checking their callers. The catalog's code-reference paths are search matches, not proof that a particular runtime branch executes.
+
+Source references include the shared Storetools server and the server directories
+of the six local app layers under `storetools/apps/`, plus the existing Express
+and ecommerce API roots. Regeneration is local file generation, not a database operation.
 
 ```bash
 node storetools/scripts/generate-db-meta.mjs
 node storetools/scripts/check-db-meta.mjs
 ```
 
-Database change workflow: change `schema.zmodel`, generate the normal migration, regenerate this catalog, fill new entries in `dbExplanations.json`, update `ARCH-schema.md` and the owning topic, then run affected tests.
+Database change workflow: change `schema.zmodel`, generate the normal migration, regenerate this catalog, fill new entries in `dbExplanations.json`, update `database/SCHEMA.md` and the owning topic, then run affected tests.
 
 Preparing/generating local files does not authorize applying DDL to any database.
 Database application requires a separate explicit instruction after updating the
@@ -40,7 +44,7 @@ node tests/row-timestamps.test.mjs
 The validator writes an isolated `.data/timestamps/schema.prisma` and does not
 replace active generated clients. Apply only after separate explicit approval,
 then regenerate/deploy clients. Extra timestamp columns on implicit relationship
-tables are SQL-owned; do not use `db push` to reconcile them. See `ARCH-schema.md`.
+tables are SQL-owned; do not use `db push` to reconcile them. See `database/SCHEMA.md`.
 
 For the new ecommerce Accountant connection, preview with
 `node scripts/apply-ecommerce-accounting.mjs` from Storetools, then use `--apply`

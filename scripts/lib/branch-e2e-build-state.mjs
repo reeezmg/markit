@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
-const roots = ['assets', 'auth', 'components', 'composables', 'constants', 'data', 'layouts', 'lib', 'middleware',
+const roots = ['apps', 'assets', 'auth', 'components', 'composables', 'config', 'constants', 'data', 'features', 'layouts', 'lib', 'middleware',
   'pages', 'plugins', 'public', 'server', 'services', 'stores', 'types', 'utils'];
 const explicit = ['app.vue', 'nuxt.config.ts', 'tailwind.config.ts', 'tsconfig.json', 'schema.zmodel', 'package.json',
   'package-lock.json', 'docs/database/dbMeta.json', 'tests/helpers/readonly-nitro-plugin.ts',

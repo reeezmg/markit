@@ -70,15 +70,15 @@ try {
   await db.query("DELETE FROM company_holidays WHERE name LIKE 'Scope holiday %'");
 
   const companyMiddleware = (await import('../server/middleware/company-request')).default as any;
-  const getUsers = (await import('../server/api/getuser.get')).default as any;
-  const createShift = (await import('../server/api/users/shifts.post')).default as any;
-  const createHoliday = (await import('../server/api/users/holidays.post')).default as any;
-  const listHolidays = (await import('../server/api/users/holidays.get')).default as any;
-  const createCredit = (await import('../server/api/users/credit-ledger.post')).default as any;
-  const listCredit = (await import('../server/api/users/credit-ledger.get')).default as any;
-  const listLedger = (await import('../server/api/users/ledger.get')).default as any;
-  const updateMembership = (await import('../server/api/clients/membership.put')).default as any;
-  const updatePipeline = (await import('../server/api/clients/pipeline.put')).default as any;
+  const getUsers = (await import('../apps/payroll/server/api/getuser.get')).default as any;
+  const createShift = (await import('../apps/payroll/server/api/users/shifts.post')).default as any;
+  const createHoliday = (await import('../apps/payroll/server/api/users/holidays.post')).default as any;
+  const listHolidays = (await import('../apps/payroll/server/api/users/holidays.get')).default as any;
+  const createCredit = (await import('../apps/payroll/server/api/users/credit-ledger.post')).default as any;
+  const listCredit = (await import('../apps/payroll/server/api/users/credit-ledger.get')).default as any;
+  const listLedger = (await import('../apps/payroll/server/api/users/ledger.get')).default as any;
+  const updateMembership = (await import('../apps/crm/server/api/clients/membership.put')).default as any;
+  const updatePipeline = (await import('../apps/crm/server/api/clients/pipeline.put')).default as any;
 
   for (let index = 0; index < fixtures.length; index++) {
     const fixture = fixtures[index];

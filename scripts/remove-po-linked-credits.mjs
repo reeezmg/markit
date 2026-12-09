@@ -11,8 +11,8 @@ const out=process.argv.find(a=>a.startsWith('--out='))?.slice(6);
 if(!out)throw Error('Explicit --out directory required. Default previews and rolls back; --apply commits.');
 mkdirSync(out,{recursive:true});copyFileSync(new URL(import.meta.url),resolve(out,'cleanup-script.mjs'));
 function load(file,tail){const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import .*;?\r?\n/gm,'').replace(/export /g,'');return new Function('randomUUID',code+tail)(randomUUID);}
-const ensure=load('server/utils/purchase-order-source.ts','\nreturn ensurePurchaseOrderSource;');
-const update=load('server/utils/purchase-accounting-update.ts','\nreturn updatePurchaseAccounting;');
+const ensure=load('apps/erp/server/features/distributor/shared/purchase-order-source.ts','\nreturn ensurePurchaseOrderSource;');
+const update=load('apps/erp/server/features/distributor/shared/purchase-accounting-update.ts','\nreturn updatePurchaseAccounting;');
 const client=new pg.Client({connectionString:process.env.DATABASE_URL});await client.connect();
 const report={applied:false,startedAt:new Date().toISOString(),scope:'Every company; only credits linked to a PO',backup:null};
 try{

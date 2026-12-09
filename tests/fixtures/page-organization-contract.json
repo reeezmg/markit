@@ -1,0 +1,1419 @@
+{
+  "description": "Public route, component-name and client-auto-import contracts captured before the page organization refactor. Additional routes/components are allowed; intentional changes to existing contracts require reviewing this fixture.",
+  "pages": {
+    "pages/accountant/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accountant/manual-journals/add.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accountant/manual-journals/[id]/edit.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accountant/[view].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accountant.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/accounts/bank/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/bank/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/cash.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/credit.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/investment.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/tax.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/transaction.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts/transfer.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/accounts.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/after-sales/customers/[clientId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/guarantee.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/items.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/maintenance.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/products/[customerProductId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales/warranty.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/after-sales.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/ai/models.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/ai/usage.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/ai.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/blogs/index.vue": {
+      "metadata": "614f00bc18972afb230e2bd5160ba72feee17eeafe789e9b83da2ae143fe0935"
+    },
+    "pages/blogs/what_is_try_n_buy.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/blogs/[slug].vue": {
+      "metadata": "614f00bc18972afb230e2bd5160ba72feee17eeafe789e9b83da2ae143fe0935"
+    },
+    "pages/blogs.vue": {
+      "metadata": "614f00bc18972afb230e2bd5160ba72feee17eeafe789e9b83da2ae143fe0935"
+    },
+    "pages/checkout/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/checkout/[orderId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/checkout.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/cleanup.vue": {
+      "metadata": "c4cc84f71d6d388b5a1970575bca1e9f3ec7f9274329344dd6fd3f057e86d4ae"
+    },
+    "pages/client/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/client.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/connect/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/connect/instagram.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/connect/whatsapp.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/connect.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/coupon/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/coupon.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/crm/accounts/index.vue": {
+      "metadata": "e6504da88b8c2b8927fca9483abc8a89995d9c64ad55b43f9af49c126d1b1953"
+    },
+    "pages/crm/accounts/[accountId].vue": {
+      "metadata": "e6504da88b8c2b8927fca9483abc8a89995d9c64ad55b43f9af49c126d1b1953"
+    },
+    "pages/crm/activities.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/calendar.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/campaigns.vue": {
+      "metadata": "801f9b19e71f44eeca1ec963d78b6992121618d76cd3236136d8e9b1226cd0f8"
+    },
+    "pages/crm/deals/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/deals/[dealId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/funnel.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/leads.vue": {
+      "metadata": "e6504da88b8c2b8927fca9483abc8a89995d9c64ad55b43f9af49c126d1b1953"
+    },
+    "pages/crm/reports.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/segments.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm/settings.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/crm.vue": {
+      "metadata": "db207de903d95eeef4b547bd1421d09c239588e7f4526b2ebda3e2e6aab8de1f"
+    },
+    "pages/dashboard/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/dashboard.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/distributor/add-purchase-return.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/credit.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/edit-purchase-return/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/payments.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/purchase-return.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor/purchaseOrder.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/distributor.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/ecommerce-cms/blogs.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/customers.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/faq.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/feedback.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/gallery.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/marketing.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/messages.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/payment.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/ecommerce-cms/policies.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/reviews.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/ecommerce-cms/shipping.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/accounts.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/billing.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/edit/[salesId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/expenses.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/invoice-drafts.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/invoices.vue": {
+      "metadata": "db207de903d95eeef4b547bd1421d09c239588e7f4526b2ebda3e2e6aab8de1f"
+    },
+    "pages/erp/online/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/online/[salesId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/payments.vue": {
+      "metadata": "db207de903d95eeef4b547bd1421d09c239588e7f4526b2ebda3e2e6aab8de1f"
+    },
+    "pages/erp/quotes/add.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/quotes/design.vue": {
+      "metadata": "125d9595d618fce7f0293d475b2dd9f5faaea1172c55b6e19ba0061b71554ffe"
+    },
+    "pages/erp/quotes/edit/[quoteId].vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/quotes/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/recurring-expenses.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/recurring-invoices/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/retainer-invoices/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/sales-orders/add.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/sales-orders/design.vue": {
+      "metadata": "125d9595d618fce7f0293d475b2dd9f5faaea1172c55b6e19ba0061b71554ffe"
+    },
+    "pages/erp/sales-orders/edit/[orderId].vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/sales-orders/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/erp/sales.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp/settings.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/erp.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/forgot-password.vue": {
+      "metadata": "83c2e72455fb00acc75f1f0813247ce20bfa7371d0e4c8475cdd63d7aa9d54e4"
+    },
+    "pages/index.vue": {
+      "metadata": "614f00bc18972afb230e2bd5160ba72feee17eeafe789e9b83da2ae143fe0935"
+    },
+    "pages/investments/allocate.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/capital.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/investors/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/investors/[investorId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/loans/history.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/loans/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/loans/[loanId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/overview.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/ownership.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/payouts.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments/settings.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/investments.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/landing.vue": {
+      "metadata": "a4f2244e0722db85ef3f47cfa0dd2ef0c9dd9413fba60abc4ec3b232ff3e1d89"
+    },
+    "pages/launching.vue": {
+      "metadata": "a236e026d270b8a6c66704392ec4439eb09424b6848fe574916b5bebd5ae8f05"
+    },
+    "pages/loans/history.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/loans/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/loans/repayments.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/loans/settings.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/loans/[loanId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/loans.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/login.vue": {
+      "metadata": "b62622a178df5f747080a6b198372f3c0faef6135667feb255fc9e2012c8ab6e"
+    },
+    "pages/marketing/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/marketing.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/marketplace.vue": {
+      "metadata": "fe609d78e200948db8bc2485d91471580e4cb09b2f63f646a7ce753b5c1518f0"
+    },
+    "pages/nonetwork.vue": {
+      "metadata": "b62622a178df5f747080a6b198372f3c0faef6135667feb255fc9e2012c8ab6e"
+    },
+    "pages/notifications.vue": {
+      "metadata": "c4cc84f71d6d388b5a1970575bca1e9f3ec7f9274329344dd6fd3f057e86d4ae"
+    },
+    "pages/offline/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/offline.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/order/bookings.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/order/create.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/ecomorders.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/exchange.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/ndr.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/pack.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/order/pickup.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/ready.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/order/requests.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/returns.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/order/trynbuy.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/order.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/print-design/[kind]/[id].vue": {
+      "metadata": "125d9595d618fce7f0293d475b2dd9f5faaea1172c55b6e19ba0061b71554ffe"
+    },
+    "pages/products/add.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/brands/add.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/brands/edit/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/brands/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/categories/add.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/categories/edit/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/categories/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/collections/add.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/collections/edit/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/collections/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/dimensions/index.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/products/edit/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/purchase.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products/stocks/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/products.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/quote/[token].vue": {
+      "metadata": "a4f2244e0722db85ef3f47cfa0dd2ef0c9dd9413fba60abc4ec3b232ff3e1d89"
+    },
+    "pages/receipt/[id].vue": {
+      "metadata": "83c2e72455fb00acc75f1f0813247ce20bfa7371d0e4c8475cdd63d7aa9d54e4"
+    },
+    "pages/register.vue": {
+      "metadata": "83c2e72455fb00acc75f1f0813247ce20bfa7371d0e4c8475cdd63d7aa9d54e4"
+    },
+    "pages/reports/accounts.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports/daily.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports/gst.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports/online.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports/profit.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports/summary.vue": {
+      "metadata": "689f78c984a13851f8366efda1c2a4b54523096076134b164fbcfb02a71fbe9d"
+    },
+    "pages/reports/users.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/reports.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/saleshistory/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/saleshistory/[billId].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/saleshistory.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/settings/account.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/settings/branches.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/settings/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/settings/numbering.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/settings/printer.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/settings/products.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/settings/requests.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/settings/sidebar.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/settings/store.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/settings.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    },
+    "pages/statement/[id].vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/storefront/editor.vue": {
+      "metadata": "7c015c8fc96de5ee903b18e9bfabedefbf61eff4a79cb9bc6bcb27c038de7339"
+    },
+    "pages/storelanding.vue": {
+      "metadata": "a4f2244e0722db85ef3f47cfa0dd2ef0c9dd9413fba60abc4ec3b232ff3e1d89"
+    },
+    "pages/terms.vue": {
+      "metadata": "83c2e72455fb00acc75f1f0813247ce20bfa7371d0e4c8475cdd63d7aa9d54e4"
+    },
+    "pages/users/attendance.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/credit-bills.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/holidays.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/index.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/leaves.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/ledger.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/salary/cycle/[id].vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/salary.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users/shift.vue": {
+      "metadata": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "pages/users.vue": {
+      "metadata": "6da1ce2c571749000e9e77504d598fb5f2dad0464445f5875e6308e33f59bf84"
+    }
+  },
+  "components": {
+    "AccountantAccountTransfersPage": "features/accountant/[view]/components/AccountantAccountTransfersPage.vue",
+    "AccountantManagementPage": "features/accountant/[view]/components/AccountantManagementPage.vue",
+    "AccountantChartOfAccountsPage": "features/accountant/[view]/components/AccountantChartOfAccountsPage.vue",
+    "AccountantCustomerLedger": "features/erp/accounts/components/AccountantCustomerLedger.vue",
+    "AccountantDirectory": "features/accountant/[view]/components/AccountantDirectory.vue",
+    "AccountantEcommercePage": "features/accountant/[view]/components/AccountantEcommercePage.vue",
+    "AccountantErpConnection": "features/accountant/shared/components/AccountantErpConnection.vue",
+    "AccountantManualJournalEditorPage": "features/accountant/manual-journals/shared/components/AccountantManualJournalEditorPage.vue",
+    "AccountantManualJournalsPage": "features/accountant/[view]/components/AccountantManualJournalsPage.vue",
+    "AccountantModal": "features/accountant/[view]/components/AccountantModal.vue",
+    "AccountantMoneyPage": "features/accountant/[view]/components/AccountantMoneyPage.vue",
+    "AccountantSidebarNavigation": "components/Accountant/SidebarNavigation.vue",
+    "AccountantSimpleTable": "features/accountant/[view]/components/AccountantSimpleTable.vue",
+    "AccountantUserConnection": "features/accountant/shared/components/AccountantUserConnection.vue",
+    "AccountsList": "features/accounts/shared/components/AccountsList.vue",
+    "AddCategoryCreate": "features/products/shared/components/AddCategoryCreate.vue",
+    "AddCategoryLive": "features/products/categories/shared/components/AddCategoryLive.vue",
+    "AddCategorySubcategory": "features/products/categories/shared/components/AddCategorySubcategory.vue",
+    "AddProductCreate": "features/products/shared/components/AddProductCreate.vue",
+    "AddProductExistingProducts": "features/products/add/components/AddProductExistingProducts.vue",
+    "AddProductLive": "features/products/shared/components/AddProductLive.vue",
+    "AddProductMedia": "features/products/shared/components/AddProductMedia.vue",
+    "AddProductQuickCreateBrandModal": "features/products/shared/components/AddProductQuickCreateBrandModal.vue",
+    "AddProductQuickCreateCategoryModal": "features/products/shared/components/AddProductQuickCreateCategoryModal.vue",
+    "AddProductQuickCreateCollectionModal": "features/products/shared/components/AddProductQuickCreateCollectionModal.vue",
+    "AddProductQuickCreateSubcategoryModal": "features/products/shared/components/AddProductQuickCreateSubcategoryModal.vue",
+    "AddProductTable": "features/products/shared/components/AddProductTable.vue",
+    "AddProductTopBar": "features/products/shared/components/AddProductTopBar.vue",
+    "AddProductVariants": "features/products/shared/components/AddProductVariants.vue",
+    "AddProductLinkList": "features/products/shared/components/AddProductLinkList.vue",
+    "AfterSalesConfigurations": "features/after-sales/shared/components/AfterSalesConfigurations.vue",
+    "AfterSalesCustomerHistory": "features/after-sales/customers/[clientId]/components/AfterSalesCustomerHistory.vue",
+    "AfterSalesCustomerSelect": "features/after-sales/index/components/AfterSalesCustomerSelect.vue",
+    "AfterSalesInvoiceUnits": "features/erp/edit/[salesId]/components/AfterSalesInvoiceUnits.vue",
+    "AfterSalesItems": "features/after-sales/items/components/AfterSalesItems.vue",
+    "AfterSalesJobEditor": "features/after-sales/products/[customerProductId]/components/AfterSalesJobEditor.vue",
+    "AfterSalesProductSelector": "features/products/shared/components/AfterSalesProductSelector.vue",
+    "AfterSalesQuickCreatePlan": "features/products/shared/components/AfterSalesQuickCreatePlan.vue",
+    "AfterSalesRecordTable": "features/after-sales/shared/components/AfterSalesRecordTable.vue",
+    "AfterSalesRulesEditor": "features/after-sales/shared/components/AfterSalesRulesEditor.vue",
+    "AfterSalesSaleRegistration": "features/after-sales/shared/components/AfterSalesSaleRegistration.vue",
+    "AfterSalesValuesEditor": "features/after-sales/products/[customerProductId]/components/AfterSalesValuesEditor.vue",
+    "AiChatBox": "components/AiChat/ChatBox.vue",
+    "AiChatMessage": "components/AiChat/ChatMessage.vue",
+    "BankForm": "features/accounts/bank/shared/components/BankForm.vue",
+    "BannerUpload": "features/products/shared/components/BannerUpload.vue",
+    "BarcodeComponent": "features/products/shared/components/BarcodeComponent.vue",
+    "BillingAccountModal": "features/erp/billing/components/BillingAccountModal.vue",
+    "BillingAddClient": "features/erp/billing/shared/components/BillingAddClient.vue",
+    "BillingCreditReceiptModal": "features/erp/shared/components/BillingCreditReceiptModal.vue",
+    "BillingDiscountAdjustment": "features/erp/shared/components/BillingDiscountAdjustment.vue",
+    "BillingInlineProductSearch": "features/erp/shared/components/BillingInlineProductSearch.vue",
+    "BillingInvoiceDetails": "features/erp/shared/components/BillingInvoiceDetails.vue",
+    "BillingInvoiceWorkspace": "features/erp/payments/components/BillingInvoiceWorkspace.vue",
+    "BillingNotesModal": "features/erp/shared/components/BillingNotesModal.vue",
+    "BillingPaymentTerms": "features/erp/shared/components/BillingPaymentTerms.vue",
+    "BillingPreferences": "features/erp/shared/components/BillingPreferences.vue",
+    "BillingProductSearch": "features/erp/billing/shared/components/BillingProductSearch.vue",
+    "BillingProgramCustomer": "features/erp/shared/components/BillingProgramCustomer.vue",
+    "BillingProgramTemplate": "features/erp/recurring-invoices/index/components/BillingProgramTemplate.vue",
+    "BillingRecurringWorkspace": "features/erp/recurring-invoices/index/components/BillingRecurringWorkspace.vue",
+    "BillingRetainerPrint": "features/erp/retainer-invoices/index/components/BillingRetainerPrint.vue",
+    "BillingRetainerWorkspace": "features/erp/retainer-invoices/index/components/BillingRetainerWorkspace.vue",
+    "BillingSalesReturn": "features/erp/shared/components/BillingSalesReturn.vue",
+    "BillingSerialNumbers": "features/erp/shared/components/BillingSerialNumbers.vue",
+    "BillingSplitModal": "features/erp/shared/components/BillingSplitModal.vue",
+    "BillingStockReturn": "features/offline/index/components/BillingStockReturn.vue",
+    "BlogCTACustomerCTA": "features/blogs/shared/components/BlogCTACustomerCTA.vue",
+    "BlogCTAStoreCTA": "features/blogs/what_is_try_n_buy/components/BlogCTAStoreCTA.vue",
+    "BluetoothPrinterSettings": "components/BluetoothPrinterSettings.vue",
+    "CRMActivitiesTable": "features/crm/shared/components/CRMActivitiesTable.vue",
+    "CRMCampaigns": "features/crm/shared/components/CRMCampaigns.vue",
+    "CRMClientPanel": "features/client/index/components/CRMClientPanel.vue",
+    "CRMFunnel": "features/crm/shared/components/CRMFunnel.vue",
+    "CRMRecordEditor": "features/crm/shared/components/CRMRecordEditor.vue",
+    "CRMSettings": "features/crm/shared/components/CRMSettings.vue",
+    "CRMTaskComposer": "features/client/index/components/CRMTaskComposer.vue",
+    "CRMWorkspace": "features/crm/shared/components/CRMWorkspace.vue",
+    "CashForm": "features/accounts/cash/shared/components/CashForm.vue",
+    "ClientDropdown": "components/ClientDropdown.vue",
+    "ClientMembershipForm": "features/client/index/components/ClientMembershipForm.vue",
+    "CompanyControlPlacement": "components/CompanyControlPlacement.vue",
+    "CompanyFormField": "components/CompanyFormField.vue",
+    "CompanySupplierField": "features/distributor/shared/components/CompanySupplierField.vue",
+    "CompanyTableFilter": "components/CompanyTableFilter.vue",
+    "ConnectInstagramWorkspace": "features/connect/instagram/components/ConnectInstagramWorkspace.vue",
+    "ConnectWhatsAppNotifications": "features/connect/whatsapp/components/ConnectWhatsAppNotifications.vue",
+    "ConnectWhatsAppWorkspace": "features/connect/whatsapp/components/ConnectWhatsAppWorkspace.vue",
+    "CouponDetail": "features/coupon/index/components/CouponDetail.vue",
+    "CouponForm": "features/coupon/index/components/CouponForm.vue",
+    "CouponList": "features/coupon/index/components/CouponList.vue",
+    "CreateCompany": "components/CreateCompany.vue",
+    "DatePicker": "components/DatePicker.vue",
+    "DistributorAccountSelection": "features/distributor/shared/components/DistributorAccountSelection.vue",
+    "DistributorAccounting": "features/settings/account/components/DistributorAccounting.vue",
+    "DistributorAccountingTransactions": "features/distributor/shared/components/DistributorAccountingTransactions.vue",
+    "DistributorDlist": "features/distributor/shared/components/DistributorDlist.vue",
+    "DistributorExpenses": "features/distributor/shared/components/DistributorExpenses.vue",
+    "DistributorForm": "features/distributor/shared/components/DistributorForm.vue",
+    "DistributorList": "features/distributor/shared/components/DistributorList.vue",
+    "DistributorPaymentFormModal": "features/distributor/shared/components/DistributorPaymentFormModal.vue",
+    "DistributorTableDownload": "features/distributor/shared/components/DistributorTableDownload.vue",
+    "DocumentDesignerCanvasToolbar": "features/print-design/shared/components/DocumentDesignerCanvasToolbar.vue",
+    "DocumentDesignerColumnWidth": "features/print-design/shared/components/DocumentDesignerColumnWidth.vue",
+    "DocumentDesignerConditions": "features/print-design/shared/components/DocumentDesignerConditions.vue",
+    "DocumentDesignerDataBinding": "features/print-design/shared/components/DocumentDesignerDataBinding.vue",
+    "DocumentDesignerElementProperties": "features/print-design/shared/components/DocumentDesignerElementProperties.vue",
+    "DocumentDesignerFourValues": "features/print-design/shared/components/DocumentDesignerFourValues.vue",
+    "DocumentDesignerLayerTree": "features/print-design/shared/components/DocumentDesignerLayerTree.vue",
+    "DocumentDesignerPage": "features/erp/shared/components/DocumentDesignerPage.vue",
+    "DocumentDesignerPrintEditor": "features/print-design/shared/components/DocumentDesignerPrintEditor.vue",
+    "DocumentDesignerQuoteCanvas": "features/print-design/shared/components/DocumentDesignerQuoteCanvas.vue",
+    "DocumentDesignerQuoteLayer": "features/print-design/shared/components/DocumentDesignerQuoteLayer.vue",
+    "DocumentDesignerTableProperties": "features/print-design/shared/components/DocumentDesignerTableProperties.vue",
+    "DocumentDesignerTextProperties": "features/print-design/shared/components/DocumentDesignerTextProperties.vue",
+    "DocumentDesignerTools": "features/erp/shared/components/DocumentDesignerTools.vue",
+    "ErpDocumentTable": "features/erp/shared/components/ErpDocumentTable.vue",
+    "ErpPageNavbar": "components/ErpPageNavbar.vue",
+    "ExpenseForm": "features/erp/expenses/shared/components/ExpenseForm.vue",
+    "ExpenseList": "features/erp/expenses/shared/components/ExpenseList.vue",
+    "ExpenseQuickAdd": "features/erp/expenses/shared/components/ExpenseQuickAdd.vue",
+    "ExpensePartySelect": "features/erp/expenses/shared/components/ExpensePartySelect.vue",
+    "ExpenseTaxFields": "features/erp/expenses/shared/components/ExpenseTaxFields.vue",
+    "HelpSlideover": "components/HelpSlideover.vue",
+    "InvestmentForm": "features/accounts/investment/shared/components/InvestmentForm.vue",
+    "InvestmentList": "features/accounts/investment/shared/components/InvestmentList.vue",
+    "InvestmentsAllocationPage": "features/investments/allocate/components/InvestmentsAllocationPage.vue",
+    "InvestmentsDirectoryPage": "features/investments/investors/index/components/InvestmentsDirectoryPage.vue",
+    "InvestmentsInvestorAccountPage": "features/investments/investors/[investorId]/components/InvestmentsInvestorAccountPage.vue",
+    "InvestmentsLedgerTable": "features/investments/shared/components/InvestmentsLedgerTable.vue",
+    "InvestmentsLoanAccountPage": "features/loans/[loanId]/components/InvestmentsLoanAccountPage.vue",
+    "InvestmentsLoanForm": "features/loans/shared/components/InvestmentsLoanForm.vue",
+    "InvestmentsLoanHistoryPage": "features/loans/history/components/InvestmentsLoanHistoryPage.vue",
+    "InvestmentsLoanPaymentModal": "features/loans/[loanId]/components/InvestmentsLoanPaymentModal.vue",
+    "InvestmentsLoanRepaymentsPage": "features/loans/repayments/components/InvestmentsLoanRepaymentsPage.vue",
+    "InvestmentsLoanSettingsPage": "features/loans/settings/components/InvestmentsLoanSettingsPage.vue",
+    "InvestmentsLoansPage": "features/loans/index/components/InvestmentsLoansPage.vue",
+    "InvestmentsMovementModal": "features/investments/shared/components/InvestmentsMovementModal.vue",
+    "InvestmentsMovementsPage": "features/investments/shared/components/InvestmentsMovementsPage.vue",
+    "InvestmentsOverviewPage": "features/investments/overview/components/InvestmentsOverviewPage.vue",
+    "InvestmentsProfileModal": "features/investments/shared/components/InvestmentsProfileModal.vue",
+    "InvestmentsSettingsPage": "features/investments/settings/components/InvestmentsSettingsPage.vue",
+    "MapLocationPicker": "features/settings/store/components/MapLocationPicker.vue",
+    "MarketingStorefrontDemo": "features/home/index/components/MarketingStorefrontDemo.vue",
+    "NotificationIcon": "components/NotificationIcon.vue",
+    "NotificationsSlideover": "components/NotificationsSlideover.vue",
+    "OrderRequestModal": "features/order/shared/components/OrderRequestModal.vue",
+    "PickupAddOrdersModal": "features/order/shared/components/PickupAddOrdersModal.vue",
+    "PickupCarrierScheduleModal": "features/order/pickup/components/PickupCarrierScheduleModal.vue",
+    "PrintTemplateLabels": "features/products/shared/components/PrintTemplateLabels.vue",
+    "PrintTemplateReceipt": "components/PrintTemplateReceipt.vue",
+    "PrinterDesignerWorkspace": "components/PrinterDesignerWorkspace.vue",
+    "PrinterTemplateDesigner": "components/PrinterTemplateDesigner.vue",
+    "ProductsLinkPurchaseOrderModal": "features/products/index/components/ProductsLinkPurchaseOrderModal.vue",
+    "QuotesDesignEditor": "features/erp/shared/components/QuotesDesignEditor.vue",
+    "QuotesDocument": "features/erp/quotes/shared/components/QuotesDocument.vue",
+    "QuotesEditor": "features/erp/shared/components/QuotesEditor.vue",
+    "QuotesPreferences": "features/erp/shared/components/QuotesPreferences.vue",
+    "QuotesPrintPreview": "features/erp/quotes/shared/components/QuotesPrintPreview.vue",
+    "ReportsBasis": "features/reports/shared/components/ReportsBasis.vue",
+    "ReportsDailyTable": "features/reports/daily/components/ReportsDailyTable.vue",
+    "ReportsStandardDailyReport": "features/reports/daily/components/ReportsStandardDailyReport.vue",
+    "ReportsTaxComparison": "features/reports/gst/components/ReportsTaxComparison.vue",
+    "SalesAccountSettings": "features/erp/settings/components/SalesAccountSettings.vue",
+    "SalesDetailPanel": "features/erp/sales/components/SalesDetailPanel.vue",
+    "SalesSettingsPage": "features/erp/settings/components/SalesSettingsPage.vue",
+    "SalesWorkflowSettings": "features/erp/settings/components/SalesWorkflowSettings.vue",
+    "ShipOrderModal": "features/order/ecomorders/components/ShipOrderModal.vue",
+    "Steps": "components/Steps.vue",
+    "TeamsDropdown": "components/TeamsDropdown.vue",
+    "ThermalReceipt": "components/ThermalReceipt.vue",
+    "UserDropdown": "components/UserDropdown.vue",
+    "ColorPicker": "features/settings/index/components/ColorPicker.vue",
+    "ColorPickerPill": "features/settings/index/components/ColorPickerPill.vue",
+    "CompanyCard": "features/marketplace/index/components/CompanyCard.vue",
+    "DashboardCard": "features/dashboard/shared/components/DashboardCard.vue",
+    "DashboardCategoryRevenuePie": "features/reports/shared/components/DashboardCategoryRevenuePie.vue",
+    "DashboardCards": "features/dashboard/shared/components/DashboardCards.vue",
+    "DashboardKpiCard": "features/dashboard/shared/components/DashboardKpiCard.vue",
+    "DashboardRecentBill": "features/dashboard/shared/components/DashboardRecentBill.vue",
+    "DashboardRevenueEChart": "features/dashboard/shared/components/DashboardRevenueEChart.vue",
+    "DashboardTopProducts": "features/dashboard/shared/components/DashboardTopProducts.vue",
+    "DashboardUNpaidBillSummary": "features/dashboard/shared/components/DashboardUNpaidBillSummary.vue",
+    "DashboardBillsOverTimeChart": "features/dashboard/shared/components/DashboardBillsOverTimeChart.vue",
+    "DashboardTaxCollectedChart": "features/dashboard/shared/components/DashboardTaxCollectedChart.vue",
+    "HomeCountries": "features/home/shared/components/HomeCountries.vue",
+    "HomeDateRangePicker": "features/home/shared/components/HomeDateRangePicker.vue",
+    "HomePeriodSelect": "features/home/shared/components/HomePeriodSelect.vue",
+    "HomeSales": "features/home/shared/components/HomeSales.vue",
+    "InboxConversation": "features/notifications/shared/components/InboxConversation.vue",
+    "InboxList": "features/notifications/shared/components/InboxList.vue",
+    "InboxMail": "features/notifications/shared/components/InboxMail.vue",
+    "InboxMessage": "features/notifications/shared/components/InboxMessage.vue",
+    "SettingsCustomerProductNumbering": "features/settings/shared/components/SettingsCustomerProductNumbering.vue",
+    "SettingsDeleteAccountModal": "features/settings/index/components/SettingsDeleteAccountModal.vue",
+    "SettingsMembersForm": "features/settings/shared/components/SettingsMembersForm.vue",
+    "SettingsMembersList": "features/settings/shared/components/SettingsMembersList.vue",
+    "SettingsSidebarPreferences": "features/settings/sidebar/components/SettingsSidebarPreferences.vue",
+    "SettingsStoreCredit": "features/settings/requests/components/SettingsStoreCredit.vue",
+    "StorefrontAiPanel": "features/storefront/editor/shared/components/StorefrontAiPanel.vue",
+    "StorefrontChatSlideover": "features/storefront/editor/components/StorefrontChatSlideover.vue",
+    "StorefrontDesignOnboarding": "features/storefront/editor/components/StorefrontDesignOnboarding.vue",
+    "StorefrontElementNodeEditor": "features/storefront/editor/shared/components/StorefrontElementNodeEditor.vue",
+    "StorefrontIframePreview": "features/storefront/editor/components/StorefrontIframePreview.vue",
+    "StorefrontSectionList": "features/storefront/editor/shared/components/StorefrontSectionList.vue",
+    "StorefrontSettingsPanel": "features/storefront/editor/shared/components/StorefrontSettingsPanel.vue",
+    "UsersReportChart": "features/reports/users/components/UsersReportChart.vue",
+    "UsersReportTable": "features/reports/users/components/UsersReportTable.vue",
+    "UsersForm": "features/users/shared/components/UsersForm.vue"
+  },
+  "autoImports": {
+    "aws": "composables/aws.ts",
+    "useCompanyEntries": "features/users/index/composables/companyReports.ts",
+    "formatDate": "composables/date.ts",
+    "toDateInputValue": "composables/date.ts",
+    "applyDateInputValue": "composables/date.ts",
+    "formatTime": "composables/date.ts",
+    "useFindCategory": "composables/getTax.ts",
+    "hash": "composables/hash.ts",
+    "getItem": "composables/item.ts",
+    "prepareFileForApi": "composables/prepareFileForApiUpload.ts",
+    "buildBillReceiptBytes": "composables/printCommands.ts",
+    "buildReportReceiptBytes": "composables/printCommands.ts",
+    "labelBarcodeModuleWidth": "composables/printCommands.ts",
+    "buildLabelPrintJobs": "composables/printCommands.ts",
+    "useAccountantApi": "composables/useAccountantApi.ts",
+    "useAfterSalesFeature": "features/after-sales/shared/composables/useAfterSalesFeature.ts",
+    "useAfterSalesSearch": "features/after-sales/shared/composables/useAfterSalesSearch.ts",
+    "useBillEvents": "composables/useBillEvents.ts",
+    "useBillingCamera": "features/erp/billing/composables/useBillingCamera.ts",
+    "useBillingClient": "features/erp/billing/composables/useBillingClient.ts",
+    "useBillingCoupons": "features/erp/billing/composables/useBillingCoupons.ts",
+    "useBillingDraft": "features/erp/billing/composables/useBillingDraft.ts",
+    "useBillingItems": "features/erp/billing/composables/useBillingItems.ts",
+    "useBillingSerialNumbers": "features/erp/shared/composables/useBillingSerialNumbers.ts",
+    "useBillingTableLayout": "features/erp/shared/composables/useBillingTableLayout.ts",
+    "useCheckoutEvents": "composables/useCheckoutEvents.ts",
+    "useCompanyFetch": "composables/useCompanyFetch.ts",
+    "useCompanyScope": "composables/useCompanyScope.ts",
+    "withCompanyRead": "composables/useCompanyScope.ts",
+    "CompanyScope": "composables/useCompanyScope.ts",
+    "useDashboard": "composables/useDashboard.ts",
+    "useDocumentDesignDraft": "features/erp/shared/composables/useDocumentDesignDraft.ts",
+    "documentDesignDraftKey": "features/erp/shared/composables/useDocumentDesignDraft.ts",
+    "DocumentDesignKind": "features/erp/shared/composables/useDocumentDesignDraft.ts",
+    "DocumentDesignDraft": "features/erp/shared/composables/useDocumentDesignDraft.ts",
+    "useEChartsSetup": "composables/useEChartsSetup.ts",
+    "useExpenseFormOptions": "features/erp/expenses/shared/composables/useExpenseFormOptions.ts",
+    "useExpenseList": "features/erp/expenses/shared/composables/useExpenses.ts",
+    "useExpenseMutations": "features/erp/expenses/shared/composables/useExpenses.ts",
+    "useGenerateCoupons": "composables/useGenerateCoupons.ts",
+    "useLocalStorageRef": "features/products/index/composables/useLocalStorageRef.ts",
+    "useModelCache": "composables/useModelCache.ts",
+    "useNotifications": "composables/useNotifications.ts",
+    "useOrganizationActions": "composables/useOrganizationActions.ts",
+    "usePrint": "composables/usePrintBill.ts",
+    "usePrintDesignDraft": "composables/usePrintDesignDraft.ts",
+    "PrintDesignDraft": "composables/usePrintDesignDraft.ts",
+    "useProductCustomFields": "features/products/shared/composables/useProductCustomFields.ts",
+    "ProductCustomFieldScope": "features/products/shared/composables/useProductCustomFields.ts",
+    "ProductCustomFieldType": "features/products/shared/composables/useProductCustomFields.ts",
+    "ProductCustomFieldDef": "features/products/shared/composables/useProductCustomFields.ts",
+    "LOCAL_DRAFTS_KEY": "features/products/add/composables/useProductDraft.ts",
+    "MAX_DRAFTS": "features/products/add/composables/useProductDraft.ts",
+    "useProductDraft": "features/products/add/composables/useProductDraft.ts",
+    "PRINTER_SERVICES": "composables/useReceiptPrinter.ts",
+    "selectedBluetoothPrinter": "composables/useReceiptPrinter.ts",
+    "useReceiptPrinter": "composables/useReceiptPrinter.ts",
+    "BluetoothPrinter": "composables/useReceiptPrinter.ts",
+    "useSalaryPaymentAccounts": "features/users/salary/shared/composables/useSalaryPaymentAccounts.ts",
+    "useSalesWorkflow": "composables/useSalesWorkflow.ts",
+    "useSelectedAccounts": "composables/useSelectedAccounts.ts",
+    "useSettingsCompany": "composables/useSettingsCompany.ts",
+    "useShipmentActions": "features/order/ecomorders/composables/useShipmentActions.ts",
+    "useShippingLabels": "features/order/shared/composables/useShippingLabels.ts",
+    "useSidebarPreferences": "composables/useSidebarPreferences.ts",
+    "useSizeLabel": "composables/useSizeLabel.ts",
+    "useStoreProducts": "composables/useStoreProducts.ts",
+    "useWebUsbPrinter": "composables/useWebUsbPrinter.ts",
+    "prepareReceiptPrint": "composables/useWebUsbPrinter.ts",
+    "prepareLabelPrint": "composables/useWebUsbPrinter.ts",
+    "LabelPrinterLanguage": "composables/useWebUsbPrinter.ts",
+    "WebUsbPrinterRole": "composables/useWebUsbPrinter.ts",
+    "accountDefaultGroups": "utils/account-defaults.ts",
+    "acceptsDefaultAccount": "utils/account-defaults.ts",
+    "AccountDefaultField": "utils/account-defaults.ts",
+    "createLedgerExcel": "features/accountant/[view]/utils/account-ledger-export.client.ts",
+    "createLedgerPdf": "features/accountant/[view]/utils/account-ledger-export.client.ts",
+    "downloadAccountLedger": "features/accountant/[view]/utils/account-ledger-export.client.ts",
+    "LedgerExport": "features/accountant/[view]/utils/account-ledger-export.client.ts",
+    "LedgerExportFilters": "features/accountant/[view]/utils/account-ledger-export.client.ts",
+    "accountantSections": "utils/accountant-navigation.ts",
+    "serviceLabel": "features/after-sales/shared/utils/after-sales-display.ts",
+    "serviceStatusColor": "features/after-sales/shared/utils/after-sales-display.ts",
+    "serviceDate": "features/after-sales/shared/utils/after-sales-display.ts",
+    "serviceCurrency": "features/after-sales/shared/utils/after-sales-display.ts",
+    "serviceMatches": "features/after-sales/shared/utils/after-sales-display.ts",
+    "serviceKinds": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceToday": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceDay": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceText": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceInteger": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceMoney": "features/after-sales/shared/utils/after-sales.ts",
+    "addServiceDate": "features/after-sales/shared/utils/after-sales.ts",
+    "defaultServiceRules": "features/after-sales/shared/utils/after-sales.ts",
+    "normalizeServiceConfiguration": "features/after-sales/shared/utils/after-sales.ts",
+    "serviceActivation": "features/after-sales/shared/utils/after-sales.ts",
+    "nextServiceDue": "features/after-sales/shared/utils/after-sales.ts",
+    "validateServiceValues": "features/after-sales/shared/utils/after-sales.ts",
+    "ServiceKind": "features/after-sales/shared/utils/after-sales.ts",
+    "ServiceField": "features/after-sales/shared/utils/after-sales.ts",
+    "ServiceRules": "features/after-sales/shared/utils/after-sales.ts",
+    "attendanceCalendarStatus": "features/users/attendance/utils/attendance-status.ts",
+    "CalendarStatus": "features/users/attendance/utils/attendance-status.ts",
+    "dateKey": "features/users/shared/utils/attendance.ts",
+    "formatPunchTime": "features/users/shared/utils/attendance.ts",
+    "timeHHMM": "features/users/shared/utils/attendance.ts",
+    "formatHours": "features/users/shared/utils/attendance.ts",
+    "formatHoursBare": "features/users/shared/utils/attendance.ts",
+    "hoursBetween": "features/users/shared/utils/attendance.ts",
+    "shiftWindow": "features/users/shared/utils/attendance.ts",
+    "shiftHours": "features/users/shared/utils/attendance.ts",
+    "firstPunch": "features/users/shared/utils/attendance.ts",
+    "lastPunch": "features/users/shared/utils/attendance.ts",
+    "latestPunchType": "features/users/shared/utils/attendance.ts",
+    "punchPairs": "features/users/shared/utils/attendance.ts",
+    "workingHours": "features/users/shared/utils/attendance.ts",
+    "breakHours": "features/users/shared/utils/attendance.ts",
+    "lateHours": "features/users/shared/utils/attendance.ts",
+    "earlyExitHours": "features/users/shared/utils/attendance.ts",
+    "overtimeHours": "features/users/shared/utils/attendance.ts",
+    "attendanceMetrics": "features/users/shared/utils/attendance.ts",
+    "segmentClass": "features/users/shared/utils/attendance.ts",
+    "attendanceSegments": "features/users/shared/utils/attendance.ts",
+    "PunchType": "features/users/shared/utils/attendance.ts",
+    "PunchLog": "features/users/shared/utils/attendance.ts",
+    "ShiftLike": "features/users/shared/utils/attendance.ts",
+    "AttendanceEntry": "features/users/shared/utils/attendance.ts",
+    "SegmentState": "features/users/shared/utils/attendance.ts",
+    "AttendanceSegment": "features/users/shared/utils/attendance.ts",
+    "billDiscountValue": "features/erp/billing/shared/utils/bill-adjustments.ts",
+    "billAdjustmentValue": "features/erp/billing/shared/utils/bill-adjustments.ts",
+    "billTotal": "features/erp/billing/shared/utils/bill-adjustments.ts",
+    "splitBillDiscount": "features/erp/billing/shared/utils/bill-adjustments.ts",
+    "receiptStatus": "features/erp/billing/shared/utils/bill-credit.ts",
+    "reversedReceiptStatus": "features/erp/billing/shared/utils/bill-credit.ts",
+    "moneyCents": "features/erp/billing/shared/utils/bill-credit.ts",
+    "billCreditCents": "features/erp/billing/shared/utils/bill-credit.ts",
+    "billOutstanding": "features/erp/billing/shared/utils/bill-credit.ts",
+    "preserveCreditTender": "features/erp/billing/shared/utils/bill-credit.ts",
+    "receiptInput": "features/erp/billing/shared/utils/bill-credit.ts",
+    "billSaveActionIcons": "features/erp/shared/utils/bill-save-action-icon.ts",
+    "billSaveActionIcon": "features/erp/shared/utils/bill-save-action-icon.ts",
+    "billingBarcodeShortcut": "features/erp/shared/utils/billing-barcode.ts",
+    "billingErrorMessage": "features/erp/billing/shared/utils/billing-error.ts",
+    "billingPageSizes": "features/erp/shared/utils/billing-preferences.ts",
+    "billingDocumentKind": "features/erp/shared/utils/billing-preferences.ts",
+    "normalizeBillingPreferences": "features/erp/shared/utils/billing-preferences.ts",
+    "newBillingDocumentValues": "features/erp/shared/utils/billing-preferences.ts",
+    "BillingDocumentKind": "features/erp/shared/utils/billing-preferences.ts",
+    "BillingPreferences": "features/erp/shared/utils/billing-preferences.ts",
+    "BillingDefaults": "features/erp/shared/utils/billing-preferences.ts",
+    "billingUnitOptions": "features/erp/billing/shared/utils/billing-units.ts",
+    "billingUnitSelectOptions": "features/erp/billing/shared/utils/billing-units.ts",
+    "normalizeBillingUnits": "features/erp/billing/shared/utils/billing-units.ts",
+    "carrierMessage": "features/order/shared/utils/carrier-error.ts",
+    "carrierError": "features/order/shared/utils/carrier-error.ts",
+    "companyStorageKey": "utils/companyStorageKey.ts",
+    "companySwitchLocation": "utils/companySwitchLocation.ts",
+    "appendCompanyWhere": "utils/companyWhere.ts",
+    "canManageConnect": "features/connect/shell/utils/connect-access.ts",
+    "settleCreditPayment": "features/erp/billing/shared/utils/credit-payment.ts",
+    "crmPages": "utils/crm.ts",
+    "crmClientLocation": "utils/crm.ts",
+    "crmKinds": "utils/crm.ts",
+    "crmSalesEvents": "utils/crm.ts",
+    "crmManager": "utils/crm.ts",
+    "crmStaff": "utils/crm.ts",
+    "crmDay": "utils/crm.ts",
+    "defaultCrmSettings": "utils/crm.ts",
+    "crmText": "utils/crm.ts",
+    "crmNumber": "utils/crm.ts",
+    "crmDate": "utils/crm.ts",
+    "crmPhone": "utils/crm.ts",
+    "crmUrl": "utils/crm.ts",
+    "normalizeCrmSettings": "utils/crm.ts",
+    "normalizeCrmFilters": "utils/crm.ts",
+    "crmScore": "utils/crm.ts",
+    "normalizeCrmRecord": "utils/crm.ts",
+    "parseCrmCsv": "utils/crm.ts",
+    "crmCsv": "utils/crm.ts",
+    "CrmKind": "utils/crm.ts",
+    "CrmStage": "utils/crm.ts",
+    "CrmSalesRule": "utils/crm.ts",
+    "CrmSettings": "utils/crm.ts",
+    "defaultProductReferencePrefix": "features/after-sales/shared/utils/customer-product-numbering.ts",
+    "productReferencePrefix": "features/after-sales/shared/utils/customer-product-numbering.ts",
+    "customerProductReference": "features/after-sales/shared/utils/customer-product-numbering.ts",
+    "formatRelativeTime": "utils/dates.ts",
+    "roundMM": "features/print-design/shared/utils/designer-geometry.ts",
+    "boxUnion": "features/print-design/shared/utils/designer-geometry.ts",
+    "constrainBox": "features/print-design/shared/utils/designer-geometry.ts",
+    "resizeBox": "features/print-design/shared/utils/designer-geometry.ts",
+    "snapBox": "features/print-design/shared/utils/designer-geometry.ts",
+    "transformBoxes": "features/print-design/shared/utils/designer-geometry.ts",
+    "DesignerBox": "features/print-design/shared/utils/designer-geometry.ts",
+    "DesignerGuide": "features/print-design/shared/utils/designer-geometry.ts",
+    "useDesignerHistory": "features/print-design/shared/utils/designer-history.ts",
+    "prepareDesignerImage": "features/print-design/shared/utils/designer-image.client.ts",
+    "designerFonts": "features/print-design/shared/utils/designer-presentation.ts",
+    "designerFillSchema": "features/print-design/shared/utils/designer-presentation.ts",
+    "designerCornersSchema": "features/print-design/shared/utils/designer-presentation.ts",
+    "designerSidesSchema": "features/print-design/shared/utils/designer-presentation.ts",
+    "designerMarginSidesSchema": "features/print-design/shared/utils/designer-presentation.ts",
+    "layerCornerRadii": "features/print-design/shared/utils/designer-presentation.ts",
+    "layerPadding": "features/print-design/shared/utils/designer-presentation.ts",
+    "layerMargins": "features/print-design/shared/utils/designer-presentation.ts",
+    "layerBoxStyle": "features/print-design/shared/utils/designer-presentation.ts",
+    "designerPresentationFields": "features/print-design/shared/utils/designer-presentation.ts",
+    "compositeFills": "features/print-design/shared/utils/designer-presentation.ts",
+    "paintColor": "features/print-design/shared/utils/designer-presentation.ts",
+    "absoluteLetterSpacing": "features/print-design/shared/utils/designer-presentation.ts",
+    "verticalTextOffset": "features/print-design/shared/utils/designer-presentation.ts",
+    "transformLayerVector": "features/print-design/shared/utils/designer-presentation.ts",
+    "DesignerFill": "features/print-design/shared/utils/designer-presentation.ts",
+    "conditionOperators": "features/print-design/shared/utils/designer-rules.ts",
+    "ruleActions": "features/print-design/shared/utils/designer-rules.ts",
+    "designerRuleSchema": "features/print-design/shared/utils/designer-rules.ts",
+    "conditionNumber": "features/print-design/shared/utils/designer-rules.ts",
+    "ruleMatches": "features/print-design/shared/utils/designer-rules.ts",
+    "applyDesignerRules": "features/print-design/shared/utils/designer-rules.ts",
+    "priceComparisonRule": "features/print-design/shared/utils/designer-rules.ts",
+    "DesignerRule": "features/print-design/shared/utils/designer-rules.ts",
+    "RuleLayer": "features/print-design/shared/utils/designer-rules.ts",
+    "RuleResolver": "features/print-design/shared/utils/designer-rules.ts",
+    "distributorAccountingTransactions": "features/distributor/shared/utils/distributor-accounting-transactions.ts",
+    "distributorCreditKind": "features/distributor/shared/utils/distributor-credit-kind.ts",
+    "creditAccountRoles": "features/distributor/shared/utils/distributor-credit-kind.ts",
+    "creditAccountSelection": "features/distributor/shared/utils/distributor-credit-kind.ts",
+    "DistributorCreditKind": "features/distributor/shared/utils/distributor-credit-kind.ts",
+    "distributorPurchaseTransactions": "features/distributor/shared/utils/distributor-purchase-transactions.ts",
+    "createDistributorTableExcel": "features/distributor/shared/utils/distributor-table-export.client.ts",
+    "createDistributorTablePdf": "features/distributor/shared/utils/distributor-table-export.client.ts",
+    "downloadDistributorTable": "features/distributor/shared/utils/distributor-table-export.client.ts",
+    "DistributorTableReport": "features/distributor/shared/utils/distributor-table-export.client.ts",
+    "useDocumentSections": "features/erp/shared/utils/document-designer-sections.ts",
+    "sheetSizes": "features/print-design/shared/utils/document-designer.ts",
+    "sheetDimensions": "features/print-design/shared/utils/document-designer.ts",
+    "customSectionText": "features/print-design/shared/utils/document-designer.ts",
+    "SheetSize": "features/print-design/shared/utils/document-designer.ts",
+    "CustomDocumentSection": "features/print-design/shared/utils/document-designer.ts",
+    "DesignerOption": "features/print-design/shared/utils/document-designer.ts",
+    "documentNotes": "features/erp/sales/shared/utils/document-notes.ts",
+    "documentNoteLines": "features/erp/sales/shared/utils/document-notes.ts",
+    "documentTableStyleSchema": "features/erp/sales/shared/utils/document-table.ts",
+    "columnPercentage": "features/erp/sales/shared/utils/document-table.ts",
+    "setColumnPercentage": "features/erp/sales/shared/utils/document-table.ts",
+    "resizeAdjacentColumns": "features/erp/sales/shared/utils/document-table.ts",
+    "DocumentTableStyle": "features/erp/sales/shared/utils/document-table.ts",
+    "downloadTemplateHtml": "utils/download-receipt-html.client.ts",
+    "downloadNoTaxReceiptHtml": "utils/download-receipt-html.client.ts",
+    "planEcommerceReturn": "features/order/shared/utils/ecommerce-accounting.ts",
+    "normalizeEmail": "features/users/index/utils/email.ts",
+    "exportDocumentTable": "features/erp/shared/utils/erp-document-export.client.ts",
+    "documentListDefaults": "features/erp/shared/utils/erp-document-table.ts",
+    "documentExportRows": "features/erp/shared/utils/erp-document-table.ts",
+    "DocumentListState": "features/erp/shared/utils/erp-document-table.ts",
+    "quoteStatuses": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "quoteMoney": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "quoteLineAmount": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "quoteTotals": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "newQuoteLine": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "normalizeQuote": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "QuoteStatus": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "QuoteLine": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "QuoteInput": "features/erp/quotes/shared/utils/erp-quote.ts",
+    "expensePartyFields": "features/erp/expenses/shared/utils/expense-party.ts",
+    "expensePartyFromRow": "features/erp/expenses/shared/utils/expense-party.ts",
+    "normalizeExpenseParty": "features/erp/expenses/shared/utils/expense-party.ts",
+    "ExpenseParty": "features/erp/expenses/shared/utils/expense-party.ts",
+    "expenseTaxAmounts": "features/erp/expenses/shared/utils/expense-tax.ts",
+    "exportToCSV": "features/distributor/shared/utils/export-csv.ts",
+    "exportToPDF": "utils/export-pdf.client.ts",
+    "generateSalesReportPDF": "utils/generate-sales-report-pdf.client.ts",
+    "investmentDefaultAccounts": "features/investments/shared/utils/investment-default-accounts.ts",
+    "investmentDefaultCodes": "features/investments/shared/utils/investment-default-accounts.ts",
+    "investmentPages": "utils/investments.ts",
+    "investmentMovementKinds": "utils/investments.ts",
+    "investmentToday": "utils/investments.ts",
+    "investmentMoney": "utils/investments.ts",
+    "investmentKinds": "utils/investments.ts",
+    "investmentLedger": "utils/investments.ts",
+    "InvestmentMovementMode": "utils/investments.ts",
+    "isInvoice": "features/erp/billing/shared/utils/invoice-flow.ts",
+    "invoiceDetails": "features/erp/billing/shared/utils/invoice-flow.ts",
+    "invoiceBalance": "features/erp/billing/shared/utils/invoice-flow.ts",
+    "invoiceDocumentLines": "features/erp/billing/shared/utils/invoice-flow.ts",
+    "billDocumentLines": "features/erp/billing/shared/utils/invoice-flow.ts",
+    "invoicePaymentTerms": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "customPaymentTerm": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "newPaymentTerm": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "savedPaymentTerms": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "paymentTermDueDate": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "InvoicePaymentTerm": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "SavedPaymentTerm": "features/erp/shared/utils/invoice-payment-terms.ts",
+    "programRequest": "features/erp/shared/utils/invoice-program-request.client.ts",
+    "invoiceToday": "features/erp/shared/utils/invoice-programs.ts",
+    "invoiceDay": "features/erp/shared/utils/invoice-programs.ts",
+    "invoiceText": "features/erp/shared/utils/invoice-programs.ts",
+    "invoiceCents": "features/erp/shared/utils/invoice-programs.ts",
+    "addInvoiceDays": "features/erp/shared/utils/invoice-programs.ts",
+    "recurringInput": "features/erp/shared/utils/invoice-programs.ts",
+    "nextRecurringDate": "features/erp/shared/utils/invoice-programs.ts",
+    "retainerInput": "features/erp/shared/utils/invoice-programs.ts",
+    "retainerBalances": "features/erp/shared/utils/invoice-programs.ts",
+    "retainerStatus": "features/erp/shared/utils/invoice-programs.ts",
+    "RecurringInput": "features/erp/shared/utils/invoice-programs.ts",
+    "labelBarcode": "features/print-design/shared/utils/label-barcode.ts",
+    "MissingLabelBarcodeError": "features/print-design/shared/utils/label-barcode.ts",
+    "requireLabelBarcode": "features/print-design/shared/utils/label-barcode.ts",
+    "resizeLabelBox": "features/print-design/shared/utils/label-box.ts",
+    "ResizeHandle": "features/print-design/shared/utils/label-box.ts",
+    "LabelBox": "features/print-design/shared/utils/label-box.ts",
+    "upgradeLabelToolTemplate": "features/print-design/shared/utils/label-tool-template.ts",
+    "labelVariables": "features/print-design/shared/utils/label-variables.ts",
+    "customLabelVariables": "features/print-design/shared/utils/label-variables.ts",
+    "nestedLabelValue": "features/print-design/shared/utils/label-variables.ts",
+    "labelSampleData": "features/print-design/shared/utils/label-variables.ts",
+    "LabelVariable": "features/print-design/shared/utils/label-variables.ts",
+    "loadLabelVariables": "utils/load-label-variables.client.ts",
+    "cachePrintSettings": "utils/load-print-template.client.ts",
+    "loadPrintTemplate": "utils/load-print-template.client.ts",
+    "loadReceiptTable": "utils/load-receipt-table.client.ts",
+    "loanCents": "features/loans/shared/utils/loan-schedule.ts",
+    "loanDate": "features/loans/shared/utils/loan-schedule.ts",
+    "loanMonth": "features/loans/shared/utils/loan-schedule.ts",
+    "loanNextDay": "features/loans/shared/utils/loan-schedule.ts",
+    "validateLoanSchedule": "features/loans/shared/utils/loan-schedule.ts",
+    "computeLoanSchedule": "features/loans/shared/utils/loan-schedule.ts",
+    "importLoanSchedule": "features/loans/shared/utils/loan-schedule.ts",
+    "loanPosition": "features/loans/shared/utils/loan-schedule.ts",
+    "LoanScheduleRow": "features/loans/shared/utils/loan-schedule.ts",
+    "LoanTerms": "features/loans/shared/utils/loan-schedule.ts",
+    "createModelRequestFetch": "utils/model-request-fetch.ts",
+    "REATTEMPT_NSL": "features/order/shared/utils/ndr.ts",
+    "RESCHEDULE_NSL": "features/order/shared/utils/ndr.ts",
+    "ndrActionFor": "features/order/shared/utils/ndr.ts",
+    "isNdrException": "features/order/shared/utils/ndr.ts",
+    "ndrVerdict": "features/order/shared/utils/ndr.ts",
+    "beforeNdrWindow": "features/order/shared/utils/ndr.ts",
+    "NdrAction": "features/order/shared/utils/ndr.ts",
+    "NdrState": "features/order/shared/utils/ndr.ts",
+    "noTaxReceiptLayout": "utils/no-tax-receipt.ts",
+    "noTaxReceiptHtml": "utils/no-tax-receipt.ts",
+    "noTaxReceiptDocument": "utils/no-tax-receipt.ts",
+    "ReceiptMark": "utils/no-tax-receipt.ts",
+    "ORDER_STATUS": "features/order/ecomorders/utils/order-status.ts",
+    "ORDER_STATUS_KEYS": "features/order/ecomorders/utils/order-status.ts",
+    "statusLabel": "features/order/ecomorders/utils/order-status.ts",
+    "statusColor": "features/order/ecomorders/utils/order-status.ts",
+    "statusHint": "features/order/ecomorders/utils/order-status.ts",
+    "OrderStatusMeta": "features/order/ecomorders/utils/order-status.ts",
+    "overnightAttendanceWindow": "features/users/attendance/utils/overnight-attendance.ts",
+    "openOvernightAttendance": "features/users/attendance/utils/overnight-attendance.ts",
+    "barcodeFormats": "features/print-design/shared/utils/print-codes.ts",
+    "barcodeFormatOptions": "features/print-design/shared/utils/print-codes.ts",
+    "barcodeFormatInfo": "features/print-design/shared/utils/print-codes.ts",
+    "BarcodeFormat": "features/print-design/shared/utils/print-codes.ts",
+    "printDesignerSamples": "features/print-design/[kind]/[id]/utils/print-designer-samples.ts",
+    "printTreeDepth": "features/print-design/shared/utils/print-designer.ts",
+    "printLayerLocalBox": "features/print-design/shared/utils/print-designer.ts",
+    "printFrameMoveSize": "features/print-design/shared/utils/print-designer.ts",
+    "printElementPresentation": "features/print-design/shared/utils/print-designer.ts",
+    "patchPrintPresentation": "features/print-design/shared/utils/print-designer.ts",
+    "printElementId": "features/print-design/shared/utils/print-designer.ts",
+    "printElementName": "features/print-design/shared/utils/print-designer.ts",
+    "friendlyPrintField": "features/print-design/shared/utils/print-designer.ts",
+    "printLayerTree": "features/print-design/shared/utils/print-designer.ts",
+    "printCanvasDesign": "features/print-design/shared/utils/print-designer.ts",
+    "printBindingFields": "features/print-design/shared/utils/print-designer.ts",
+    "setPrintBinding": "features/print-design/shared/utils/print-designer.ts",
+    "receiptPaperSizes": "features/print-design/shared/utils/print-paper.ts",
+    "labelPaperSizes": "features/print-design/shared/utils/print-paper.ts",
+    "resizePrintPaper": "features/print-design/shared/utils/print-paper.ts",
+    "renderPrintTemplate": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "templatePrintBytes": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "renderedTemplatePDF": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "createTemplatePDF": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "renderedTemplatePages": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "printSheetReceipt": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "downloadTemplatePDF": "features/print-design/shared/utils/print-template-renderer.client.ts",
+    "STANDARD_LABEL_ID": "features/print-design/shared/utils/print-templates.ts",
+    "NO_TAX_RECEIPT_ID": "features/print-design/shared/utils/print-templates.ts",
+    "CLASSIC_RECEIPT_ID": "features/print-design/shared/utils/print-templates.ts",
+    "tableColumnSchema": "features/print-design/shared/utils/print-templates.ts",
+    "defaultTableColumns": "features/print-design/shared/utils/print-templates.ts",
+    "defaultTaxTableColumns": "features/print-design/shared/utils/print-templates.ts",
+    "elementSchema": "features/print-design/shared/utils/print-templates.ts",
+    "templateSchema": "features/print-design/shared/utils/print-templates.ts",
+    "printSettingsSchema": "features/print-design/shared/utils/print-templates.ts",
+    "printElementMargins": "features/print-design/shared/utils/print-templates.ts",
+    "setPrintFlowTop": "features/print-design/shared/utils/print-templates.ts",
+    "emptyPrintSettings": "features/print-design/shared/utils/print-templates.ts",
+    "activeTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "noTaxReceiptTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "receiptFields": "features/print-design/shared/utils/print-templates.ts",
+    "labelFields": "features/print-design/shared/utils/print-templates.ts",
+    "newElement": "features/print-design/shared/utils/print-templates.ts",
+    "defaultTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "standardLabelTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "originalLabelTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "labelHasDiscount": "features/print-design/shared/utils/print-templates.ts",
+    "elementIsVisible": "features/print-design/shared/utils/print-templates.ts",
+    "elementIsStruck": "features/print-design/shared/utils/print-templates.ts",
+    "printElementRules": "features/print-design/shared/utils/print-templates.ts",
+    "printConditionValue": "features/print-design/shared/utils/print-templates.ts",
+    "effectivePrintElement": "features/print-design/shared/utils/print-templates.ts",
+    "twoLineTableColumns": "features/print-design/shared/utils/print-templates.ts",
+    "classicReceiptTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "taxlessReceiptTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "printElementValue": "features/print-design/shared/utils/print-templates.ts",
+    "fieldValue": "features/print-design/shared/utils/print-templates.ts",
+    "monochromeBytes": "features/print-design/shared/utils/print-templates.ts",
+    "TableColumn": "features/print-design/shared/utils/print-templates.ts",
+    "PrintElement": "features/print-design/shared/utils/print-templates.ts",
+    "PrintTemplate": "features/print-design/shared/utils/print-templates.ts",
+    "PrintSettings": "features/print-design/shared/utils/print-templates.ts",
+    "allocatePurchaseOrderPayment": "features/distributor/shared/utils/purchase-order-payments.ts",
+    "purchaseOrderPayments": "features/distributor/shared/utils/purchase-order-payments.ts",
+    "purchaseOrderDue": "features/distributor/shared/utils/purchase-order-payments.ts",
+    "quoteBindingFields": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteBindingOptions": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteBindingLabel": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteDocumentBindingValues": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteItemBindingValues": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteDocumentRuleValues": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteItemRuleValues": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "QuoteBindingKind": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "QuoteBindingField": "features/erp/quotes/shared/utils/quote-bindings.ts",
+    "quoteDesignFields": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteColumnFields": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteSectionKinds": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteSectionLabels": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteDesignSchema": "features/erp/quotes/shared/utils/quote-design.ts",
+    "newQuoteDesignSection": "features/erp/quotes/shared/utils/quote-design.ts",
+    "defaultQuoteDesign": "features/erp/quotes/shared/utils/quote-design.ts",
+    "normalizeQuoteDesign": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteDesignTemplate": "features/erp/quotes/shared/utils/quote-design.ts",
+    "QuoteSectionKind": "features/erp/quotes/shared/utils/quote-design.ts",
+    "QuoteDesignElement": "features/erp/quotes/shared/utils/quote-design.ts",
+    "QuoteDesign": "features/erp/quotes/shared/utils/quote-design.ts",
+    "QuoteDesignSection": "features/erp/quotes/shared/utils/quote-design.ts",
+    "quoteDocumentImage": "features/erp/quotes/shared/utils/quote-document.ts",
+    "quoteDocumentAddress": "features/erp/quotes/shared/utils/quote-document.ts",
+    "quoteLocalKey": "features/erp/shared/utils/quote-draft.ts",
+    "readQuoteLocalDraft": "features/erp/shared/utils/quote-draft.ts",
+    "QuoteLocalDraft": "features/erp/shared/utils/quote-draft.ts",
+    "quoteLayerDefinitions": "features/erp/quotes/shared/utils/quote-layer-definitions.ts",
+    "quoteLayerHasRowData": "features/erp/quotes/shared/utils/quote-layer-definitions.ts",
+    "QuoteLayerDefinition": "features/erp/quotes/shared/utils/quote-layer-definitions.ts",
+    "quoteLayerId": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "quoteLayerTree": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "flattenQuoteLayers": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "quoteLayers": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "findQuoteLayer": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "setQuoteLayerBinding": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "patchQuoteLayer": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "restoreQuoteLayer": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "layerAncestors": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "independentLayerIds": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "QuoteLayerNode": "features/erp/quotes/shared/utils/quote-layers.ts",
+    "quoteTemplates": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "emptyQuotePreferences": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "isQuoteTemplate": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "normalizeQuotePreferences": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "visibleQuoteItems": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "QuoteTemplate": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "QuotePreferences": "features/erp/quotes/shared/utils/quote-preferences.ts",
+    "quoteProductSearchFields": "features/erp/shared/utils/quote-product-search.ts",
+    "quoteProductSearchStorageKey": "features/erp/shared/utils/quote-product-search.ts",
+    "isQuoteProductSearchField": "features/erp/shared/utils/quote-product-search.ts",
+    "QuoteProductSearchField": "features/erp/shared/utils/quote-product-search.ts",
+    "quoteRulesProtected": "features/erp/quotes/shared/utils/quote-rule-guards.ts",
+    "receiptEntryAmounts": "features/erp/shared/utils/receipt-entry-amounts.ts",
+    "receiptEntryTotals": "features/erp/shared/utils/receipt-entry-amounts.ts",
+    "RECEIPT_FINISHING_KEY": "utils/receipt-finishing.ts",
+    "DEFAULT_RECEIPT_FINISHING": "utils/receipt-finishing.ts",
+    "normalizeReceiptFinishing": "utils/receipt-finishing.ts",
+    "getReceiptFinishing": "utils/receipt-finishing.ts",
+    "saveReceiptFinishing": "utils/receipt-finishing.ts",
+    "receiptFeedBytes": "utils/receipt-finishing.ts",
+    "receiptFinishBytes": "utils/receipt-finishing.ts",
+    "receiptBottomMarginMm": "utils/receipt-finishing.ts",
+    "ReceiptFinishing": "utils/receipt-finishing.ts",
+    "receiptSummary": "utils/receipt-summary.ts",
+    "receiptTableVariables": "features/print-design/shared/utils/receipt-table.ts",
+    "receiptTaxTableVariables": "features/print-design/shared/utils/receipt-table.ts",
+    "receiptTableFields": "features/print-design/shared/utils/receipt-table.ts",
+    "tableCellValue": "features/print-design/shared/utils/receipt-table.ts",
+    "tableColumnLines": "features/print-design/shared/utils/receipt-table.ts",
+    "tableColumnTotal": "features/print-design/shared/utils/receipt-table.ts",
+    "upgradeReceiptToolTemplate": "features/print-design/shared/utils/receipt-tool-template.ts",
+    "validExpenseDate": "features/erp/recurring-expenses/utils/recurring-expenses.ts",
+    "nextExpenseMonth": "features/erp/recurring-expenses/utils/recurring-expenses.ts",
+    "indiaExpenseDate": "features/erp/recurring-expenses/utils/recurring-expenses.ts",
+    "recurringExpenseInput": "features/erp/recurring-expenses/utils/recurring-expenses.ts",
+    "formatStoreRoute": "utils/routeHelper.ts",
+    "historyEventWhere": "features/erp/sales/shared/utils/sales-history.ts",
+    "historyInvoiceWhere": "features/erp/sales/shared/utils/sales-history.ts",
+    "historySnapshot": "features/erp/sales/shared/utils/sales-history.ts",
+    "salesOrderStatuses": "features/erp/shared/utils/sales-order.ts",
+    "normalizeSalesOrder": "features/erp/shared/utils/sales-order.ts",
+    "salesOrderForEditor": "features/erp/shared/utils/sales-order.ts",
+    "salesOrderFromEditor": "features/erp/shared/utils/sales-order.ts",
+    "SalesOrderStatus": "features/erp/shared/utils/sales-order.ts",
+    "salesViews": "features/erp/shared/utils/sales-view.ts",
+    "salesView": "features/erp/shared/utils/sales-view.ts",
+    "salesInvoiceView": "features/erp/shared/utils/sales-view.ts",
+    "salesInvoiceRedirect": "features/erp/shared/utils/sales-view.ts",
+    "salesExportColumns": "features/erp/shared/utils/sales-view.ts",
+    "SalesView": "features/erp/shared/utils/sales-view.ts",
+    "normalizeSalesWorkflow": "utils/sales-workflow.ts",
+    "salesMenu": "utils/sales-workflow.ts",
+    "serviceChargeLine": "features/after-sales/shared/utils/service-items.ts",
+    "jobChargeLines": "features/after-sales/shared/utils/service-items.ts",
+    "normalizeServiceLines": "features/after-sales/shared/utils/service-items.ts",
+    "serviceInvoiceItems": "features/after-sales/shared/utils/service-items.ts",
+    "serviceJobTotal": "features/after-sales/shared/utils/service-items.ts",
+    "shareReceiptPDF": "utils/share-receipt.client.ts",
+    "defaultShiftPolicy": "features/users/shared/utils/shift-policy.ts",
+    "shiftPolicy": "features/users/shared/utils/shift-policy.ts",
+    "shiftSnapshotFields": "features/users/shared/utils/shift-policy.ts",
+    "shiftSnapshot": "features/users/shared/utils/shift-policy.ts",
+    "shiftForDate": "features/users/shared/utils/shift-policy.ts",
+    "localDateKey": "features/users/shared/utils/shift-policy.ts",
+    "shiftDurationMinutes": "features/users/shared/utils/shift-policy.ts",
+    "ShiftPolicy": "features/users/shared/utils/shift-policy.ts",
+    "shippingLabelItemRows": "features/order/shared/utils/shipping-label.client.ts",
+    "downloadLabelsPdf": "features/order/shared/utils/shipping-label.client.ts",
+    "printLabelsPdf": "features/order/shared/utils/shipping-label.client.ts",
+    "LabelPackage": "features/order/shared/utils/shipping-label.client.ts",
+    "buildSidebarMenu": "utils/sidebar-menu.ts",
+    "sidebarSections": "utils/sidebar-navigation.ts",
+    "sidebarSectionLabels": "utils/sidebar-navigation.ts",
+    "defaultSidebarPreferences": "utils/sidebar-navigation.ts",
+    "sidebarPageKey": "utils/sidebar-navigation.ts",
+    "normalizeSidebarPreferences": "utils/sidebar-navigation.ts",
+    "sidebarPages": "utils/sidebar-navigation.ts",
+    "filterSidebarLinks": "utils/sidebar-navigation.ts",
+    "SidebarSection": "utils/sidebar-navigation.ts",
+    "SidebarLink": "utils/sidebar-navigation.ts",
+    "SidebarPreferences": "utils/sidebar-navigation.ts",
+    "DEFAULT_SIZE_LABEL": "utils/size-labels.ts",
+    "sizeLabelSuggestions": "utils/size-labels.ts",
+    "normalizeSizeLabels": "utils/size-labels.ts",
+    "resolveSizeLabel": "utils/size-labels.ts",
+    "createThermalReceiptPDF": "utils/thermal-receipt.client.ts",
+    "generateThermalReceiptPDF": "utils/thermal-receipt.client.ts",
+    "notificationEvents": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "marketingEvent": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "eventLabel": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "normalizeNotificationRules": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "notificationDay": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "planNotifications": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "notificationStillRelevant": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "NotificationEvent": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "NotificationRule": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "NotificationRules": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "NotificationFact": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "PlannedNotification": "features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "templateSendInputs": "features/connect/whatsapp/utils/whatsapp-template-inputs.ts",
+    "buildTemplateSendComponents": "features/connect/whatsapp/utils/whatsapp-template-inputs.ts",
+    "TemplateSendInput": "features/connect/whatsapp/utils/whatsapp-template-inputs.ts",
+    "useAccountsTableStore": "stores/accountsTableStore.ts",
+    "useBillStore": "stores/billStore.ts",
+    "useCartStore": "stores/cartStore.ts",
+    "useCategoryStore": "stores/category.ts",
+    "useCheckoutStore": "stores/checkoutStore.ts",
+    "useExpenseTableStore": "stores/expenseTableStore.ts",
+    "useMessageStore": "stores/messageStore.ts",
+    "useOnlineTableStore": "stores/onlineTableStore.ts",
+    "useProductsTableStore": "stores/productsTableStore.ts",
+    "usePurchaseReturnTableStore": "stores/purchaseReturnTableStore.ts",
+    "useSalesTableStore": "stores/salesTableStore.ts",
+    "useTransferTableStore": "stores/transferTableStore.ts",
+    "useUserStore": "stores/user.ts",
+    "useAuth": "auth/composables/auth.ts",
+    "authLogin": "auth/composables/auth.ts",
+    "authRegister": "auth/composables/auth.ts",
+    "authForgetPassword": "auth/composables/auth.ts",
+    "authLogout": "auth/composables/auth.ts",
+    "checkEmailExist": "auth/composables/auth.ts",
+    "updateCompanySession": "auth/composables/auth.ts",
+    "updateStoreUniqueName": "auth/composables/auth.ts",
+    "updateStorePhone": "auth/composables/auth.ts",
+    "updateStoreNote": "auth/composables/auth.ts",
+    "updateIsTaxIncluded": "auth/composables/auth.ts",
+    "updateIsUserTrackIncluded": "auth/composables/auth.ts",
+    "updateIsCostIncluded": "auth/composables/auth.ts",
+    "updateSession": "auth/composables/auth.ts",
+    "updateProfileDetails": "auth/composables/auth.ts",
+    "updatePointsValue": "auth/composables/auth.ts",
+    "updateTimeValue": "auth/composables/auth.ts",
+    "updateCategoryValue": "auth/composables/auth.ts",
+    "updateAddress": "auth/composables/auth.ts",
+    "updateAccountDetails": "auth/composables/auth.ts",
+    "updateDeliveryConfig": "auth/composables/auth.ts",
+    "updateLogo": "auth/composables/auth.ts",
+    "updateDeliveryType": "auth/composables/auth.ts",
+    "updateIsAiImage": "auth/composables/auth.ts",
+    "updatePrinterLabelSize": "auth/composables/auth.ts",
+    "updateOpeningBalance": "auth/composables/auth.ts",
+    "updatePrefixes": "auth/composables/auth.ts",
+    "startNewYear": "auth/composables/auth.ts",
+    "useClientAuth": "auth/composables/clientAuth.ts",
+    "authClientLogin": "auth/composables/clientAuth.ts",
+    "authClientRegister": "auth/composables/clientAuth.ts",
+    "authClientLogout": "auth/composables/clientAuth.ts"
+  }
+}

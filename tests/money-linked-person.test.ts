@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {runAccountant} from '../server/utils/accountant/context';
+import {runAccountant} from '../apps/finance/server/features/accountant/shared/context';
 import {prisma} from '../server/prisma';
-import {moneyRouter} from '../server/utils/accountant/money';
+import {moneyRouter} from '../apps/finance/server/features/accountant/shared/money';
 const accounts:any[]=[{id:'cash',companyId:'a',accountType:'CASH',isActive:true,deletedAt:null},{id:'bank',companyId:'a',accountType:'BANK',isActive:true,deletedAt:null},{id:'foreign',companyId:'b',accountType:'CASH',isActive:true,deletedAt:null}];
 const journals:any[]=[],audits:any[]=[];
 const sourceRows=new Map<string,any>();let syncFailure=false;let locked=false;

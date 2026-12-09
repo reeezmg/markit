@@ -16,7 +16,7 @@ const evaluate = (file, bindings, exports) => {
   return new Function(...Object.keys(bindings), `${source}\nreturn {${exports}};`)(...Object.values(bindings));
 };
 const badRequest = message => Object.assign(new Error(message), { statusCode: 400 });
-const { journalDateRange } = evaluate('server/utils/accountant/date-range.ts', { badRequest }, 'journalDateRange');
+const { journalDateRange } = evaluate('apps/finance/server/features/accountant/shared/date-range.ts', { badRequest }, 'journalDateRange');
 assert.equal(journalDateRange(), undefined);
 assert.equal(journalDateRange('2026-10-01', '2026-10-02').lte.toISOString(), '2026-10-02T23:59:59.999Z');
 for (const args of [['2026-02-30'], ['invalid'], ['2026-10-03', '2026-10-02']]) assert.throws(() => journalDateRange(...args));
@@ -43,10 +43,10 @@ const prisma = {
     count: async args => matching(args.where).length,
   },
 };
-const { baseAmount, baseCurrencyTotals } = evaluate('server/utils/accountant/reporting.ts', { prisma, badRequest, balancedTotal() {} }, 'baseAmount,baseCurrencyTotals');
+const { baseAmount, baseCurrencyTotals } = evaluate('apps/finance/server/features/accountant/shared/reporting.ts', { prisma, badRequest, balancedTotal() {} }, 'baseAmount,baseCurrencyTotals');
 const routes = new Map();
 const router = { use() {}, get(path, ...handlers) { routes.set(path, handlers.at(-1)); }, post() {}, patch() {}, delete() {} };
-evaluate('server/utils/accountant/accounts.ts', { z, prisma, journalDateRange, baseAmount, baseCurrencyTotals, readAccountLedger: async () => { throw Error('Ledger SQL is covered by accountant-ledger-query.test.mjs'); }, Router: () => router, asyncHandler: fn => fn, rbac: () => () => {}, requireAuth() {}, badRequest, notFound: badRequest, context() {}, logActivity() {}, assertAccountingDateUnlocked() {}, replaceSystemJournal() {}, voidSystemJournal() {}, cents() {} }, 'accountingAccountRouter');
+evaluate('apps/finance/server/features/accountant/shared/accounts.ts', { z, prisma, journalDateRange, baseAmount, baseCurrencyTotals, readAccountLedger: async () => { throw Error('Ledger SQL is covered by accountant-ledger-query.test.mjs'); }, Router: () => router, asyncHandler: fn => fn, rbac: () => () => {}, requireAuth() {}, badRequest, notFound: badRequest, context() {}, logActivity() {}, assertAccountingDateUnlocked() {}, replaceSystemJournal() {}, voidSystemJournal() {}, cents() {} }, 'accountingAccountRouter');
 const call = async (path, query) => { let result; await routes.get(path)({ user: { companyId: 'company' }, params: { id: 'cash' }, query }, { json(value) { result = value; } }); return result; };
 const query = { from: '2026-10-01', to: '2026-10-02' };
 assert.equal((await call('/', query)).data[0].balance, 35, 'Chart shows period movement in base currency');

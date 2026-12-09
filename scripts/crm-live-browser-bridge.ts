@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createServer } from 'node:http'
 import { createEvent, readBody } from 'h3'
-import handler from '../server/api/crm/[...path]'
+import handler from '../apps/crm/server/api/crm/[...path]'
 import { pool } from '../server/db'
 import { prisma } from '../server/prisma'
 

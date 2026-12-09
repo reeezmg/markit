@@ -4,16 +4,16 @@ import { Prisma } from '@prisma/client'
 import { test } from 'node:test'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
-import { defaultCrmSettings, normalizeCrmRecord, normalizeCrmSettings, crmPhone, crmScore, crmCsv, parseCrmCsv, crmClientLocation, crmKinds, type CrmSalesRule } from '../utils/crm'
+import { defaultCrmSettings, normalizeCrmRecord, normalizeCrmSettings, crmPhone, crmScore, crmCsv, parseCrmCsv, crmClientLocation, crmKinds, type CrmSalesRule } from '../apps/crm/utils/crm'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { crmWhere, crmList, crmRow, saveCrmRecord, saveCrmSettings, archiveCrmRecords } from '../server/utils/crm'
-import { crmImport, crmReadForActor, linkCrmDocument } from '../server/utils/crm-workflows'
-import { processCrmReminders } from '../server/utils/crm-reminders'
-import handler from '../server/api/crm/[...path]'
-import cron from '../server/api/cron/crm.get'
+import { crmWhere, crmList, crmRow, saveCrmRecord, saveCrmSettings, archiveCrmRecords } from '../apps/crm/server/features/crm/shared/crm'
+import { crmImport, crmReadForActor, linkCrmDocument } from '../apps/crm/server/features/crm/shared/crm-workflows'
+import { processCrmReminders } from '../apps/crm/server/features/crm/shared/crm-reminders'
+import handler from '../apps/crm/server/api/crm/[...path]'
+import cron from '../apps/crm/server/api/cron/crm.get'
 import { pool } from '../server/db'
 import { crmFixture } from './crm-fixture'
-import { processCrmSalesRules, crmSalesEventChanged } from '../server/utils/crm-sales-rules'
+import { processCrmSalesRules, crmSalesEventChanged } from '../apps/crm/server/features/crm/shared/crm-sales-rules'
 const manager={companyId:'a',userId:'manager',role:'manager',manager:true},sales={...manager,userId:'sales',role:'user',manager:false}
 const contact={name:'Alex',email:'alex@example.com',phone:'+919876543210',ownerId:'sales',source:'Other',tags:[],lifecycle:'LEAD',leadStatus:'QUALIFIED'}
 const salesRule=(patch:Partial<CrmSalesRule>={}):CrmSalesRule=>({key:'quote_sent',name:'Sent quote → proposal',enabled:true,event:'QUOTE_SENT',pipelineKey:'sales',fromStageKey:'',stageKey:'proposal',forwardOnly:true,lossReason:'',...patch})
@@ -162,7 +162,7 @@ test('Retired leads and business account links open the shared client directory 
 })
 
 test('Contacts reuse the client page and physical CRM columns remain excluded from generated client operations',()=>{
-  assert(!existsSync('pages/crm/contacts/index.vue'));assert(!existsSync('pages/crm/contacts/[contactId].vue'))
+  assert(!existsSync('apps/crm/pages/crm/contacts/index.vue'));assert(!existsSync('apps/crm/pages/crm/contacts/[contactId].vue'))
   assert(!/^model CrmContact\s*\{/m.test(readFileSync('schema.zmodel','utf8')))
   const membership=Prisma.dmmf.datamodel.models.find(model=>model.name==='CompanyClient')!
   for(const name of ['crmData','crmVersion'])assert(!membership.fields.some(field=>field.name===name),'Generated client reads must not select '+name)

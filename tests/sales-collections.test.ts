@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import { deferred, harness, read } from './billing/harness'
 
-const file = 'pages/erp/sales.vue'
+const file = 'apps/erp/pages/erp/sales.vue'
 const { descriptor, errors } = parse(read(file), { filename: file })
 assert.deepEqual(errors, [])
 compileScript(descriptor, { id: 'sales' })
 assert.deepEqual(compileTemplate({ source: descriptor.template!.content, filename: file, id: 'sales' }).errors, [])
-const modalFile = 'components/Billing/CreditReceiptModal.vue'
+const modalFile = 'apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue'
 const modal = parse(read(modalFile), { filename: modalFile })
 assert.deepEqual(modal.errors, [])
 compileScript(modal.descriptor, { id: 'credit-modal' })

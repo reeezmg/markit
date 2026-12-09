@@ -16,7 +16,7 @@ const handlers = [
 
 function harness(name: string, profile = false, override?: string, extra: Record<string,any> = {}) {
   const path = override || (profile ? process.env.SETTINGS_PROFILE_SOURCE || 'pages/settings/index.vue'
-    : process.env.SETTINGS_STORE_SOURCE || 'pages/settings/store.vue');
+    : process.env.SETTINGS_STORE_SOURCE || 'features/settings/shared/components/CompanyStoreSettings.vue');
   const source = readFileSync(path, 'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast = ts.createSourceFile('settings.ts', source, ts.ScriptTarget.Latest, true);
   const statement = ast.statements.find(node => name === 'companyInfoWatcher'
@@ -62,7 +62,7 @@ function harness(name: string, profile = false, override?: string, extra: Record
 }
 
 for(const failed of [false,true])test(`product input settings: ${failed?'rejects without session changes':'single atomic save retains submitted toggles'}`,async t=>{
- const current=harness('onInputChange',false,'pages/settings/products.vue',{
+ const current=harness('onInputChange',false,'apps/erp/features/erp/settings/components/ErpProductsSettings.vue',{
   productInputs:[{key:'brand',value:false}],variantInputs:[{key:'qty',value:false}],
   savedBillingUnits:ref(['Nos','Kg']),savedSizeLabels:ref(['Size','Shade']),
   productDimensionFlag:ref(true),sizeDimensionFlag:ref(true),
@@ -81,7 +81,7 @@ for(const failed of [false,true])test(`product input settings: ${failed?'rejects
 
 test('account settings retry clears stale errors and merges only the edited mapping section',async()=>{
  const calls:any[]=[];const state={mappings:{cash:'edited-cash',bank:'stale-bank'}};
- const current=harness('saveMapping',false,'pages/settings/account.vue',{
+ const current=harness('saveMapping',false,'apps/finance/features/accountant/settings/components/FinanceAccountSettings.vue',{
   busy:ref(''),error:ref('Previous failure'),api:{companyId:ref('fixture-company')},state:()=>state,
   request:async(method:string,path:string,body:any)=>{calls.push({method,path,body});return{mappings:{cash:'saved-cash',bank:'latest-bank'},enabled:true};},
  });
@@ -94,7 +94,7 @@ test('account settings retry clears stale errors and merges only the edited mapp
 for (const [page, name, loading] of [
   ['numbering', 'onPrefixSave', 'isUpdatingPrefixes'],
 ] as const) for (const failed of [false,true]) test(`${page}: ${failed?'rejected':'delayed'} persistence controls loading/session/success`,async t=>{
-  const current=harness(name,false,`pages/settings/${page}.vue`);t.after(current.resolve);
+  const current=harness(name,false,'apps/erp/features/erp/settings/components/ErpNumberingSettings.vue');t.after(current.resolve);
   const save=Promise.resolve(current.run());
   assert.equal(current.writes.length,1);
   assert.equal(current.notices.length,0,'No success before persistence');

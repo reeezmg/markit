@@ -2,11 +2,11 @@
     "extends": "./tsconfig.reports.json",
     "include": [
         "loan-globals.d.ts", "investor-globals.d.ts",
-        "../components/Investments/SettingsPage.vue", "../components/Investments/DirectoryPage.vue", "../components/Investments/ProfileModal.vue",
-        "../components/Investments/AllocationPage.vue",
-        "../components/Investments/MovementsPage.vue", "../components/Investments/MovementModal.vue",
-        "../components/Investments/LedgerTable.vue", "../components/Investments/InvestorAccountPage.vue",
-        "../server/utils/accountant/investors.ts", "../server/utils/accountant/investor-profits.ts",
+        "../apps/finance/features/investments/settings/components/InvestmentsSettingsPage.vue", "../apps/finance/features/investments/investors/index/components/InvestmentsDirectoryPage.vue", "../apps/finance/features/investments/shared/components/InvestmentsProfileModal.vue",
+        "../apps/finance/features/investments/allocate/components/InvestmentsAllocationPage.vue",
+        "../apps/finance/features/investments/shared/components/InvestmentsMovementsPage.vue", "../apps/finance/features/investments/shared/components/InvestmentsMovementModal.vue",
+        "../apps/finance/features/investments/shared/components/InvestmentsLedgerTable.vue", "../apps/finance/features/investments/investors/[investorId]/components/InvestmentsInvestorAccountPage.vue",
+        "../apps/finance/server/features/accountant/shared/investors.ts", "../apps/finance/server/features/accountant/shared/investor-profits.ts",
         "investor-flow-fixture.ts", "investor-flow.test.ts", "investor-capital.test.ts", "investor-share-payments.test.ts"
     ]
 }

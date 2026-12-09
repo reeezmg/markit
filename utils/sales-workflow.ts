@@ -15,6 +15,5 @@ export function salesMenu(includeInvoicing: boolean) {
             { label: 'Retainer invoices', to: '/erp/retainer-invoices' },
             { label: 'Payments received', to: '/erp/payments' },
         ] : []),
-        { label: 'Settings', to: '/erp/settings' },
     ].map(link => ({ ...link, exact: link.to === '/erp/billing' }));
 }

@@ -8,7 +8,7 @@ import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
 
 test('Receive/Pay page edits/deletes source records and retains input on failure',async()=>{
-  const descriptor=parse(readFileSync('components/Accountant/MoneyPage.vue','utf8')).descriptor;
+  const descriptor=parse(readFileSync('apps/finance/features/accountant/[view]/components/AccountantMoneyPage.vue','utf8')).descriptor;
   const compiled=compileScript(descriptor,{id:'money-source'});
   assert.deepEqual(compileTemplate({source:descriptor.template!.content,filename:'MoneyPage.vue',id:'money-source',compilerOptions:{bindingMetadata:compiled.bindings}}).errors,[]);
   const requests:any[]=[];let fail=false;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { recordBillReceipt, reverseBillReceipt, assertNoBillReceipts, receiptBill } from '../server/utils/bill-receipts'
-import { billOutstanding, billCreditCents, moneyCents, receiptStatus, reversedReceiptStatus, receiptInput, preserveCreditTender } from '../utils/bill-credit'
+import { recordBillReceipt, reverseBillReceipt, assertNoBillReceipts, receiptBill } from '../apps/erp/server/features/erp/billing/bill-receipts'
+import { billOutstanding, billCreditCents, moneyCents, receiptStatus, reversedReceiptStatus, receiptInput, preserveCreditTender } from '../apps/erp/features/erp/billing/shared/utils/bill-credit'
 
 // Transaction-aware in-memory adapter executes the real service and captures its
 // journals. No connection, source record or database schema is changed.

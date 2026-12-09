@@ -1,8 +1,38 @@
 {
   "compilerOptions": {
-    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "strictNullChecks": true,
-    "skipLibCheck": true, "noEmit": true, "allowSyntheticDefaultImports": true,
-    "baseUrl": "..", "paths": { "~/*": ["./*"] }, "types": ["node"]
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strictNullChecks": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": "..",
+    "paths": {
+      "~/*": [
+        "./*"
+      ]
+    },
+    "types": [
+      "node"
+    ]
   },
-  "include": ["connect-whatsapp-globals.d.ts", "../server/utils/connect-whatsapp*.ts", "../server/utils/whatsapp-notification*.ts", "../utils/whatsapp-notifications.ts", "../server/api/whatsapp-notifications/*.ts", "../server/api/cron/whatsapp-notifications.get.ts", "../server/api/connect/whatsapp/*.ts", "../components/Connect/*.vue", "../pages/connect.vue", "../pages/connect/**/*.vue"]
+  "include": [
+    "connect-whatsapp-globals.d.ts",
+    "../apps/connect/server/features/connect/whatsapp/connect-whatsapp*.ts",
+    "../apps/connect/server/features/connect/whatsapp/whatsapp-usage.ts",
+    "../apps/connect/server/api/whatsapp-usage.get.ts",
+    "../apps/connect/server/api/whatsapp/*.ts",
+    "../server/utils/whatsapp-notification*.ts",
+    "../apps/connect/server/features/connect/whatsapp/whatsapp-notification*.ts",
+    "../apps/connect/features/connect/whatsapp/utils/whatsapp-notifications.ts",
+    "../apps/connect/server/api/whatsapp-notifications/*.ts",
+    "../apps/connect/server/api/cron/whatsapp-notifications.get.ts",
+    "../apps/connect/server/api/connect/whatsapp/*.ts",
+    "../components/Connect/*.vue",
+    "../apps/connect/features/connect/instagram/components/*.vue",
+    "../apps/connect/features/connect/whatsapp/components/*.vue",
+    "../apps/connect/pages/connect.vue",
+    "../apps/connect/pages/connect/**/*.vue"
+  ]
 }

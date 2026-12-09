@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import ExcelJS from 'exceljs';
-import { createLedgerExcel, createLedgerPdf, type LedgerExport } from '../utils/account-ledger-export.client';
+import { createLedgerExcel, createLedgerPdf, type LedgerExport } from '../apps/finance/features/accountant/[view]/utils/account-ledger-export.client';
 
 const report: LedgerExport = {
   companyName: 'Ledger Test Company', account: { name: 'Primary Bank', code: 'BANK-01', accountType: 'BANK', currency: 'INR', bankName: 'Test Bank', accountNumber: '001234', routingNumber: 'TEST0001' },

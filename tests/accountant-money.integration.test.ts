@@ -19,9 +19,9 @@ try{
  await sql('ALTER TABLE accountant_v2_manual_journal_lines ADD COLUMN distributor_id text, ADD COLUMN source_parties jsonb');
  url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
  db=(await import('../server/prisma')).prisma;
- const {runAccountant}=await import('../server/utils/accountant/context');
- const {moneyRouter}=await import('../server/utils/accountant/money');
- const {accountingAccountRouter}=await import('../server/utils/accountant/accounts');
+ const {runAccountant}=await import('../apps/finance/server/features/accountant/shared/context');
+ const {moneyRouter}=await import('../apps/finance/server/features/accountant/shared/money');
+ const {accountingAccountRouter}=await import('../apps/finance/server/features/accountant/shared/accounts');
  const call=(router:any,method:string,path:string,body:any={},companyId='a',role='manager',query:any={})=>runAccountant({companyId,userId:'tester',role},async()=>{let result:any;const res={json(v:any){result=v;return res;},status(){return res;}};await router.dispatch(method,path,{user:{companyId,userId:'tester',role},body,query,params:{}},res);return result;});
  const options=await call(moneyRouter,'GET','/options');
  assert.equal(options.people.length,3);assert.ok(!options.people.some((p:any)=>p.id==='foreign'));

@@ -1,4 +1,4 @@
-Transform the target list page's table to match the standard storetools table pattern used in `pages/erp/sales.vue` and `pages/distributor/purchase-return.vue`.
+Transform the target list page's table to match the standard storetools table pattern used in `apps/erp/pages/erp/sales.vue` and `apps/erp/pages/distributor/purchase-return.vue`.
 
 ## Steps
 

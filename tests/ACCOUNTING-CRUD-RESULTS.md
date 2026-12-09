@@ -66,7 +66,7 @@ Valuation is remaining quantity ? current variant purchase price, effective at t
 reconciliation date. It does not reconstruct historical FIFO or past stock balances.
 
 Broader validation limitations: Accountant TypeScript check reports TS2347 in
-`server/utils/accountant/accounts.ts:152` and `erp.ts:17`, and TS2353 for `paidAmount`
+`apps/finance/server/features/accountant/shared/accounts.ts:152` and `erp.ts:17`, and TS2353 for `paidAmount`
 in `server/utils/distributorPayment.middleware.ts:40`, outside this stock change.
 ZenStack wrote and validated `prisma/schema.prisma`, but client regeneration hit a
 Windows lock on `query_engine-windows.dll.node` (EPERM). Stock control uses SQL and

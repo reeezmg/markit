@@ -1,9 +1,9 @@
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
-import { createEcommOrder } from '../server/utils/ecomm-order-create'
-import { cancelEcommOrder } from '../server/utils/ecomm-order-cancel'
-import { couponDiscount, eligibleCoupons } from '../server/utils/ecomm-coupons'
+import { createEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-create'
+import { cancelEcommOrder } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-cancel'
+import { couponDiscount, eligibleCoupons } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-coupons'
 
 /**
  * Exercises manual order creation against the real database.

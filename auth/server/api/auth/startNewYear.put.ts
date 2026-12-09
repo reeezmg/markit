@@ -1,8 +1,6 @@
-export default eventHandler(async (event) => {
-    const session = await useAuthSession(event);
-    const { closingDate } = await readBody(event);
-    await session.update({
-        closingDate
-    });
-    return session;
+import { createError, defineEventHandler } from 'h3';
+
+export default defineEventHandler(async event => {
+  await useAuthSession(event);
+  throw createError({ statusCode: 410, statusMessage: 'Use Finance year-end closing. The legacy closing-date setting is retired.' });
 });

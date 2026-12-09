@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { accountingMoneyActivity } from '../server/utils/report-accounting';
+import { accountingMoneyActivity } from '../apps/erp/server/features/reports/shared/report-accounting';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 });
 const db = await pool.connect();

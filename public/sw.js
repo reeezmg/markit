@@ -1,40 +1,4 @@
-// ===================================================
-// ✅ Firebase Imports (Safe)
-// ===================================================
-try {
-  importScripts(
-    'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
-    'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'
-  );
-
-  firebase.initializeApp({
-    apiKey: "AIzaSyBIdT1rcRgxGuPbIE8o3iHellO306YXWvU",
-    authDomain: "markit-e2b0e.firebaseapp.com",
-    projectId: "markit-e2b0e",
-    storageBucket: "markit-e2b0e.appspot.com",
-    messagingSenderId: "1024139443483",
-    appId: "1:1024139443483:web:df6200650e2c956c54e7be"
-  });
-
-  const messaging = firebase.messaging();
-
-  messaging.onBackgroundMessage((payload) => {
-    console.log('[SW] Background message:', payload);
-    self.registration.showNotification(payload.data.title || 'Markit', {
-      body: payload.data.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      data: payload.data.url || '/'
-    });
-  });
-} catch (err) {
-  console.warn('[SW] Firebase Messaging not initialized:', err);
-}
-
-// ===================================================
-// ✅ Cache Configuration
-// ===================================================
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_NAME = `markit-${CACHE_VERSION}`;
 const OFFLINE_URL = '/nonetwork.html';
 
@@ -138,27 +102,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 // ===================================================
-// ✅ Notification Click Event
-// ===================================================
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const targetUrl = event.notification.data || '/';
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let client of windowClients) {
-        if (client.url.includes(targetUrl) && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
-      }
-    })
-  );
-});
-
-// ===================================================
-// ✅ Optional: Message Event for SKIP_WAITING
+// Service worker update messages
 // ===================================================
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {

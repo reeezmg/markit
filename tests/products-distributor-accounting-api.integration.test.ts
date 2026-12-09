@@ -111,10 +111,10 @@ try {
     return handler(event);
   }
   const handlers=await Promise.all([
-    import('../server/api/products/save-batch.post'),import('../server/api/products/update.post'),import('../server/api/products/delete.post'),
-    import('../server/api/purchaseorder/update.post'),import('../server/api/purchasereturn/create.post'),import('../server/api/purchasereturn/update.put'),
-    import('../server/api/purchasereturn/[id].delete'),import('../server/api/distributor/payments.post'),import('../server/api/distributor/payments/[id].put'),
-    import('../server/api/distributor/payments/[id].delete'),import('../server/api/distributor/credits.post'),import('../server/api/distributor/credits/[id].put'),import('../server/api/distributor/credits/[id].delete')
+    import('../apps/erp/server/api/products/save-batch.post'),import('../apps/erp/server/api/products/update.post'),import('../apps/erp/server/api/products/delete.post'),
+    import('../apps/erp/server/api/purchaseorder/update.post'),import('../apps/erp/server/api/purchasereturn/create.post'),import('../apps/erp/server/api/purchasereturn/update.put'),
+    import('../apps/erp/server/api/purchasereturn/[id].delete'),import('../apps/erp/server/api/distributor/payments.post'),import('../apps/erp/server/api/distributor/payments/[id].put'),
+    import('../apps/erp/server/api/distributor/payments/[id].delete'),import('../apps/erp/server/api/distributor/credits.post'),import('../apps/erp/server/api/distributor/credits/[id].put'),import('../apps/erp/server/api/distributor/credits/[id].delete')
   ]);
   const [batch,editProduct,deleteProduct,editPO,createReturn,editReturn,deleteReturn,createPay,editPay,deletePay,createCredit,editCredit,deleteCredit]=handlers.map(m=>m.default);
   const journalBaseline=(await db.query('SELECT id FROM accountant_v2_manual_journals WHERE company_id=$1',[f.company_id])).rows.map(r=>r.id);
@@ -178,9 +178,9 @@ try {
   await call(deleteCredit,'DELETE',`/api/distributor/credits/${credit.id}`,{},credit.id);
   await movement({STOCK:1200,OTHER_CURRENT_ASSET:120,ACCOUNTS_PAYABLE:-1320},'delete distributor receipt');
   const billId=randomUUID();fixtureIds.add(billId);
-  const createBill=(await import('../server/api/bill/create.post')).default;
-  const updateBill=(await import('../server/api/bill/update.post')).default;
-  const deleteBill=(await import('../server/api/billSale/deleteBill.post')).default;
+  const createBill=(await import('../apps/erp/server/api/bill/create.post')).default;
+  const updateBill=(await import('../apps/erp/server/api/bill/update.post')).default;
+  const deleteBill=(await import('../apps/erp/server/api/billSale/deleteBill.post')).default;
   await call(createBill,'POST','/api/bill/create',{uuid:billId,companyId:f.company_id,userId:f.user_id,billPoints:0,returnedItems:[],items:[{id:itemId,variantId,qty:1}],payload:{
     subtotal:150,grandTotal:150,discount:0,discountType:'percentage',returnAmt:0,paymentMethod:'Cash',paymentStatus:'PAID',type:'BILL',createdAt:date,
     company:{connect:{id:f.company_id}},entries:{create:[{name:product.name,qty:1,rate:150,value:150,discount:0,tax:0,return:false,category:{connect:{id:f.category_id}},variant:{connect:{id:variantId}},item:{connect:{id:itemId}}}]}}});

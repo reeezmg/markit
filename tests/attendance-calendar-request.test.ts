@@ -1,7 +1,7 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { attendanceCalendarStatus } from '../utils/attendance-status'
-import { saveAttendanceRequest, cancelAttendanceRequest, assertAttendanceManager } from '../server/utils/attendance-request'
+import { attendanceCalendarStatus } from '../apps/payroll/features/users/attendance/utils/attendance-status'
+import { saveAttendanceRequest, cancelAttendanceRequest, assertAttendanceManager } from '../apps/payroll/server/features/users/shared/attendance-request'
 
 test('calendar distinguishes recorded status, off days, leave, future and open punches', () => {
     const base = { date: '2026-09-28', today: '2026-09-29', hasPunch: false, openPunch: false, shift: { workDays: ['MONDAY'] } }

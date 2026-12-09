@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { dailyReportBlock, type DailyReportBlock } from '../server/utils/report-daily-blocks';
-import { dailyReport, dailyExportReport } from '../server/utils/report-daily';
+import { dailyReportBlock, type DailyReportBlock } from '../apps/erp/server/features/reports/daily/report-daily-blocks';
+import { dailyReport, dailyExportReport } from '../apps/erp/server/features/reports/daily/report-daily';
 
 // SELECT-only benchmark of the production loaders. No business records are saved.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10,

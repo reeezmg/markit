@@ -16,7 +16,7 @@ test('Chrome desktop/mobile: full-page distributor form defaults, edit choices, 
   assert.ok(browser, 'Install Chrome/Edge or set DISTRIBUTOR_TEST_BROWSER');
   const entry = `
     import * as Vue from 'vue';
-    import Form from './components/Distributor/Form.vue';
+    import Form from './features/distributor/shared/components/DistributorForm.vue';
     const {ref,reactive,h,nextTick}=Vue;
     const fields={payable:'ACCOUNTS_PAYABLE',stock:'STOCK',tax:'OTHER_CURRENT_ASSET',cash:'CASH',bank:'BANK',opening:'EQUITY'};
     const accounts=Object.entries(fields).map(([id,accountType])=>({id,accountType,name:id}));
@@ -88,7 +88,7 @@ test('Chrome desktop/mobile: full-page distributor form defaults, edit choices, 
       });
     } }],
   });
-  const css = (await postcss([tailwind({ content: ['components/Distributor/Form.vue', { raw: entry, extension: 'ts' }], theme: { extend: {} } })]).process('@tailwind base; @tailwind utilities;', { from: undefined })).css;
+  const css = (await postcss([tailwind({ content: ['apps/erp/features/distributor/shared/components/DistributorForm.vue', { raw: entry, extension: 'ts' }], theme: { extend: {} } })]).process('@tailwind base; @tailwind utilities;', { from: undefined })).css;
   const server = createServer((_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style><div id="app"></div><pre id="result" hidden>RUNNING</pre><script>' + bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') + '</script>');

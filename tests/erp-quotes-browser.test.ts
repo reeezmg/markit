@@ -23,14 +23,14 @@ test('Chrome: quote and sales order pages retain drafts, preferences, saves, fil
     import SalesOrders from './pages/erp/sales-orders/index.vue';
     import AddSalesOrder from './pages/erp/sales-orders/add.vue';
     import EditSalesOrder from './pages/erp/sales-orders/edit/[orderId].vue';
-    import {quoteTotals} from './utils/erp-quote';
-    import {salesOrderForEditor} from './utils/sales-order';
+    import {quoteTotals} from './features/erp/quotes/shared/utils/erp-quote';
+    import {salesOrderForEditor} from './features/erp/shared/utils/sales-order';
     import AddQuote from './pages/erp/quotes/add.vue';
     import EditQuote from './pages/erp/quotes/edit/[quoteId].vue';
     import InvoiceDrafts from './pages/erp/invoice-drafts.vue';
     import PublicQuote from './pages/quote/[token].vue';
-    import {emptyQuotePreferences} from './utils/quote-preferences';
-    import PrintPreview from './components/Quotes/PrintPreview.vue';
+    import {emptyQuotePreferences} from './features/erp/quotes/shared/utils/quote-preferences';
+    import PrintPreview from './features/erp/quotes/shared/components/QuotesPrintPreview.vue';
     let salesOrder=null,salesOrderPreferences=emptyQuotePreferences(),failOrderFirst=true;
     const calls=[],toasts=[];let saved=null,failFirst=true,failStaff=true,failPreferences=true,preferences=emptyQuotePreferences(),publicStatus='SENT';
     const staff={id:'staff',name:'Alex',code:7,email:'alex@example.test'};

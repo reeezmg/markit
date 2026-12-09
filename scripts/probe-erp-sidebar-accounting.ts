@@ -42,7 +42,7 @@ try{
  await probe('Sales change payment method',async()=>{
   const b=(await db.query("SELECT b.id,b.grand_total FROM bills b JOIN accountant_v2_erp_sources s ON s.company_id=b.company_id AND s.source_key='bill:'||b.id AND s.journal_id IS NOT NULL WHERE b.company_id=$1 AND NOT b.deleted AND NOT COALESCE(b.is_markit,false) AND COALESCE(b.type,'BILL')='BILL' AND b.payment_method='Cash' AND b.payment_status='PAID' AND b.grand_total>0 ORDER BY b.id LIMIT 1",[company])).rows[0];assert.ok(b);
   const ledgerBefore=(await db.query('SELECT account_type,direction,amount FROM account_ledger_entries WHERE company_id=$1 AND source_id=$2 ORDER BY id',[company,b.id])).rows;
-  await call((await import('../server/api/billSale/updatePaymentMethod.post')).default,'POST','/api/billSale/updatePaymentMethod',{billId:b.id,companyId:company,paymentMethod:'UPI'});
+  await call((await import('../apps/erp/server/api/billSale/updatePaymentMethod.post')).default,'POST','/api/billSale/updatePaymentMethod',{billId:b.id,companyId:company,paymentMethod:'UPI'});
   const ledgerAfter=(await db.query('SELECT account_type,direction,amount FROM account_ledger_entries WHERE company_id=$1 AND source_id=$2 ORDER BY id',[company,b.id])).rows;
   const newLines=(await db.query(`SELECT a.account_type,l.side,l.amount FROM accountant_v2_erp_sources s JOIN accountant_v2_manual_journal_lines l ON l.journal_id=s.journal_id JOIN accountant_v2_accounting_accounts a ON a.id=l.account_id WHERE s.company_id=$1 AND s.source_key=$2 ORDER BY a.account_type`,[company,'bill:'+b.id])).rows;
   assert.deepEqual(ledgerAfter,ledgerBefore,'Archived ledger remains unchanged');
@@ -51,15 +51,15 @@ try{
   return {defect:false,archiveUnchanged:true,billId:b.id,amount:b.grand_total,newLines};
  });
  await probe('Store cash/bank opening edit',async()=>{
-  const before=await newTotals();await assert.rejects(call((await import('../server/api/accounts/opening-balances.put')).default,'PUT','/api/accounts/opening-balances',{cash:Number(f.cash||0)+100,bank:Number(f.bank||0),openingCashDate:'2026-10-06',openingBankDate:f.opening_bank_date}),{statusCode:410});
+  const before=await newTotals();await assert.rejects(call((await import('../apps/finance/server/api/accounts/opening-balances.put')).default,'PUT','/api/accounts/opening-balances',{cash:Number(f.cash||0)+100,bank:Number(f.bank||0),openingCashDate:'2026-10-06',openingBankDate:f.opening_bank_date}),{statusCode:410});
   assert.deepEqual(await newTotals(),before);return {defect:false,resolvedBy:'Retired route returns 410 without posting.'};
  });
  await probe('Legacy investment create',async()=>{
-  const before=await newTotals();await assert.rejects(call((await import('../server/api/accounts/investments.post')).default,'POST','/api/accounts/investments',{userId:f.user_id,direction:'IN',amount:100,paymentMode:'BANK',status:'COMPLETED',date:'2026-10-06',note:'Rollback workflow verification'}),{statusCode:410});
+  const before=await newTotals();await assert.rejects(call((await import('../apps/finance/server/api/accounts/investments.post')).default,'POST','/api/accounts/investments',{userId:f.user_id,direction:'IN',amount:100,paymentMode:'BANK',status:'COMPLETED',date:'2026-10-06',note:'Rollback workflow verification'}),{statusCode:410});
   assert.deepEqual(await newTotals(),before);return {defect:false,resolvedBy:'Retired route returns 410 without posting.'};
  });
  await probe('New secondary bank opening',async()=>{
-  const before=await newTotals();await assert.rejects(call((await import('../server/api/accounts/banks.post')).default,'POST','/api/accounts/banks',{bankName:'Rollback workflow verification',openingBalance:100,openingBalanceDate:'2026-10-06'}),{statusCode:410});
+  const before=await newTotals();await assert.rejects(call((await import('../apps/finance/server/api/accounts/banks.post')).default,'POST','/api/accounts/banks',{bankName:'Rollback workflow verification',openingBalance:100,openingBalanceDate:'2026-10-06'}),{statusCode:410});
   assert.deepEqual(await newTotals(),before);return {defect:false,resolvedBy:'Retired route returns 410 without posting.'};
  });
  await probe('Client delete bill bypasses deletion service',async()=>{
@@ -70,8 +70,8 @@ try{
   const stock=async()=> (await db.query('SELECT i.id,i.qty,i.sold_qty FROM items i JOIN entries e ON e.item_id=i.id WHERE e.bill_id=$1 ORDER BY i.id',[b.id])).rows;
   const oldLedger=async()=> (await db.query('SELECT id,account_type,direction,amount FROM account_ledger_entries WHERE company_id=$1 AND source_id=$2 ORDER BY id',[company,b.id])).rows;
   const beforeStock=await stock(),beforeLedger=await oldLedger();
-  assert.ok(fs.readFileSync('pages/client/index.vue','utf8').includes("$fetch('/api/billSale/deleteBill'"),'Client page must use the full deletion service');
-  await call((await import('../server/api/billSale/deleteBill.post')).default,'POST','/api/billSale/deleteBill',{billId:b.id,companyId:company});
+  assert.ok(fs.readFileSync('apps/crm/pages/client/index.vue','utf8').includes("$fetch('/api/billSale/deleteBill'"),'Client page must use the full deletion service');
+  await call((await import('../apps/erp/server/api/billSale/deleteBill.post')).default,'POST','/api/billSale/deleteBill',{billId:b.id,companyId:company});
   await db.query('SET CONSTRAINTS ALL IMMEDIATE');await db.query('SET CONSTRAINTS ALL DEFERRED');
   const afterStock=await stock(),afterLedger=await oldLedger();
   assert.deepEqual(afterLedger,beforeLedger,'Client deletion preserves the archived ledger');
@@ -85,7 +85,7 @@ try{
  await probe('Offline stock adjustment repeated request',async()=>{
   const item=(await db.query(`SELECT i.id,i.qty,i.sold_qty FROM items i JOIN variants v ON v.id=i.variant_id WHERE i.company_id=$1 AND i.qty>=2 AND v.p_price>0 ORDER BY i.id LIMIT 1`,[company])).rows[0];
   assert.ok(item,'Physical stock required for offline adjustment probe');
-  const handler=(await import('../server/api/bill/offline.post')).default;
+  const handler=(await import('../apps/erp/server/api/bill/offline.post')).default;
   const before=await newTotals(),payload={requestId:'offline-probe-retry',companyId:company,items:[{id:item.id,qty:1}],returnedItems:[]};
   await call(handler,'POST','/api/bill/offline',payload);
   const first=(await db.query('SELECT qty,sold_qty FROM items WHERE id=$1',[item.id])).rows[0];

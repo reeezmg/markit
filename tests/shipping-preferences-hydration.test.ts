@@ -9,7 +9,7 @@ import {renderToString} from '@vue/server-renderer';
 import {QueryClient,VueQueryPlugin,useQuery,dehydrate,hydrate} from '@tanstack/vue-query';
 
 function payment(server:boolean,client:QueryClient){
-  const source=readFileSync(process.env.SHIPPING_PAGE_SOURCE || 'pages/ecommerce-cms/shipping.vue','utf8');
+  const source=readFileSync(process.env.SHIPPING_PAGE_SOURCE || 'apps/storefront/pages/ecommerce-cms/shipping.vue','utf8');
   const descriptor=parse(source,{filename:'payment.vue'}).descriptor;
   const script=compileScript(descriptor,{id:'payment-fixture'}).content;
   const js=ts.transpileModule(script,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText

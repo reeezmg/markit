@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultShiftPolicy, shiftForDate } from '../utils/shift-policy'
-import { openOvernightAttendance, overnightAttendanceWindow } from '../utils/overnight-attendance'
-import { validateShiftSettings, appendShiftVersion } from '../server/utils/shift-settings'
-import { validateLeave } from '../server/utils/leave-settings'
-import { computeUserLine, evaluateAttendanceDay, shiftHoursOf, type DayInput } from '../server/utils/payroll'
-import { buildShiftCalendar } from '../server/utils/shift-calendar'
+import { defaultShiftPolicy, shiftForDate } from '../apps/payroll/features/users/shared/utils/shift-policy'
+import { openOvernightAttendance, overnightAttendanceWindow } from '../apps/payroll/features/users/attendance/utils/overnight-attendance'
+import { validateShiftSettings, appendShiftVersion } from '../apps/payroll/server/features/users/shared/shift-settings'
+import { validateLeave } from '../apps/payroll/server/features/users/shared/leave-settings'
+import { computeUserLine, evaluateAttendanceDay, shiftHoursOf, type DayInput } from '../apps/payroll/server/features/users/shared/payroll'
+import { buildShiftCalendar } from '../apps/payroll/server/features/users/shared/shift-calendar'
 
 const at = (day: string, time = '00:00') => new Date(`${day}T${time}:00`)
 const policy = (rules: Record<string, unknown> = {}) => ({ ...defaultShiftPolicy, ...rules })

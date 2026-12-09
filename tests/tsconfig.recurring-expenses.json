@@ -4,11 +4,11 @@
   "include": [
     "../.nuxt/**/*.d.ts",
     "../layouts/default.vue",
-    "../pages/erp/recurring-expenses.vue",
-    "../utils/recurring-expenses.ts",
-    "../server/utils/recurring-expenses.ts",
-    "../server/api/accounts/recurring-expenses/**/*.ts",
-    "../server/api/cron/recurring-expenses.get.ts",
+    "../apps/erp/pages/erp/recurring-expenses.vue",
+    "../apps/erp/features/erp/recurring-expenses/utils/recurring-expenses.ts",
+    "../apps/erp/server/features/erp/recurring-expenses/recurring-expenses.ts",
+    "../apps/finance/server/api/accounts/recurring-expenses/**/*.ts",
+    "../apps/erp/server/api/cron/recurring-expenses.get.ts",
     "./recurring-expenses*.ts"
   ]
 }

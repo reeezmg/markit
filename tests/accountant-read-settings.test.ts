@@ -18,7 +18,7 @@ function route(path:string,router:string,url:string,bindings:Record<string,any>)
 }
 for(const existing of [false,true])test(`accounting preference GET uses reads only (${existing?'saved':'default'} settings)`,async()=>{
   const saved={id:'fixture-preference',companyId:'branch',fyStartMonth:10,allowSelfApproval:true};let output:any;
-  const handler=route('server/utils/accountant/management.ts','accountantManagementRouter','/preferences',{
+  const handler=route('apps/finance/server/features/accountant/shared/management.ts','accountantManagementRouter','/preferences',{
     prisma:{accountantPreference:{findUnique:async({where}:any)=>{assert.equal(where.companyId,'branch');return existing?saved:null;},
       upsert:async()=>{throw Error('GET attempted a preference upsert');}}},
   });
@@ -28,14 +28,14 @@ for(const existing of [false,true])test(`accounting preference GET uses reads on
     journalApprovalType:'NONE',allowSelfApproval:false,unrealizedGainAccountId:null,unrealizedLossAccountId:null,journalCustomFields:[]});assert.equal(output.id,undefined);}
 });
 for(const existing of [false,true])test(`investment settings GET never provisions an account (${existing?'configured':'unconfigured'})`,async()=>{
-  const source=readFileSync(file('server/utils/accountant/investor-profits.ts'),'utf8'),ast=ts.createSourceFile('profit.ts',source,ts.ScriptTarget.Latest,true);
+  const source=readFileSync(file('apps/finance/server/features/accountant/shared/investor-profits.ts'),'utf8'),ast=ts.createSourceFile('profit.ts',source,ts.ScriptTarget.Latest,true);
   const functions=ast.statements.filter(node=>ts.isFunctionDeclaration(node)&&['investmentSettings','readInvestmentSettings'].includes(node.name?.text||'')).map(node=>node.getText(ast)).join('\n');
   const account={id:'distribution',category:'EQUITY'};let excluded:any,output:any;
   const db={auditLog:{findFirst:async()=>existing?{after:{accountId:account.id}}:null},company:{findUnique:async()=>({currency:'INR'})},
     accountingAccount:{findFirst:async()=>null,create:async()=>{throw Error('GET attempted to provision an investment account');},
       findMany:async({where}:any)=>{excluded=where.id.notIn;return [account];}}};
   const helpers=evaluate(functions+`;return {investmentSettings,readInvestmentSettings:typeof readInvestmentSettings==='function'?readInvestmentSettings:undefined};`,{db,fundingAccount:async(id:string)=>{assert.equal(id,account.id);return account;}});
-  const handler=route('server/utils/accountant/investor-profits.ts','investorProfitRouter','/settings',{
+  const handler=route('apps/finance/server/features/accountant/shared/investor-profits.ts','investorProfitRouter','/settings',{
     ...helpers,db,query:async()=>[{accounts:null},{accounts:{capital:'individual-capital',profit:null}}],
   });
   await handler({}, {json:(value:any)=>{output=value;}});

@@ -1,11 +1,11 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { accountingReport } from '../server/utils/report-accounting';
-import { dailySourceSections, type DailyReportContext } from '../server/utils/report-daily';
-import { dailyReportBlock } from '../server/utils/report-daily-blocks';
-import { reportSections } from '../server/utils/report-query';
-import { accountingFundMovement } from '../server/utils/report-fund-movement';
+import { accountingReport } from '../apps/erp/server/features/reports/shared/report-accounting';
+import { dailySourceSections, type DailyReportContext } from '../apps/erp/server/features/reports/daily/report-daily';
+import { dailyReportBlock } from '../apps/erp/server/features/reports/daily/report-daily-blocks';
+import { reportSections } from '../apps/erp/server/features/reports/shared/report-query';
+import { accountingFundMovement } from '../apps/erp/server/features/reports/shared/report-fund-movement';
 
 // Compare optimized SELECTs with the previous joins on the same database snapshot.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });

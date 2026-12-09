@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
 import { ref } from 'vue'
-import { customPaymentTerm, invoicePaymentTerms, newPaymentTerm, paymentTermDueDate, savedPaymentTerms } from '../utils/invoice-payment-terms'
-import { addInvoicePaymentTerm, readInvoicePaymentTerms } from '../server/utils/invoice-payment-terms'
+import { customPaymentTerm, invoicePaymentTerms, newPaymentTerm, paymentTermDueDate, savedPaymentTerms } from '../apps/erp/features/erp/shared/utils/invoice-payment-terms'
+import { addInvoicePaymentTerm, readInvoicePaymentTerms } from '../apps/erp/server/features/erp/billing/invoice-payment-terms'
 import { harness, plain } from './billing/harness'
 import { pool } from '../server/db'
 
@@ -37,7 +37,7 @@ function component(overrides: Record<string, any> = {}) {
     scope: { fetch: async (url: string, options: any) => { calls.push({ url, ...options }); throw Error('Simulated save failure') } },
     invoicePaymentTerms, customPaymentTerm, newPaymentTerm, paymentTermDueDate, ...overrides,
   }
-  const h = harness('components/Billing/PaymentTerms.vue', ['options', 'selectedTerm', 'filteredOptions', 'selectTerm', 'syncInvoiceDate', 'openNewTerm', 'saveTerm'], state)
+  const h = harness('apps/erp/features/erp/shared/components/BillingPaymentTerms.vue', ['options', 'selectedTerm', 'filteredOptions', 'selectTerm', 'syncInvoiceDate', 'openNewTerm', 'saveTerm'], state)
   return { ...h, calls }
 }
 

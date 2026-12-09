@@ -41,10 +41,10 @@ try {
   (prisma.expense as any).findUnique = async (args: any) => own.has(args.where.id)
     ? (await db.query('SELECT company_id AS "companyId" FROM expenses WHERE id=$1', [args.where.id])).rows[0] ?? null : originalFind(args);
   const middleware = (await import('../server/middleware/company-request')).default;
-  const create = (await import('../server/api/accounts/expenses.post')).default;
-  const update = (await import('../server/api/accounts/expenses/[id].put')).default;
-  const remove = (await import('../server/api/accounts/expenses/[id].delete')).default;
-  const status = (await import('../server/api/accounts/expenses/status.post')).default;
+  const create = (await import('../apps/finance/server/api/accounts/expenses.post')).default;
+  const update = (await import('../apps/finance/server/api/accounts/expenses/[id].put')).default;
+  const remove = (await import('../apps/finance/server/api/accounts/expenses/[id].delete')).default;
+  const status = (await import('../apps/finance/server/api/accounts/expenses/status.post')).default;
   async function call(handler: any, method: string, companyId: string, body: any, id?: string) {
     const json = JSON.stringify(body), req = Readable.from([Buffer.from(json)]) as any;
     req.headers = { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(json)), 'x-company-id': companyId };

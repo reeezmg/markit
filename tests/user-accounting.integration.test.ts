@@ -29,8 +29,8 @@ try{
  await sql(migration('20260930131000_user_credit_cut_baseline'));
  url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
  prisma=(await import('../server/prisma')).prisma;
- const {runAccountant}=await import('../server/utils/accountant/context');
- const {enableUserAccounting,configureUserAccounting}=await import('../server/utils/accountant/users');
+ const {runAccountant}=await import('../apps/finance/server/features/accountant/shared/context');
+ const {enableUserAccounting,configureUserAccounting}=await import('../apps/finance/server/features/accountant/shared/users');
  const run=(fn:()=>Promise<any>)=>runAccountant({companyId:'a',userId:'manager',role:'manager'},fn,{lockCompany:true});
  await sql("INSERT INTO user_ledger_entries(id,company_id,user_id,type,direction,amount,source_type,source_id) VALUES('old','a','staff','PAYROLL_ACCRUAL','CREDIT',500,'PAYROLL_CYCLE','old-cycle:staff')");
  await sql("INSERT INTO user_ledger_entries(id,company_id,user_id,type,direction,amount,source_type,source_id) VALUES('old-cut','a','staff','CREDIT_BILL_PAYMENT','CREDIT',100,'PAYROLL','old-line')");
@@ -91,7 +91,7 @@ try{
  const serverPool=(await import('../server/db')).pool;const originalConnect=serverPool.connect;
  (serverPool as any).connect=async()=>({query:sql,release(){}});
  try{
-  const ledger=(await import('../server/api/users/ledger.get')).default;
+  const ledger=(await import('../apps/payroll/server/api/users/ledger.get')).default;
   const req=Readable.from([]) as any;req.url='/api/users/ledger';req.method='GET';req.headers={'x-company-id':'a'};
   const event=createEvent(req,{} as any);event.context.authorizedCompanyIds=Promise.resolve(['a']);
   const users=await ledger(event) as any[];

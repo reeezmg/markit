@@ -5,8 +5,9 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { createError } from 'h3';
-import * as shares from '../server/utils/receiptShare';
-import { receiptPdfBuffer } from '../server/utils/receiptPdf';
+import * as shares from '../apps/erp/server/features/receipt/shared/receiptShare';
+import { sendWithWhatsAppUsage } from '../apps/connect/server/features/connect/whatsapp/whatsapp-usage';
+import { receiptPdfBuffer } from '../apps/erp/server/features/receipt/shared/receiptPdf';
 
 const require = createRequire(import.meta.url);
 const pdf = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.3\nfixture\n%%EOF\n').toString('base64');
@@ -25,17 +26,19 @@ function fixture(invoice = false) {
       if (!allowAccess || id !== 'company-a') throw createError({ statusCode: 403 });
       return id;
     } },
-    '~/server/utils/receiptData': { readReceiptData: async (bill: string, companies: string[]) => {
+    '~/apps/erp/server/features/receipt/shared/receiptData': { readReceiptData: async (bill: string, companies: string[]) => {
       calls.push(['read', bill, companies]);
       if (!billExists) throw createError({ statusCode: 404 });
       assert.deepEqual(Array.from(companies), ['company-a']);
       return { companyId: 'company-a' };
     } },
-    '~/server/utils/receiptShare': shares,
+    '~/apps/erp/server/features/receipt/shared/receiptShare': shares,
+    '../../features/connect/whatsapp/whatsapp-usage': { sendWithWhatsAppUsage: (context: any, send: any) => sendWithWhatsAppUsage(context, send, modules['~/server/db'].pool) },
+    '../../features/connect/whatsapp/whatsapp-send-policy': { requireManualWhatsAppOrigin: () => {} },
     '~/server/db': {pool:{query:async(sql:string,values:any[])=>{
       calls.push(['sql',sql,values]);return {rows:sql.includes('SELECT invoice_code')&&invoice?[{invoice_code:'INV-1'}]:[]}
     }}},
-    '~/server/utils/receiptPdf': { receiptPdfBuffer },
+    '~/apps/erp/server/features/receipt/shared/receiptPdf': { receiptPdfBuffer },
     '~/server/utils/r2': {
       uploadBufferToR2: async (...args: any[]) => { calls.push(['upload', ...args]); if (uploadFails) throw Error('Upload failed'); },
       getR2SignedUrl: async (key: string, filename: string) => { calls.push(['sign', key, filename]); return 'https://storage.example/receipt.pdf'; },
@@ -50,7 +53,7 @@ function fixture(invoice = false) {
       process: { env: { WHATSAPP_PHONE_ID: 'test-phone-id', WHATSAPP_TOKEN: 'test-token' } },
       console: { error: () => {} },
       requireAuthSession:async()=>({data:{id:'staff',companyId:'company-a'}}),
-      $fetch: async (_: string, options: any) => { calls.push(['whatsapp', options.body]); if (whatsappFails) throw Error('Provider unavailable'); return { id: 'mock-message' }; },
+      $fetch: async (_: string, options: any) => { calls.push(['whatsapp', options.body]); if (whatsappFails) throw Error('Provider unavailable'); return { messages: [{ id: 'mock-message' }] }; },
     });
     return exports.default;
   }
@@ -102,10 +105,10 @@ test('invoice sending records its own status without changing the invoice or rec
     const f=fixture(true)
     const share=await f.post({body:{billId:'bill-a',companyId:'company-a',pdf}})
     await f.send({body:{receiptId:share.receiptId,companyId:'company-a',phone:'9999999999'}})
-    let audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes('INSERT INTO accountant_v2_accountant_audit'))
+    let audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes("'invoice-send'"))
     assert.equal(JSON.parse(audit[0][2][4]).status,'Sent')
     f.failWhatsApp();await f.send({body:{receiptId:share.receiptId,companyId:'company-a',phone:'9999999999'}})
-    audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes('INSERT INTO accountant_v2_accountant_audit'))
+    audit=f.calls.filter(c=>c[0]==='sql'&&c[1].includes("'invoice-send'"))
     assert.equal(JSON.parse(audit[1][2][4]).status,'Failed')
     for(const call of f.calls.filter(c=>c[0]==='sql'))assert.doesNotMatch(call[1],/(?:UPDATE bills|INSERT INTO payments|UPDATE items)/)
   }finally{if(previous===undefined)delete process.env.RECEIPT_SHARE_SECRET;else process.env.RECEIPT_SHARE_SECRET=previous}

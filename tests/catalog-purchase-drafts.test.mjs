@@ -16,7 +16,7 @@ function javascript(code) {
 function load(file, bindings, tail = '') {
   return new Function(...Object.keys(bindings), javascript(source(file)) + tail)(...Object.values(bindings))
 }
-const links = load('server/utils/purchase-product-links.ts', { createError }, '\nreturn {purchaseProductIds,linkPurchaseProducts}')
+const links = load('apps/erp/server/features/distributor/shared/purchase-product-links.ts', { createError }, '\nreturn {purchaseProductIds,linkPurchaseProducts}')
 const result = rows => ({ rows, rowCount: rows.length })
 
 test('link validation rejects malformed, missing, foreign and reassigned products before writing', async () => {
@@ -54,7 +54,7 @@ test('existing-only batch saves attach under locks and recalculate inside one tr
       if (sql.startsWith('INSERT INTO save_error_requests')) return result([])
       throw Error(`Unexpected query ${sql}`)
     } }
-    const save = load('server/api/products/save-batch.post.ts', {
+    const save = load('apps/erp/server/api/products/save-batch.post.ts', {
       ...links, crypto: { randomUUID }, createError, defineEventHandler: x => x, readBody: async e => e.body,
       pool: { connect: async () => db }, useCompanyRequestSession: async () => ({ data: { companyId: 'owner' } }),
       lockCompanyRequest: async () => {},
@@ -94,7 +94,7 @@ test('new PO with existing products computes totals before creating its payment'
     if (sql.startsWith('SELECT p.id')) return result([])
     throw Error(`Unexpected query ${sql}`)
   } }
-  const save = load('server/api/products/save-batch.post.ts', {
+  const save = load('apps/erp/server/api/products/save-batch.post.ts', {
     ...links, crypto: { randomUUID }, createError, defineEventHandler: x => x, readBody: async e => e.body,
     pool: { connect: async () => db }, useCompanyRequestSession: async () => ({ data: { companyId: 'owner' } }),
     lockCompanyRequest: async () => {}, updatePurchaseAccounting: async () => {},
@@ -109,7 +109,7 @@ test('new PO with existing products computes totals before creating its payment'
 })
 
 test('product and PO search endpoints only read choices in the authorized form company', async () => {
-  for (const file of ['server/api/products/unassigned.get.ts', 'server/api/purchaseorder/options.get.ts']) {
+  for (const file of ['apps/erp/server/api/products/unassigned.get.ts', 'apps/erp/server/api/purchaseorder/options.get.ts']) {
     const calls = []
     const handler = load(file, { defineEventHandler: x => x, getQuery: () => ({ search: 'Shirt' }),
       useCompanyRequestSession: async () => ({ data: { companyId: 'branch' } }),
@@ -125,7 +125,7 @@ test('product and PO search endpoints only read choices in the authorized form c
 })
 
 test('product readers return saved catalog numbers without changing stock or PO ownership', async () => {
-  for (const file of ['server/api/products/by-ids.post.ts', 'server/api/products/[id].get.ts', 'server/api/purchaseorder/[id].get.ts']) {
+  for (const file of ['apps/erp/server/api/products/by-ids.post.ts', 'apps/erp/server/api/products/[id].get.ts', 'apps/erp/server/api/purchaseorder/[id].get.ts']) {
     const queries = []
     const db = { release() {}, async query(sql) {
       queries.push(sql)
@@ -182,7 +182,7 @@ async function editor(query = {}, failSave = false) {
     useSizeLabel: () => ({ defaultSizeLabel: ref('Size') }), uuidv4: randomUUID,
     AwsService: class { async deleteObjects() {} }, console: { log() {}, error() {} },
   }
-  const code = parse(source('pages/products/add.vue')).descriptor.scriptSetup.content
+  const code = parse(source('apps/erp/pages/products/add.vue')).descriptor.scriptSetup.content
   const fn = Object.getPrototypeOf(async function () {}).constructor
   const scope = effectScope()
   const ready = scope.run(() => new fn(...Object.keys(bindings), javascript(code) + `
@@ -259,7 +259,7 @@ test('service products reuse normal product drafts and staging without a separat
 test('removing a selected saved product never invokes the catalog delete endpoint; quantities use purchased amounts', () => {
   const props = { settledMap: new Map(), products: [{ id: 'saved', name: 'Shirt', variants: [{ pprice: 20, items: [{ qty: 2, initialQty: 5 }] }] }], localOnlyIds: ['saved'] }
   const emitted = [], requests = []
-  const code = parse(source('components/AddProduct/Table.vue')).descriptor.scriptSetup.content
+  const code = parse(source('apps/erp/features/products/shared/components/AddProductTable.vue')).descriptor.scriptSetup.content
   const api = new Function('defineProps', 'defineEmits', 'useCompanyScope', 'useRoute', 'useToast', 'useModelCache', 'ref', 'computed', 'watch',
     javascript(code) + '\nreturn {removeProduct,totalAmount}')(
     () => props, () => (...args) => emitted.push(args), () => ({ fetch: (...args) => requests.push(args) }), () => ({ query: {} }), () => ({}), () => ({}), ref, computed, watch,
@@ -271,9 +271,9 @@ test('removing a selected saved product never invokes the catalog delete endpoin
 })
 
 test('existing-product search is a toolbar input before delivery type', () => {
-  const topBar = source('components/AddProduct/TopBar.vue')
-  const addPage = source('pages/products/add.vue')
-  const search = source('components/AddProduct/ExistingProducts.vue')
+  const topBar = source('apps/erp/features/products/shared/components/AddProductTopBar.vue')
+  const addPage = source('apps/erp/pages/products/add.vue')
+  const search = source('apps/erp/features/products/add/components/AddProductExistingProducts.vue')
   assert.ok(topBar.indexOf('<slot name="product-search"') < topBar.indexOf('Delivery Type'))
   assert.match(addPage, /<template #product-search>[\s\S]*?<AddProductExistingProducts/)
   assert.doesNotMatch(addPage, /<UPageCard[^>]*>[\s\S]*?<AddProductExistingProducts/)
@@ -282,14 +282,14 @@ test('existing-product search is a toolbar input before delivery type', () => {
 })
 
 test('all changed Vue scripts and templates compile', () => {
-  for (const file of ['pages/products/index.vue', 'pages/products/add.vue', 'pages/products/edit/[id].vue', 'components/AddProduct/TopBar.vue', 'components/AddProduct/Table.vue', 'components/AddProduct/ExistingProducts.vue', 'components/Products/LinkPurchaseOrderModal.vue']) {
+  for (const file of ['apps/erp/pages/products/index.vue', 'apps/erp/pages/products/add.vue', 'apps/erp/pages/products/edit/[id].vue', 'apps/erp/features/products/shared/components/AddProductTopBar.vue', 'apps/erp/features/products/shared/components/AddProductTable.vue', 'apps/erp/features/products/add/components/AddProductExistingProducts.vue', 'apps/erp/features/products/index/components/ProductsLinkPurchaseOrderModal.vue']) {
     const { descriptor, errors } = parse(source(file), { filename: file })
     assert.deepEqual(errors, [], file)
     const script = compileScript(descriptor, { id: file })
     assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: file, id: file, compilerOptions: { bindingMetadata: script.bindings } }).errors, [], file)
   }
-  for (const file of ['composables/useProductDraft.ts', 'server/utils/purchase-product-links.ts',
-    'server/api/products/[id].get.ts', 'server/api/products/by-ids.post.ts', 'server/api/products/save-batch.post.ts',
-    'server/api/products/unassigned.get.ts', 'server/api/purchaseorder/[id].get.ts',
-    'server/api/purchaseorder/options.get.ts', 'server/api/purchaseorder/save.post.ts']) javascript(source(file))
+  for (const file of ['apps/erp/features/products/add/composables/useProductDraft.ts', 'apps/erp/server/features/distributor/shared/purchase-product-links.ts',
+    'apps/erp/server/api/products/[id].get.ts', 'apps/erp/server/api/products/by-ids.post.ts', 'apps/erp/server/api/products/save-batch.post.ts',
+    'apps/erp/server/api/products/unassigned.get.ts', 'apps/erp/server/api/purchaseorder/[id].get.ts',
+    'apps/erp/server/api/purchaseorder/options.get.ts', 'apps/erp/server/api/purchaseorder/save.post.ts']) javascript(source(file))
 })

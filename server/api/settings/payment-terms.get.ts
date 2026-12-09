@@ -1,7 +1,7 @@
 import { defineEventHandler, setHeader } from 'h3'
 import { pool } from '../../db'
 import { getReadCompanyId } from '../../utils/organizationReadScope'
-import { paymentTermRoles, readInvoicePaymentTerms } from '../../utils/invoice-payment-terms'
+import { paymentTermRoles, readInvoicePaymentTerms } from '../../../apps/erp/server/features/erp/billing/invoice-payment-terms'
 
 export default defineEventHandler(async event => {
   const companyId = await getReadCompanyId(event)

@@ -2,7 +2,7 @@ import { defineEventHandler, readBody, createError } from 'h3';
 import { z } from 'zod';
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
-import { readLabelVariables } from '~/server/utils/labelVariables';
+import { readLabelVariables } from '~/apps/erp/server/features/print-design/shared/labelVariables';
 
 const requestSchema = z.object({
   itemIds: z.array(z.string().min(1).max(100)).max(500).default([]),

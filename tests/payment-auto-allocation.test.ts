@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { allocatePurchaseOrderPayment, purchaseOrderDue } from '../utils/purchase-order-payments';
+import { allocatePurchaseOrderPayment, purchaseOrderDue } from '../apps/erp/features/distributor/shared/utils/purchase-order-payments';
 
 const first={id:'first',due:600},second={id:'second',due:700};
 assert.deepEqual(allocatePurchaseOrderPayment(1000,[first]),{first:600});

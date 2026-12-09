@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyDesignerRules, ruleMatches, priceComparisonRule, designerRuleSchema, type DesignerRule } from '../utils/designer-rules'
-import { originalLabelTemplate, newElement, elementIsVisible, elementIsStruck, effectivePrintElement, templateSchema } from '../utils/print-templates'
-import { defaultQuoteDesign, normalizeQuoteDesign, newQuoteDesignSection } from '../utils/quote-design'
-import { quoteDocumentRuleValues, quoteItemRuleValues } from '../utils/quote-bindings'
+import { applyDesignerRules, ruleMatches, priceComparisonRule, designerRuleSchema, type DesignerRule } from '../apps/erp/features/print-design/shared/utils/designer-rules'
+import { originalLabelTemplate, newElement, elementIsVisible, elementIsStruck, effectivePrintElement, templateSchema } from '../apps/erp/features/print-design/shared/utils/print-templates'
+import { defaultQuoteDesign, normalizeQuoteDesign, newQuoteDesignSection } from '../apps/erp/features/erp/quotes/shared/utils/quote-design'
+import { quoteDocumentRuleValues, quoteItemRuleValues } from '../apps/erp/features/erp/quotes/shared/utils/quote-bindings'
 
 const rule = (patch: Partial<DesignerRule> = {}): DesignerRule => ({id:'test',match:'all',action:'show',conditions:[{field:'amount',operator:'gt',source:'value',value:'0'}],...patch})
 test('conditions compare numbers and fields, retain zero, reject missing/invalid numeric values and match all/any', () => {

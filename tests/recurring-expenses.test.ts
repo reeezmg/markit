@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { indiaExpenseDate, nextExpenseMonth, recurringExpenseInput, validExpenseDate } from '../utils/recurring-expenses';
+import { indiaExpenseDate, nextExpenseMonth, recurringExpenseInput, validExpenseDate } from '../apps/erp/features/erp/recurring-expenses/utils/recurring-expenses';
 
 assert.equal(nextExpenseMonth('2026-01-31', 31), '2026-02-28');
 assert.equal(nextExpenseMonth('2026-02-28', 31), '2026-03-31');

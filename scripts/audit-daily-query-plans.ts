@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Pool } from 'pg';
-import { dailyReportBlock, type DailyReportBlock } from '../server/utils/report-daily-blocks';
-import { dailyExportReport } from '../server/utils/report-daily';
+import { dailyReportBlock, type DailyReportBlock } from '../apps/erp/server/features/reports/daily/report-daily-blocks';
+import { dailyExportReport } from '../apps/erp/server/features/reports/daily/report-daily';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 });
 const db = await pool.connect();

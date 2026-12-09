@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import ts from 'typescript'
-import { isStorefrontModelKey } from '../server/utils/storefrontModel'
+import { isStorefrontModelKey } from '../apps/storefront/server/features/storefront/editor/storefrontModel'
 
 const catalog = JSON.parse(readFileSync('../orchestrator/bedrock-models.json', 'utf8'))
 
 function route(kind: 'design' | 'chat', model?: string) {
   const file = kind === 'design'
-    ? 'server/api/ecommerce-cms/storefront-design/index.post.ts'
-    : 'server/api/ecommerce-cms/storefront-agent/chat.post.ts'
+    ? 'apps/storefront/server/api/ecommerce-cms/storefront-design/index.post.ts'
+    : 'apps/storefront/server/api/ecommerce-cms/storefront-agent/chat.post.ts'
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
   const code = source.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(source)).join('\n')
   const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText

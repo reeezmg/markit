@@ -6,16 +6,16 @@ import { parse } from '@vue/compiler-sfc'
 import * as Vue from 'vue'
 import * as dates from '../../composables/date'
 import { companyStorageKey } from '../../utils/companyStorageKey'
-import { billingErrorMessage } from '../../utils/billing-error'
-import { billingBarcodeShortcut } from '../../utils/billing-barcode'
-import { invoiceDetails } from '../../utils/invoice-flow'
-import * as billAdjustments from '../../utils/bill-adjustments'
-import * as receiptAmounts from '../../utils/receipt-entry-amounts'
-import * as billingPreferences from '../../utils/billing-preferences'
+import { billingErrorMessage } from '../../apps/erp/features/erp/billing/shared/utils/billing-error'
+import { billingBarcodeShortcut } from '../../apps/erp/features/erp/shared/utils/billing-barcode'
+import { invoiceDetails } from '../../apps/erp/features/erp/billing/shared/utils/invoice-flow'
+import * as billAdjustments from '../../apps/erp/features/erp/billing/shared/utils/bill-adjustments'
+import * as receiptAmounts from '../../apps/erp/features/erp/shared/utils/receipt-entry-amounts'
+import * as billingPreferences from '../../apps/erp/features/erp/shared/utils/billing-preferences'
 
 export const root = fileURLToPath(new URL('../../', import.meta.url))
-export const billing = 'pages/erp/billing.vue'
-export const edit = 'pages/erp/edit/[salesId].vue'
+export const billing = 'apps/erp/pages/erp/billing.vue'
+export const edit = 'apps/erp/pages/erp/edit/[salesId].vue'
 export const read = (file: string) => readFileSync(root + file, 'utf8')
 export const script = (file: string) => file.endsWith('.vue') ? parse(read(file)).descriptor.scriptSetup!.content : read(file)
 export const plain = (value: any) => JSON.parse(JSON.stringify(value))
@@ -88,7 +88,7 @@ export function pageState(overrides: Record<string, any> = {}) {
     date: Vue.ref('2026-10-06T08:00:00.000Z'), uuid: Vue.ref(''), uuidv4: () => 'test-request', RECENT_BILL_KEY: 'recent',
     bill: Vue.ref({ invoiceNumber: 92 }), route: { params: { salesId: 'test-bill' } }, showUnitColumn: Vue.ref(false),
     pastBillPoints: Vue.ref(10), oldClientId: Vue.ref(''), originalRedeemedPoints: Vue.ref(0),
-    commitDateInput() {}, reset() {}, print() {}, send() {}, download() {}, fireFcmNotification() {}, printData: null,
+    commitDateInput() {}, reset() {}, print() {}, send() {}, download() {}, printData: null,
     billingMode: Vue.ref('paynow'), dueDate: Vue.ref(''), invoicePaymentTerms: Vue.ref(''), invoiceReference: Vue.ref(''), printModel: Vue.ref(false),
     ...overrides,
   }

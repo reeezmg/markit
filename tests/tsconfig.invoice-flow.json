@@ -2,18 +2,18 @@
   "extends": "./tsconfig.reports.json",
   "include": [
     "credit-receipt-globals.d.ts", "quote-page-globals.d.ts",
-    "../utils/invoice-flow.ts", "../server/utils/invoice-flow.ts", "../server/utils/invoice-lists.ts",
-    "../utils/sales-view.ts", "../server/utils/sales-view.ts", "../server/api/billSale/findManyBills.post.ts",
-    "../server/utils/create-bill-source.ts", "../server/api/billSale/invoices.get.ts", "../server/api/billSale/payments.get.ts",
-    "../components/Billing/InvoiceDetails.vue", "../components/Billing/InvoiceWorkspace.vue",
-    "../components/Billing/PaymentTerms.vue", "../utils/invoice-payment-terms.ts", "../server/utils/invoice-payment-terms.ts",
-    "../components/Billing/DiscountAdjustment.vue", "../utils/bill-adjustments.ts",
-    "../components/Billing/InlineProductSearch.vue",
-    "../components/Billing/Preferences.vue", "../utils/billing-preferences.ts", "../server/utils/billing-preferences.ts",
+    "../apps/erp/features/erp/billing/shared/utils/invoice-flow.ts", "../apps/erp/server/features/erp/billing/invoice-flow.ts", "../apps/erp/server/features/erp/billing/invoice-lists.ts",
+    "../apps/erp/features/erp/shared/utils/sales-view.ts", "../server/utils/sales-view.ts", "../apps/erp/server/api/billSale/findManyBills.post.ts",
+    "../apps/erp/server/features/erp/billing/create-bill-source.ts", "../apps/erp/server/api/billSale/invoices.get.ts", "../apps/erp/server/api/billSale/payments.get.ts",
+    "../apps/erp/features/erp/shared/components/BillingInvoiceDetails.vue", "../apps/erp/features/erp/payments/components/BillingInvoiceWorkspace.vue",
+    "../apps/erp/features/erp/shared/components/BillingPaymentTerms.vue", "../apps/erp/features/erp/shared/utils/invoice-payment-terms.ts", "../apps/erp/server/features/erp/billing/invoice-payment-terms.ts",
+    "../apps/erp/features/erp/shared/components/BillingDiscountAdjustment.vue", "../apps/erp/features/erp/billing/shared/utils/bill-adjustments.ts",
+    "../apps/erp/features/erp/shared/components/BillingInlineProductSearch.vue",
+    "../apps/erp/features/erp/shared/components/BillingPreferences.vue", "../apps/erp/features/erp/shared/utils/billing-preferences.ts", "../apps/erp/server/features/erp/billing/billing-preferences.ts",
     "../server/api/settings/billing-preferences.get.ts", "../server/api/settings/billing-preferences.put.ts",
     "../server/api/settings/payment-terms.get.ts", "../server/api/settings/payment-terms.post.ts",
-    "../components/Erp/DocumentTable.vue",
-    "../pages/erp/invoice-drafts.vue",
-    "../components/Billing/CreditReceiptModal.vue", "../pages/erp/invoices.vue", "../pages/erp/payments.vue"
+    "../apps/erp/features/erp/shared/components/ErpDocumentTable.vue",
+    "../apps/erp/pages/erp/invoice-drafts.vue",
+    "../apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue", "../apps/erp/pages/erp/invoices.vue", "../apps/erp/pages/erp/payments.vue"
   ]
 }

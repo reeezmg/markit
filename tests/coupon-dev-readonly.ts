@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { createApp, createError, eventHandler, readBody, splitCookiesString, toWebHandler } from 'h3';
 import { useChunkedAuthSession } from '../auth/server/utils/chunked-session';
-import { normalizeBillingUnits } from '../utils/billing-units';
+import { normalizeBillingUnits } from '../apps/erp/features/erp/billing/shared/utils/billing-units';
 import { normalizeSizeLabels } from '../utils/size-labels';
 import { packSelectedAccounts } from '../server/utils/selected-accounts-codec';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { normalizeQuote, newQuoteLine, quoteTotals } from '../utils/erp-quote'
-import { readQuote, writeQuote } from '../server/utils/erp-quotes'
+import { normalizeQuote, newQuoteLine, quoteTotals } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
+import { readQuote, writeQuote } from '../apps/erp/server/features/erp/quotes/erp-quotes'
 
 const input = () => ({ clientId: 'customer', quoteDate: '2026-10-28', expiryDate: '2026-11-10',
   referenceNumber: 'REF-1', subject: 'Office order', salesperson: 'Alex', status: 'DRAFT', notes: '',
@@ -115,9 +115,9 @@ test('create/update handlers roll back failures and delete scopes its soft delet
   const { Readable } = await import('node:stream')
   const { createEvent } = await import('h3')
   const { pool } = await import('../server/db')
-  const create = (await import('../server/api/quotes/index.post')).default as any
-  const update = (await import('../server/api/quotes/[quoteId].put')).default as any
-  const remove = (await import('../server/api/quotes/[quoteId].delete')).default as any
+  const create = (await import('../apps/erp/server/api/quotes/index.post')).default as any
+  const update = (await import('../apps/erp/server/api/quotes/[quoteId].put')).default as any
+  const remove = (await import('../apps/erp/server/api/quotes/[quoteId].delete')).default as any
   const originalAuth = (globalThis as any).requireAuthSession
   const originalConnect = pool.connect; const originalQuery = pool.query
   let role = 'biller'; let connections = 0

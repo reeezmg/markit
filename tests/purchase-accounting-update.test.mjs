@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import ts from 'typescript';
-const code=ts.transpileModule(fs.readFileSync('server/utils/purchase-accounting-update.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+const code=ts.transpileModule(fs.readFileSync('apps/erp/server/features/distributor/shared/purchase-accounting-update.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(code.diagnostics?.length||0,0);
 const update=new Function('randomUUID',code.outputText.replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')+'\nreturn updatePurchaseAccounting;')(randomUUID);
 const signature=(amount=100,tax=0)=>({source_key:'purchase:po',kind:'PURCHASE',event_date:'2026-02-08T00:00:00',amount,tax,mode:null,bank_id:null,description:'Purchase credit',reference:'PO-260'});

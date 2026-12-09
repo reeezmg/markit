@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { distributorAccountingTransactions } from '../utils/distributor-accounting-transactions';
+import { distributorAccountingTransactions } from '../apps/erp/features/distributor/shared/utils/distributor-accounting-transactions';
 const line = (id: string, side: string, amount: number, type='ACCOUNTS_PAYABLE') => ({id,side,amount,account_type:type,journal_date:'2026-01-01',source_type:id==='reverse'?'DISTRIBUTOR_REVERSAL':'DISTRIBUTOR'});
 const data = {
   ledger:[line('purchase','CREDIT',100),line('purchase','DEBIT',100,'STOCK'),line('payment','DEBIT',30),line('payment','CREDIT',30,'CASH'),line('reverse','CREDIT',30)],

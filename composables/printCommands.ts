@@ -1,9 +1,9 @@
 import JsBarcode from 'jsbarcode';
-import { labelBarcode, requireLabelBarcode } from '../utils/label-barcode';
+import { labelBarcode, requireLabelBarcode } from '../apps/erp/features/print-design/shared/utils/label-barcode';
 import { getReceiptFinishing, receiptFeedBytes } from '../utils/receipt-finishing';
 import moment from 'moment';
 import ReceiptPrinterEncoder from '@point-of-sale/receipt-printer-encoder';
-import { billDocumentLines } from '../utils/invoice-flow';
+import { billDocumentLines } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow';
 import { receiptSummary } from '../utils/receipt-summary';
 
 function finishReceipt(encoder: ReceiptPrinterEncoder) {

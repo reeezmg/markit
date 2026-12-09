@@ -34,14 +34,14 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
   assert.ok(chrome, 'Install Chrome/Edge or set BILLING_TEST_CHROME to its executable')
   const entry = `
     import * as Vue from 'vue';
-    import { billSaveActionIcon } from './utils/bill-save-action-icon';
-    import BillingPaymentTerms from './components/Billing/PaymentTerms.vue';
-    import BillingDiscountAdjustment from './components/Billing/DiscountAdjustment.vue';
+    import { billSaveActionIcon } from './apps/erp/features/erp/shared/utils/bill-save-action-icon';
+    import BillingPaymentTerms from './apps/erp/features/erp/shared/components/BillingPaymentTerms.vue';
+    import BillingDiscountAdjustment from './apps/erp/features/erp/shared/components/BillingDiscountAdjustment.vue';
     function useCompanyScope(){return {fetch:async(url,options)=>{if(options?.method==='POST'){const term={id:'saved-21',kind:'days',...options.body};return {term,terms:[term]}}return {terms:[],canCreate:true}}}}
     Object.assign(globalThis,{useCompanyScope});
     const render = new Function('Vue', ${JSON.stringify('RENDER_CODE')})(Vue);
     const clicked=[];
-    const state=Vue.reactive({isMobile:false,subtotal:100,grandTotal:90,discount:10,returnAmt:0,redeemedAmt:0,couponValue:0,paymentMethod:'Cash',paymentOptions:['Cash','UPI','Card','Credit'],selected:null,accounts:[],selectedCouponId:null,couponModel:null,eligibleCoupons:[],phoneNo:'',clientName:'',points:0,isClientLoading:false,isClientLookupLoading:false,showClientSuggestions:false,clientMatches:[],isRedeemPoint:false,redeeming:false,skipPoints:false,isSaving:false,selectedAction:null,actionItems:[],canCreateDraft:true,bill:{isMarkit:false},isOpen:false,issalesReturnModelOpen:false,isProductSearchOpen:false,isClientAddModelOpen:false,isBillDeleteModalOpen:false});
+    const state=Vue.reactive({isMobile:false,subtotal:100,grandTotal:90,discount:10,returnAmt:0,redeemedAmt:0,couponValue:0,paymentMethod:'Cash',paymentOptions:['Cash','UPI','Card','Credit'],selected:null,accounts:[],selectedCouponId:null,couponModel:null,eligibleCoupons:[],phoneNo:'',clientName:'',points:0,isClientLoading:false,isClientLookupLoading:false,showClientSuggestions:false,clientMatches:[],isRedeemPoint:false,redeeming:false,skipPoints:false,isSaving:false,selectedAction:null,saveActionSuffix:'',allowedReceiptActions:['none','print','send','download'],actionItems:[],canCreateDraft:true,bill:{isMarkit:false},isOpen:false,issalesReturnModelOpen:false,isProductSearchOpen:false,isClientAddModelOpen:false,isBillDeleteModalOpen:false});
     state.billSaveActionIcon=billSaveActionIcon;state.isInvoiceMode=false;state.tQty=1;state.adjustment=0;
     state.invoicePaymentTerms='Due on receipt';state.invoiceReference='';
     state.dateInput='2026-10-29';state.dueDate='2026-10-29';

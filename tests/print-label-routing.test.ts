@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function fixture(options: { assigned?: boolean; native?: boolean; supported?: boolean; cancelled?: boolean; failed?: boolean; sheet?: boolean } = {}) {
+function fixture(options: { assigned?: boolean; native?: boolean; supported?: boolean; cancelled?: boolean; failed?: boolean; sheet?: boolean; labelSheet?: boolean; normalReceipt?: boolean; normalLabel?: boolean } = {}) {
   const calls: string[] = []; let assigned = !!options.assigned;
   const usb = {
     isWebUsbSupported: () => options.supported !== false,
@@ -14,19 +14,28 @@ function fixture(options: { assigned?: boolean; native?: boolean; supported?: bo
     printLabelViaUsb: async (_data: any, _size: any, design: any) => { assert.equal(design.id, 'draft'); calls.push('usb'); if (options.failed) throw new Error('USB disconnected'); return { success: true }; },
   };
   const modules: Record<string, any> = {
-    '~/utils/label-barcode': { MissingLabelBarcodeError: class extends Error {} },
+    '~/apps/erp/features/print-design/shared/utils/label-barcode': { MissingLabelBarcodeError: class extends Error {} },
     '@capacitor/core': { Capacitor: { isNativePlatform: () => !!options.native } },
+    '~/utils/print-sheet-labels.client': { printSheetLabels: async (items: any[], design: any) => {
+      assert.equal(items[0].barcode, '123'); assert.equal(design.labelSheet.output, 'B5'); assert.equal(design.id, 'draft');
+      calls.push('label-sheet-dialog'); return { success: true };
+    } },
+    '~/utils/system-printer': { getSystemPrinters: () => ({ receipt: options.normalReceipt, barcode: options.normalLabel }) },
+    '~/utils/print-normal-printer.client': {
+      printNormalLabels: async () => { calls.push('normal-label'); return { success: true }; },
+      printNormalReceipt: async () => { calls.push('normal-receipt'); return { success: true }; },
+    },
     '~/composables/useWebUsbPrinter': { useWebUsbPrinter: () => usb },
     '~/composables/useReceiptPrinter': { useReceiptPrinter: () => ({ printMobileLabel: async () => { calls.push('ble'); return { success: true }; } }) },
-    '~/utils/load-print-template.client': { loadPrintTemplate: async () => ({ id: 'draft', ...(options.sheet ? { paperSize: 'A4' } : {}) }) },
+    '~/utils/load-print-template.client': { loadPrintTemplate: async () => ({ id: 'draft', ...(options.sheet ? { paperSize: 'A4' } : {}), ...(options.labelSheet ? { labelSheet: { output: 'B5' } } : {}) }) },
     '~/utils/load-label-variables.client': { loadLabelVariables: async (items: any) => { calls.push('enrich'); return items; } },
-    '~/utils/print-template-renderer.client': { printSheetReceipt: async () => { calls.push('sheet-dialog'); return { success: true }; }, browserPrintTemplates: async () => { calls.push('dialog'); } },
+    '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client': { printSheetReceipt: async () => { calls.push('sheet-dialog'); return { success: true }; }, browserPrintTemplates: async () => { calls.push('dialog'); } },
   };
   const source = readFileSync(new URL('../composables/usePrintBill.ts', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports: any = {};
   vm.runInNewContext(compiled, { exports, require: (key: string) => { if (!modules[key]) throw new Error(key); return modules[key]; }, console: { error() {}, warn() {} }, $fetch: async () => { calls.push('local-server'); } });
-  const print = () => exports.usePrint().printLabel([{ barcode: '123' }], '50x38mm', { id: 'draft' });
+  const print = () => exports.usePrint().printLabel([{ barcode: '123' }], '50x38mm');
   return { print, calls, printBill: () => exports.usePrint().printBill({ companyId: 'company-a' }) };
 }
 
@@ -37,11 +46,21 @@ test('printing requires a printer assigned in settings and never opens a chooser
 test('assigned labels print directly through USB', async () => {
   const f = fixture({ assigned: true }); await f.print(); assert.deepEqual(f.calls, ['usb']);
 });
+test('sheet labels open the system print dialog without an assigned thermal device', async () => {
+  const f = fixture({ labelSheet: true, supported: false });
+  await f.print(); assert.deepEqual(f.calls, ['label-sheet-dialog']);
+});
 test('unsupported and disconnected printers fail without browser or server fallback', async () => {
   for (const options of [{ supported: false }, { assigned: true, failed: true }]) {
     const f = fixture(options); await assert.rejects(f.print());
     assert.equal(f.calls.includes('dialog'), false); assert.equal(f.calls.includes('local-server'), false);
   }
+});
+
+test('normal printer opens the system dialog for roll designs without thermal hardware', async () => {
+  const f = fixture({ normalLabel: true, normalReceipt: true, supported: false });
+  await f.print(); await f.printBill();
+  assert.deepEqual(f.calls, ['normal-label', 'normal-receipt']);
 });
 
 function usbFixture(options: { cpcl?: boolean; renderFails?: boolean; writeFails?: boolean; noDesign?: boolean; loadFails?: boolean; byteLength?: number } = {}) {
@@ -53,19 +72,19 @@ function usbFixture(options: { cpcl?: boolean; renderFails?: boolean; writeFails
     claimInterface: async (_iface: number) => {}, selectAlternateInterface: async (_iface: number, _alternate: number) => {}, releaseInterface: async (_iface: number) => {}, close: async () => {},
     transferOut: async (_ep: any, bytes: Uint8Array) => { calls.push('write'); if (options.writeFails) throw new Error('Transfer failed'); return { status: 'ok', bytesWritten: bytes.length }; } };
   const modules: Record<string, any> = {
-    '~/utils/label-barcode': { MissingLabelBarcodeError: class extends Error {} },
+    '~/apps/erp/features/print-design/shared/utils/label-barcode': { MissingLabelBarcodeError: class extends Error {} },
     '@capacitor/core': { Capacitor: { isNativePlatform: () => false } },
     '~/composables/printCommands': { buildBillReceiptBytes: () => { calls.push('legacy-receipt'); return new Uint8Array([1]); }, buildLabelPrintJobs: () => { calls.push('legacy-label'); return [new Uint8Array([1])]; }, buildReportReceiptBytes: () => new Uint8Array([1]) },
     '~/utils/load-print-template.client': { loadPrintTemplate: async (kind: string, companyId: string) => { assert.equal(companyId, 'company-a'); calls.push('load-' + kind); if (options.loadFails) throw new Error('Unauthorized'); return options.noDesign ? null : { id: 'saved', kind }; } },
     '~/utils/load-label-variables.client': { loadLabelVariables: async (items: any) => items },
-    '~/utils/print-template-renderer.client': { renderPrintTemplate: async () => { calls.push('render'); if (options.renderFails) throw new Error('Invalid design'); return {}; }, templatePrintBytes: (_render: any, _template: any, language = 'escpos') => { calls.push(language); return new Uint8Array(options.byteLength ?? 1); } },
+    '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client': { renderPrintTemplate: async () => { calls.push('render'); if (options.renderFails) throw new Error('Invalid design'); return {}; }, templatePrintBytes: (_render: any, _template: any, language = 'escpos') => { calls.push(language); return new Uint8Array(options.byteLength ?? 1); } },
   };
   const source = readFileSync(new URL('../composables/useWebUsbPrinter.ts', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports: any = {};
-  vm.runInNewContext(compiled, { exports, Error, useToast: () => ({ add: (n: any) => notices.push(n) }), Uint8Array, require: (key: string) => modules[key], window: {}, navigator: { usb: { getDevices: async () => [device] } }, localStorage: { getItem: (key: string) => JSON.stringify(values[key]), setItem() {} }, console: { warn() {} }, setTimeout: (fn: any) => fn() });
+  vm.runInNewContext(compiled, { exports, Error, useToast: () => ({ add: (n: any) => notices.push(n) }), Uint8Array, require: (key: string) => modules[key], window: {}, navigator: { usb: { getDevices: async () => [device] } }, localStorage: { getItem: (key: string) => JSON.stringify(values[key]), setItem: (key: string, value: string) => { values[key] = JSON.parse(value); } }, console: { warn() {} }, setTimeout: (fn: any) => fn() });
   const usb = exports.useWebUsbPrinter();
-  return { calls, notices, device, receipt: () => usb.printBillViaUsb({ companyId: 'company-a' }), label: (override?: any, language?: string, items = [{ companyId: 'company-a' }]) => usb.printLabelViaUsb(items, '50x38mm', override, language) };
+  return { calls, notices, device, setLabelPrinterLanguage: usb.setLabelPrinterLanguage, receipt: () => usb.printBillViaUsb({ companyId: 'company-a' }), label: (override?: any, items: { companyId: string; barcode?: string }[] = [{ companyId: 'company-a' }]) => usb.printLabelViaUsb(items, '50x38mm', override) };
 }
 
 test('USB skips interrupt/status and serial endpoints in favor of printer bulk output', async () => {
@@ -138,10 +157,11 @@ test('native label actions use Bluetooth without requiring a WebUSB assignment',
   const f = fixture({ native: true, supported: false }); await f.print(); assert.deepEqual(f.calls, ['ble']);
 });
 
-test('test language override applies to one label job without changing the saved language', async () => {
-  const f = usbFixture(); await f.label(undefined, 'cpcl');
-  assert.ok(f.calls.includes('cpcl')); f.calls.length = 0;
-  await f.label(); assert.ok(f.calls.includes('tspl')); assert.equal(f.calls.includes('cpcl'), false);
+test('label printing follows the saved printer type for every job', async () => {
+  const f = usbFixture(); await f.label();
+  assert.ok(f.calls.includes('tspl')); f.calls.length = 0;
+  f.setLabelPrinterLanguage('cpcl');
+  await f.label(); assert.ok(f.calls.includes('cpcl')); assert.equal(f.calls.includes('tspl'), false);
 });
 
  test('USB announces initiation before preparation, once per job even if printing later fails', async () => {
@@ -157,11 +177,11 @@ test('test language override applies to one label job without changing the saved
 
 test('100 identical label copies render once, distinct data and later jobs render afresh', async () => {
   const f = usbFixture();
-  await f.label(undefined, undefined, Array.from({length:100}, () => ({companyId:'company-a'})));
+  await f.label(undefined, Array.from({length:100}, () => ({companyId:'company-a'})));
   assert.equal(f.calls.filter(c=>c==='render').length, 1);
   assert.equal(f.calls.filter(c=>c==='write').length, 100);
   f.calls.length = 0;
-  await f.label(undefined, undefined, [{companyId:'company-a', barcode:'A'}, {companyId:'company-a', barcode:'B'}] as any);
+  await f.label(undefined, [{companyId:'company-a', barcode:'A'}, {companyId:'company-a', barcode:'B'}]);
   assert.equal(f.calls.filter(c=>c==='render').length, 2);
 });
 

@@ -34,11 +34,11 @@ try {
  await sql(readFileSync(new URL('../prisma/migrations/20260927160000_expense_tax_recovery/migration.sql',import.meta.url),'utf8'));
  url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
  db=(await import('../server/prisma')).prisma;
- const {runAccountant}=await import('../server/utils/accountant/context');
- const {erpAccountingSettings,configureErpAccounting,enableErpAccounting,erpAccountingRouter}=await import('../server/utils/accountant/erp');
+ const {runAccountant}=await import('../apps/finance/server/features/accountant/shared/context');
+ const {erpAccountingSettings,configureErpAccounting,enableErpAccounting,erpAccountingRouter}=await import('../apps/finance/server/features/accountant/shared/erp');
  const run=(fn:()=>Promise<any>,companyId='a')=>runAccountant({companyId,userId:'tester',role:'manager'},fn);
- const {accountingAccountRouter}=await import('../server/utils/accountant/accounts');
- const {manualJournalRouter}=await import('../server/utils/accountant/journals');
+ const {accountingAccountRouter}=await import('../apps/finance/server/features/accountant/shared/accounts');
+ const {manualJournalRouter}=await import('../apps/finance/server/features/accountant/shared/journals');
  const readAccounting=async(router:any,path:string)=>run(async()=>{
    let data:any;const res={json(value:any){data=value;return res;},status(){return res;}};
    await router.dispatch('GET',path,{user:{companyId:'a',userId:'tester',role:'manager'},query:{},params:{}},res);

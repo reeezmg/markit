@@ -14,7 +14,7 @@ function harness() {
         if (!states.has(key)) states.set(key, Vue.ref(init()));
         return states.get(key);
     };
-    const ast = ts.createSourceFile('feature.ts', readFileSync('composables/useAfterSalesFeature.ts', 'utf8'), ts.ScriptTarget.Latest, true);
+    const ast = ts.createSourceFile('feature.ts', readFileSync('apps/erp/features/after-sales/shared/composables/useAfterSalesFeature.ts', 'utf8'), ts.ScriptTarget.Latest, true);
     const source = ast.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(ast).replace(/^export /, '')).join('\n');
     const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
     const bindings = { ...Vue, useState, normalizeSalesWorkflow, onServerPrefetch: () => {} };
@@ -89,9 +89,9 @@ async function renderControls(file: string, names: string[], enabled: boolean) {
 
 test('disabled product, billing, invoice and numbering controls never mount their service components', async () => {
     for (const [file, names] of [
-        ['components/AddProduct/Create.vue', ['UCheckbox', 'AfterSalesProductSelector']],
-        ['pages/erp/edit/[salesId].vue', ['AfterSalesInvoiceUnits', 'BillingSerialNumbers']],
-        ['pages/settings/numbering.vue', ['SettingsCustomerProductNumbering']],
+        ['apps/erp/features/products/shared/components/AddProductCreate.vue', ['UCheckbox', 'AfterSalesProductSelector']],
+        ['apps/erp/pages/erp/edit/[salesId].vue', ['AfterSalesInvoiceUnits', 'BillingSerialNumbers']],
+        ['apps/erp/features/erp/settings/components/ErpNumberingSettings.vue', ['SettingsCustomerProductNumbering']],
     ] as Array<[string, string[]]>) {
         assert.deepEqual(await renderControls(file, names, false), [], file);
         assert.deepEqual(await renderControls(file, names, true), names, file);
@@ -99,9 +99,9 @@ test('disabled product, billing, invoice and numbering controls never mount thei
 });
 
 test('all affected Vue scripts and templates compile', () => {
-    for (const file of ['components/AddProduct/Create.vue', 'pages/erp/billing.vue', 'pages/erp/edit/[salesId].vue',
-        'pages/settings/numbering.vue', 'pages/client/index.vue', 'pages/order/ecomorders.vue',
-        'components/Accountant/EcommercePage.vue', 'pages/after-sales.vue']) {
+    for (const file of ['apps/erp/features/products/shared/components/AddProductCreate.vue', 'apps/erp/pages/erp/billing.vue', 'apps/erp/pages/erp/edit/[salesId].vue',
+        'apps/erp/features/erp/settings/components/ErpNumberingSettings.vue', 'apps/crm/pages/client/index.vue', 'apps/storefront/pages/order/ecomorders.vue',
+        'apps/finance/features/accountant/[view]/components/AccountantEcommercePage.vue', 'apps/erp/pages/after-sales.vue']) {
         const { descriptor, errors } = parse(readFileSync(file, 'utf8'), { filename: file });
         assert.deepEqual(errors, [], file);
         const script = compileScript(descriptor, { id: file });

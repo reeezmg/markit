@@ -1,6 +1,6 @@
-import { labelBarcode } from './label-barcode';
-import type { PrintTemplate } from './print-templates';
-import { labelVariables } from './label-variables';
+import { labelBarcode } from '../apps/erp/features/print-design/shared/utils/label-barcode';
+import type { PrintTemplate } from '../apps/erp/features/print-design/shared/utils/print-templates';
+import { labelVariables } from '../apps/erp/features/print-design/shared/utils/label-variables';
 
 const relatedRoots = new Set(labelVariables.map(v => v.key.split('.')[0]));
 export async function loadLabelVariables(items: any[], template: PrintTemplate) {

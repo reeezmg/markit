@@ -1,12 +1,13 @@
-import { investmentPages } from './investments';
-import { accountantSections } from './accountant-navigation';
+import { investmentPages } from '../apps/finance/utils/investments';
+import { accountantSections } from '../apps/finance/utils/accountant-navigation';
 import { salesMenu } from './sales-workflow';
-import { crmPages, crmManager, crmStaff } from './crm';
+import { crmPages, crmManager, crmStaff } from '../apps/crm/utils/crm';
 import type { SidebarLink, SidebarSection } from './sidebar-navigation';
 
 /** One menu source for the sidebar and its Settings page. Existing gates stay here. */
 export function buildSidebarMenu(section: SidebarSection, session: Record<string, any>, workflow: {includeInvoicing:boolean;includeAfterSales:boolean}): SidebarLink[] {
   if (section === 'connect' && !crmManager(session.role || '')) return [];
+  const settingsLink = (path: string) => ({ id: section + '-settings', label: 'Settings', icon: 'i-heroicons-cog-6-tooth', to: path });
   const plan=session.plan, isUserTrackIncluded=session.isUserTrackIncluded;
 
     const simplifiedLinks = [
@@ -322,67 +323,6 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
           tooltip: { text: 'AI Models & API Keys', shortcuts: ['A', 'M'] },
         },
       ],
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      to: `/settings`,
-      icon: 'i-heroicons-cog-8-tooth',
-      children: [
-        {
-          label: 'General',
-          to: '/settings',
-          exact: true,
-          tooltip: {
-            text: 'Settings',
-            shortcuts: ['S', 'G'],
-          },
-        },
-        {
-          label: 'Store',
-          to: '/settings/store',
-          tooltip: {
-            text: 'Store Settings',
-            shortcuts: ['S', 'S'],
-          },
-        },
-        {
-          label: 'Products',
-          to: '/settings/products',
-          tooltip: {
-            text: 'Product Inputs',
-            shortcuts: ['S', 'I'],
-          },
-        },
-        {
-          label: 'Printer',
-          to: '/settings/printer',
-          tooltip: {
-            text: 'Printer Settings',
-            shortcuts: ['S', 'P'],
-          },
-        },
-        {
-          label: 'Numbering',
-          to: '/settings/numbering',
-          tooltip: {
-            text: 'Numbering & Prefixes',
-            shortcuts: ['S', 'N'],
-          },
-        },
-        {
-          label: 'Requests',
-          to: '/settings/requests',
-          tooltip: {
-            text: 'Request Settings',
-            shortcuts: ['S', 'R'],
-          },
-        },
-      ],
-      tooltip: {
-        text: 'Settings',
-        shortcuts: ['S', 'G'],
-      },
     },
   ];
 
@@ -981,69 +921,6 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
             ],
         },
 
-        {
-            id: 'settings',
-            label: 'Settings',
-            to: `/settings`,
-            icon: 'i-heroicons-cog-8-tooth',
-            children: [
-                {
-                    label: 'General',
-                    to: `/settings`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Settings',
-                        shortcuts: ['S', 'G'],
-                    },
-                },
-                {
-                    label: 'Store',
-                    to: `/settings/store`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Settings',
-                        shortcuts: ['S', 'S'],
-                    },
-                },
-                {
-                    label: 'Products',
-                    to: `/settings/products`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Product Inputs',
-                        shortcuts: ['S', 'I'],
-                    },
-                },
-                {
-                    label: 'Printer',
-                    to: `/settings/printer`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Settings',
-                        shortcuts: ['S', 'P'],
-                    },
-                },
-                {
-                    label: 'Numbering',
-                    to: `/settings/numbering`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Numbering & Prefixes',
-                        shortcuts: ['S', 'N'],
-                    },
-                },
-                {
-                    label: 'Requests',
-                    to: `/settings/requests`,
-                    exact: true,
-                    tooltip: {
-                        text: 'Request Settings',
-                        shortcuts: ['S', 'R'],
-                    },
-                },
-            ],
-
-        },
     ];
 
     // Parent items with children render as accordion groups; start them collapsed by default.
@@ -1071,12 +948,10 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
   };
   const allLinks: any[] = [...selectedLinks.slice(0, expenseIndex), expenseLinks, ...selectedLinks.slice(expenseIndex)]
     .filter(link => link.id !== 'accounts' && link.id !== 'accountant');
-  const settings = allLinks.find(link => link.id === 'settings');
-  if (settings?.children) settings.children.push({label:'Sidebar',to:'/settings/sidebar',exact:true});
   if (['admin', 'manager', 'accountant'].includes(session.role || '')) {
     const accountIndex = allLinks.findIndex(link => link.id === 'users' || link.id === 'client' || link.id === 'settings');
     allLinks.splice(accountIndex < 0 ? allLinks.length : accountIndex, 0, {
-      id: 'accountant', label: 'Account', to: '/accountant/chart-of-accounts', icon: 'i-heroicons-book-open',
+      id: 'accountant', label: 'Accounts', to: '/accountant/chart-of-accounts', icon: 'i-heroicons-book-open',
       children: accountantSections.flatMap(section => section.links.map(([path, label]) => ({ label, to: `/accountant/${path}` }))),
     });
   }
@@ -1095,6 +970,34 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
   });
   if (workflow.includeAfterSales) allLinks.splice(allLinks.findIndex(link => link.id === 'expense') + 1, 0, afterSalesLinks);
 
+  if (section === 'finance') {
+    const accountingGroups = allLinks.some(link => link.id === 'accountant')
+      ? accountantSections.map(group => ({
+          id: `accountant-${group.id}`, label: group.label, icon: group.icon,
+          to: `/accountant/${group.links[0][0]}`,
+          children: group.links.map(([path, label]) => ({ label, to: `/accountant/${path}` })),
+        }))
+      : [];
+    return collapseGroups([
+      ...accountingGroups,
+      ...allLinks.filter(link => ['investments', 'loans'].includes(link.id)),
+      ...(accountingGroups.length ? [settingsLink('/accountant/settings')] : []),
+    ]);
+  }
+  if (section === 'payroll') {
+    const users = allLinks.find(link => link.id === 'users');
+    const pages: SidebarLink[] = users?.children?.length ? users.children : users ? [users] : [];
+    const group = (id: string, label: string, icon: string, paths: string[]) => ({
+      id, label, icon,
+      children: pages.filter(page => page.to && paths.includes(page.to))
+        .map(page => page.to === '/users' ? { ...page, label: 'Staff list', exact: true } : { ...page }),
+    });
+    return collapseGroups([
+      group('payroll-staff', 'Staff', 'i-heroicons-user-group', ['/users']),
+      group('payroll-payments', 'Payroll', 'i-heroicons-banknotes', ['/users/salary', '/users/credit-bills', '/users/ledger']),
+      group('payroll-attendance', 'Attendance & shifts', 'i-heroicons-clock', ['/users/attendance', '/users/holidays', '/users/shift']),
+    ].filter(link => link.children.length)).concat(settingsLink('/users/settings'));
+  }
   if (section === 'crm') {
     if (!crmStaff(session.role || '')) return []
     return crmPages.filter(([page]) => !['reports','funnel','settings','campaigns'].includes(page) || crmManager(session.role || '')).map(([path,label,icon]) => ({id:'crm-'+(path||'overview'),label,icon,to:path==='clients'?'/client?from=crm':'/crm'+(path?'/'+path:''),exact:!path}))
@@ -1102,6 +1005,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
   if (section === 'connect') {
     return [
       { id: 'connect-whatsapp', label: 'WhatsApp Business', to: '/connect/whatsapp', icon: 'i-heroicons-chat-bubble-left-right' },
+      settingsLink('/connect/settings'),
       { id: 'connect-instagram', label: 'Instagram', to: '/connect/instagram', icon: 'i-heroicons-camera' },
     ]
   }
@@ -1130,15 +1034,22 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
         '/ecommerce-cms/payment', '/ecommerce-cms/shipping',
       ]),
       ...orderLinks,
-      ...allLinks.filter((link) => link.id === 'ai' || link.id === 'settings'),
+      ...allLinks.filter((link) => link.id === 'ai'),
+      settingsLink('/storefront/settings'),
     ])
   }
 
   const sectionLinks = allLinks.filter((link) =>
-    link.id !== 'ecom' && link.id !== 'ai' && link.id !== 'orders' && link.id !== 'bookings'
+    !['ecom', 'ai', 'orders', 'bookings', 'accountant', 'investments', 'loans', 'users', 'client', 'settings'].includes(link.id)
   )
 
-  return collapseGroups(sectionLinks)
+  if (session.role === 'admin' && session.allStores === true) {
+    const products = sectionLinks.find(link => link.id === 'products');
+    const transferLink = { id: 'stock-transfers', label: 'Stock transfers', to: '/products/transfers', icon: 'i-heroicons-arrows-right-left' };
+    if (products?.children?.length) products.children.push(transferLink);
+    else sectionLinks.push(transferLink);
+  }
+  return collapseGroups([...sectionLinks, settingsLink('/erp/settings')])
 
 
 }

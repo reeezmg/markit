@@ -1,9 +1,12 @@
 <!doctype html><html><body><pre id="result">RUNNING</pre><script type="module">
-import {prepareDesignerImage} from '../utils/designer-image.client.ts';
-import {classicReceiptTemplate,defaultTemplate} from '../utils/print-templates.ts';
-import {resizePrintPaper} from '../utils/print-paper.ts';
-import {renderPrintTemplate,renderedTemplatePDF,renderedTemplatePages,templatePrintBytes} from '../utils/print-template-renderer.client.ts';
+import {prepareDesignerImage} from '../apps/erp/features/print-design/shared/utils/designer-image.client.ts';
+import {classicReceiptTemplate,defaultTemplate} from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
+import {resizePrintPaper} from '../apps/erp/features/print-design/shared/utils/print-paper.ts';
+import {renderPrintTemplate,renderedTemplatePDF,renderedTemplatePages,templatePrintBytes} from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
 import {receiptPhotoFixture} from './receipt-photo-fixture.ts';
+import {printSheetLabels} from '../utils/print-sheet-labels.client.ts';
+import {printNormalLabels, printNormalReceipt} from '../utils/print-normal-printer.client.ts';
+import {defaultLabelSheet, sheetLayout} from '../utils/label-sheet.ts';
 const check=(v,m)=>{if(!v)throw Error(m)};
 const logs={push:(s)=>document.getElementById('result').textContent+='\n'+s};
 try{
@@ -22,8 +25,8 @@ const classicRender=await renderPrintTemplate(classic,data);
   const floatingRender = await renderPrintTemplate(floating, receiptPhotoFixture);
   check(floatingRender.bounds.find(b=>b.id==='floating').y===20, 'Receipt image ignored absolute coordinates');
   check(Math.abs(floatingRender.bounds.find(b=>b.id===classic.elements[1].id).y-classicRender.bounds.find(b=>b.id===classic.elements[1].id).y)<0.01, 'Floating image changed flowing sections');
-  for (const [width,height] of [[210,297],[148,210],[216,279]]) {
-    const sheet = resizePrintPaper(classic, width, height);
+  for (const [width,height] of [[210,297],[148,210],[216,279],[176,250],[285,395]]) {
+    const sheet = resizePrintPaper(classic, width, height, true);
     sheet.elements = [{...sheet.elements[0],type:'text',field:'',text:'Short receipt',height:8}];
     const sheetRender = await renderPrintTemplate(sheet, receiptPhotoFixture);
     const pdf = await renderedTemplatePDF(sheetRender);
@@ -37,6 +40,35 @@ const classicRender=await renderPrintTemplate(classic,data);
   check(pages.length>1 && longPDF.getNumberOfPages()===pages.length, 'Long A4 receipt did not paginate');
   check(pages.reduce((sum,p)=>sum+p.canvas.height,0)===longRender.canvas.height, 'Pagination lost receipt pixels');
   logs.push('PASS resized image uploads, freely positioned receipt images and paginated A4/A5/Letter PDFs');
+
+  let printed;
+  document.addEventListener('load', event => {
+    const frame = event.target;
+    if (frame instanceof HTMLIFrameElement && ['Print product labels', 'Print receipt'].includes(frame.title)) {
+      frame.contentWindow.print = () => { printed = frame.contentDocument; };
+    }
+  }, true);
+  for (const [output, fill, expected] of [['A4', false, [21, 1]], ['B5', true, [18, 18]], ['Custom', true, [24, 24]]]) {
+    const stock = { ...defaultLabelSheet, output, fill, width: 220, height: 260 };
+    const items = [...Array(21).fill(data), { ...data, barcode: '22222222' }];
+    await printSheetLabels(items, { ...label, labelSheet: stock });
+    const counts = [...printed.querySelectorAll('section')].map(page => page.children.length);
+    check(JSON.stringify(counts) === JSON.stringify(expected), 'Unexpected sheet quantities: ' + counts);
+    const rect = i => printed.images[i].getBoundingClientRect();
+    const mm = 96 / 25.4;
+    check(Math.abs(rect(0).left / mm - 5) < .1 && Math.abs(rect(0).top / mm - 5) < .1, 'Wrong sheet margins');
+    check(Math.abs((rect(1).left - rect(0).right) / mm - 2) < .1, 'Wrong column gap');
+    check(Math.abs((rect(output === 'Custom' ? 4 : 3).top - rect(0).bottom) / mm - 2) < .1, 'Wrong row gap');
+    check(Math.abs(rect(0).width / mm - 50) < .1 && Math.abs(rect(0).height / mm - 38) < .1, 'Wrong sticker size');
+  }
+  check(sheetLayout({ ...defaultLabelSheet, output: 'B5', left: 175 }, label).capacity === 0, 'Oversized margins were accepted');
+  await printNormalLabels([data], '50x25mm', null);
+  check(printed.querySelector('style').textContent.includes('size: 210mm 297mm'), 'Normal label printer did not use A4');
+  check(Math.abs(printed.images[0].getBoundingClientRect().height * 25.4 / 96 - 25) < .1, 'Normal printer lost the legacy label height');
+  await printNormalReceipt(receiptPhotoFixture, classic);
+  check(printed.querySelector('style').textContent.includes('size:210mm 297mm'), 'Normal receipt printer did not use A4');
+  logs.push('PASS normal label and receipt printing on A4');
+  logs.push('PASS A4 and ISO B5 label grids, physical spacing, full sheets and overflow quantities');
 
 document.getElementById('result').textContent+='\nALL PASSED';
 }catch(e){document.getElementById('result').textContent+='\nFAILED: '+e.stack}

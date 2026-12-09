@@ -4,11 +4,11 @@ import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
 import { pool } from '../server/db'
-import { writeSalesOrder, readSalesOrder, salesOrderListQuery } from '../server/utils/sales-orders'
-import { normalizeSalesOrder, salesOrderForEditor, salesOrderFromEditor, salesOrderStatuses } from '../utils/sales-order'
-import { newQuoteLine } from '../utils/erp-quote'
-import { quoteLocalKey, readQuoteLocalDraft } from '../utils/quote-draft'
-import { emptyQuotePreferences } from '../utils/quote-preferences'
+import { writeSalesOrder, readSalesOrder, salesOrderListQuery } from '../apps/erp/server/features/erp/sales-orders/sales-orders'
+import { normalizeSalesOrder, salesOrderForEditor, salesOrderFromEditor, salesOrderStatuses } from '../apps/erp/features/erp/shared/utils/sales-order'
+import { newQuoteLine } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
+import { quoteLocalKey, readQuoteLocalDraft } from '../apps/erp/features/erp/shared/utils/quote-draft'
+import { emptyQuotePreferences } from '../apps/erp/features/erp/quotes/shared/utils/quote-preferences'
 
 function input() {
   return { clientId:'customer',orderDate:'2026-10-29',expectedShipmentDate:'2026-11-29',referenceNumber:'PO-1',subject:'Office chairs',
@@ -76,7 +76,7 @@ test('foreign references, stale revisions and terminal edit locks reject before 
 })
 test('sales order API rolls back a failed line save and rejects inaccessible companies',async()=>{
   const originalAuth=(globalThis as any).requireAuthSession,originalConnect=pool.connect
-  const handler=(await import('../server/api/sales-orders/index.post')).default as any
+  const handler=(await import('../apps/erp/server/api/sales-orders/index.post')).default as any
   const f=fixture({failItems:true})
   const event=(company='company')=>{const json=JSON.stringify(input()),req:any=Readable.from([Buffer.from(json)]);req.url='/api/sales-orders';req.method='POST';req.headers={'content-type':'application/json','content-length':String(Buffer.byteLength(json)),'x-company-id':company};const e=createEvent(req,{} as any);e.context.authorizedCompanyIds=Promise.resolve(['company']);return e}
   try{

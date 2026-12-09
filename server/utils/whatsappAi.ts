@@ -8,7 +8,7 @@ import {
   persistMessages,
   runAgenticLoop,
   WHATSAPP_SESSION_TTL_MS,
-} from '~/server/utils/aiChat'
+} from '~/apps/storefront/server/features/ai/shared/aiChat'
 import { uploadToR2 } from '~/server/utils/r2'
 
 interface CompanyUserMatch {

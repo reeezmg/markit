@@ -4,11 +4,11 @@
 </style></head><body><div id="app"></div><pre id="result">Running</pre><script type="module">
 import * as Vue from 'vue'
 import * as Router from 'vue-router'
-import QuoteDesignPage from '../pages/erp/quotes/design.vue'
-import OrderDesignPage from '../pages/erp/sales-orders/design.vue'
-import Preferences from '../components/Quotes/Preferences.vue'
-import { emptyQuotePreferences } from '../utils/quote-preferences'
-import { quoteDesignTemplate } from '../utils/quote-design'
+import QuoteDesignPage from '../apps/erp/pages/erp/quotes/design.vue'
+import OrderDesignPage from '../apps/erp/pages/erp/sales-orders/design.vue'
+import Preferences from '../apps/erp/features/erp/shared/components/QuotesPreferences.vue'
+import { emptyQuotePreferences } from '../apps/erp/features/erp/quotes/shared/utils/quote-preferences'
+import { quoteDesignTemplate } from '../apps/erp/features/erp/quotes/shared/utils/quote-design'
 const h=Vue.h,states=new Map(),records=new Map(),calls=[],meta=[]
 let failSave=false,failLoad=false,denied=false
 const clone=value=>JSON.parse(JSON.stringify(value))

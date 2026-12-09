@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 const QUERY_KEY_PREFIX = 'zenstack'
 
 /**
- * Raw-SQL endpoints (server/api/products/*, server/api/purchaseorder/*) write
+ * Raw-SQL endpoints (apps/erp/server/api/products/*, apps/erp/server/api/purchaseorder/*) write
  * straight to Postgres and never touch the ZenStack hook cache. With the global
  * 5-minute `staleTime` (plugins/vue-query.ts) a list page mounted right after
  * such a write serves stale rows until a hard refresh — e.g. products saved on

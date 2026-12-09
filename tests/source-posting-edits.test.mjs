@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PGlite} from '@electric-sql/pglite';
+import {test} from 'node:test';
+import {Client} from 'pg';
 
 // Exercise the migration's actual PL/pgSQL string transformations using an
-// embedded engine. Only an anonymous block/string operations run: no tables,
-// schemas, stored functions, migrations, source data or network connections.
+// explicitly configured PostgreSQL test connection in a read-only transaction.
+// Only anonymous blocks/string operations run: no tables, schemas, stored
+// functions, migrations or source data are created or changed.
+const connectionString=process.env.SOURCE_POSTING_TEST_DATABASE_URL;
+test('source posting migration transforms preserve accounting contracts', {
+ skip: connectionString ? false : 'Set SOURCE_POSTING_TEST_DATABASE_URL to run the read-only PostgreSQL check',
+}, async()=>{
 const migration=readFileSync('prisma/migrations/20261022180000_source_posting_edits/migration.sql','utf8');
 const fixtures=[
  ['accountant_v2_sync_erp', 'prisma/migrations/20261001130000_ecommerce_accounting/migration.sql','prev.journal_id','erp-post'],
@@ -25,8 +31,10 @@ const inputs=fixtures.map(([name,path,pointer,suffix])=>({name,previous_journal:
 // arbitrary surrounding financial logic, rather than loading stale functions.
 for(const x of inputs)x.definition=x.definition.replace('BEGIN\n',"BEGIN\n PERFORM pg_advisory_xact_lock(hashtext('keep-native-account-mapping'));\n");
 const output=[];
-const db=new PGlite();
-const run=sql=>db.exec(sql,{onNotice:n=>output.push(n.message)});
+const db=new Client({connectionString,connectionTimeoutMillis:5000,query_timeout:30000});
+let connected=false;
+db.on('notice',notice=>output.push(notice.message));
+const run=sql=>db.query(sql);
 function instrument(rows){
  let sql=migration.replace(/FOR spec IN SELECT \* FROM \(VALUES[\s\S]+?AS functions\([^\n]+\)\n LOOP/,
   ()=>`FOR spec IN SELECT * FROM jsonb_to_recordset('${JSON.stringify(rows).replaceAll("'","''")}'::jsonb) AS functions(name text,previous_journal text,posting_suffix text,optional boolean,definition text)\n LOOP`);
@@ -39,6 +47,9 @@ function instrument(rows){
  return sql;
 }
 try{
+ await db.connect();
+ connected=true;
+ await db.query('BEGIN READ ONLY');
  await run("DO $$ BEGIN RAISE NOTICE 'engine-ready'; END $$;");assert.equal(output.pop(),'engine-ready');
  const pattern="rid:='c'\\|\\|substr\\(md5\\([^;]+?;(.|\\n)*?(?=\\n[ ]*END IF;)";
  for(const x of inputs){const v=await db.query("SELECT count(*)::int AS n FROM regexp_matches($1,$2,'g')",[x.definition,pattern]);assert.equal(v.rows[0].n,1,x.name+' reversal match');}
@@ -76,8 +87,7 @@ try{
  }
  const first=output.splice(0);
  await run(instrument(inputs.map((x,i)=>({...x,definition:first[i]}))));assert.equal(output.length,0,'repeat upgrade is a no-op');
- // PGlite's Windows build cannot unwind an exception inside a cursor loop.
- // Observe the same fail-closed branches without asking it to abort the portal.
+ // Observe the fail-closed branches without aborting the read-only transaction.
  for(const bad of [inputs[0].definition.replace("':erp-post'","':unknown-post'"),inputs[0].definition.replace('rid:=','unexpected:=')]){
   const probe=instrument([{...inputs[0],definition:bad}]).replace(/RAISE EXCEPTION ('Unknown [^;]+);/g,'RAISE NOTICE $1; RETURN;');
   await run(probe);assert.match(output.pop(),/^Unknown /);assert.equal(output.length,0);
@@ -89,6 +99,8 @@ try{
  output.length=0;
  await run(instrument([{...inputs[4],definition:extract('accountant_v2_sync_unassigned_purchase','scripts/production-accounting/lib/purchase-order-authority.sql')}]));
  assert.equal(output.length,0,'purchase authority reinstalls the new policy, not the old reversal behavior');
- console.log('Source posting edits: 5 posting families, older ERP, stable identity, withdrawal/restore pointers, tenant guards, retained locks/custom logic, idempotency and unknown-body rejection passed. No schema/data changes or network.');
-}catch(error){console.error('Source posting test:',error.message,error.where||'');process.exitCode=1;}
-finally{try{await db.close();}catch(error){console.error('Embedded engine shutdown:',error.message);}}
+ console.log('Source posting edits: 5 posting families, older ERP, stable identity, withdrawal/restore pointers, tenant guards, retained locks/custom logic, idempotency and unknown-body rejection passed. No schema/data changes.');
+}finally{
+ try{if(connected)await db.query('ROLLBACK');}finally{await db.end();}
+}
+});

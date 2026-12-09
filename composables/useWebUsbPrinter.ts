@@ -2,8 +2,8 @@ import { Capacitor } from '@capacitor/core';
 import { buildBillReceiptBytes, buildLabelPrintJobs, buildReportReceiptBytes } from '~/composables/printCommands';
 import { loadPrintTemplate } from '~/utils/load-print-template.client';
 import { loadLabelVariables } from '~/utils/load-label-variables.client';
-import { renderPrintTemplate, templatePrintBytes } from '~/utils/print-template-renderer.client';
-import type { PrintTemplate } from '~/utils/print-templates';
+import { renderPrintTemplate, templatePrintBytes } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client';
+import type { PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates';
 
 export type LabelPrinterLanguage = 'tspl' | 'cpcl';
 const LABEL_LANGUAGE_KEY = 'markit-label-printer-language';
@@ -295,10 +295,10 @@ export function useWebUsbPrinter() {
     return { success: true };
   };
 
-  const printLabelViaUsb = async (labelData: any[], printerLabelSize: string, design?: PrintTemplate | null, testLanguage?: LabelPrinterLanguage) => {
+  const printLabelViaUsb = async (labelData: any[], printerLabelSize: string, design?: PrintTemplate | null) => {
     await initiatePrint('barcode');
     const [jobs, device] = await Promise.all([
-      prepareLabelPrint(labelData, printerLabelSize, testLanguage ?? getLabelPrinterLanguage(), design),
+      prepareLabelPrint(labelData, printerLabelSize, getLabelPrinterLanguage(), design),
       getUsbPrinterByRole('barcode'),
     ]);
     // Never retry/fallback once transmission starts: the printer may have printed part of the job.

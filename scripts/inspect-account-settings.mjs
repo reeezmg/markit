@@ -15,9 +15,9 @@ function constant(file, name) {
   visit(source); if (!value) throw Error(`Missing ${file}:${name}`);
   return vm.runInNewContext(`(${value})`, { field: (label,...types)=>({label,types}), money: label=>({label,types:['CASH','BANK']}) });
 }
-const erp = constant('server/utils/accountant/erp.ts','erpRoles');
-const staff = constant('server/utils/accountant/users.ts','userAccountRoles');
-const online = {...Object.fromEntries(Object.entries(erp).filter(([role])=>role!=='expense')), ...constant('server/utils/accountant/ecommerce.ts','extraRoles')};
+const erp = constant('apps/finance/server/features/accountant/shared/erp.ts','erpRoles');
+const staff = constant('apps/finance/server/features/accountant/shared/users.ts','userAccountRoles');
+const online = {...Object.fromEntries(Object.entries(erp).filter(([role])=>role!=='expense')), ...constant('apps/finance/server/features/accountant/shared/ecommerce.ts','extraRoles')};
 const groups = constant('utils/account-defaults.ts','accountDefaultGroups');
 const pool = new pg.Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:20000});
 const db = await pool.connect();

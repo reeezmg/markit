@@ -8,8 +8,8 @@ function evaluate(file, bindings, names) {
     .replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
   return new Function(...Object.keys(bindings), code + `\nreturn {${names}}`)(...Object.values(bindings));
 }
-const { journalDateRange } = evaluate('server/utils/accountant/date-range.ts', { badRequest: message => Error(message) }, 'journalDateRange');
-const { accountLedgerSql, readAccountLedger, ledgerDetails } = evaluate('server/utils/accountant/account-ledger.ts', { z, journalDateRange }, 'accountLedgerSql,readAccountLedger,ledgerDetails');
+const { journalDateRange } = evaluate('apps/finance/server/features/accountant/shared/date-range.ts', { badRequest: message => Error(message) }, 'journalDateRange');
+const { accountLedgerSql, readAccountLedger, ledgerDetails } = evaluate('apps/finance/server/features/accountant/shared/account-ledger.ts', { z, journalDateRange }, 'accountLedgerSql,readAccountLedger,ledgerDetails');
 assert.deepEqual(ledgerDetails({ referenceNumber: 'EXP-1', journalNumber: 'J-1', transactionDetails: ' EXP-1 ', sourceNote: 'Bank fee' }), { transactionDetails: '', sourceNote: 'Bank fee' });
 assert.deepEqual(ledgerDetails({ referenceNumber: 'INV-2', transactionDetails: 'Advance', sourceNote: ' Advance ' }), { transactionDetails: 'Advance', sourceNote: '' });
 assert.deepEqual(ledgerDetails({ referenceNumber: 'INV-2', transactionDetails: 'INV-2', sourceNote: 'INV-2' }), { transactionDetails: '', sourceNote: '' });

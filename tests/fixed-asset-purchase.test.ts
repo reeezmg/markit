@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {accountantContext} from '../server/utils/accountant/context';
-import {accountantManagementRouter} from '../server/utils/accountant/management';
+import {accountantContext} from '../apps/finance/server/features/accountant/shared/context';
+import {accountantManagementRouter} from '../apps/finance/server/features/accountant/shared/management';
 const id=(letter:string)=>'c'+letter.repeat(24);
 const categoryId=id('a'),vendorId=id('v');
 const accounts:any[]=[['asset','ASSET','FIXED_ASSET'],['cash','ASSET','CASH'],['bank','ASSET','BANK'],['payable','LIABILITY','ACCOUNTS_PAYABLE']].map(([id,category,accountType])=>({id,category,accountType,companyId:'a',isActive:true,deletedAt:null}));

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue';
-import SidebarPreferencesEditor from '../../components/settings/SidebarPreferences.vue';
+import SidebarPreferencesEditor from '../../features/settings/sidebar/components/SettingsSidebarPreferences.vue';
 import { buildSidebarMenu } from '../../utils/sidebar-menu';
 import { sidebarSections, type SidebarSection, type SidebarLink, type SidebarPreferences } from '../../utils/sidebar-navigation';
 const company = await useSettingsCompany();

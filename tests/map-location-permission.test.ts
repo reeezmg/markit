@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {ref} from 'vue';
 
 function picker(address:any,navigator:any={},ready=true){
-  const path=process.env.MAP_PICKER_SOURCE||'components/MapLocationPicker.vue';
+  const path=process.env.MAP_PICKER_SOURCE||'features/settings/store/components/MapLocationPicker.vue';
   const source=readFileSync(path,'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('map.ts',source,ts.ScriptTarget.Latest,true);
   const functions=ast.statements.filter(n=>ts.isFunctionDeclaration(n)&&['useCurrentLocation','initMap'].includes(n.name?.text||'')).map(n=>n.getText(ast)).join('\n');
@@ -42,7 +42,7 @@ test('location button waits for map readiness and bounds its geolocation request
 });
 
 test('address service failures display an inline error and successful retries clear it',()=>{
-  const source=readFileSync(process.env.MAP_PICKER_SOURCE||'components/MapLocationPicker.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source=readFileSync(process.env.MAP_PICKER_SOURCE||'features/settings/store/components/MapLocationPicker.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('map.ts',source,ts.ScriptTarget.Latest,true);
   const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='updateAddressFromMarker')!.getText(ast);
   let status='REQUEST_DENIED';const locationError=ref(''),name=ref(''),formattedAddress=ref(''),selectedLocation=ref<any>(null);

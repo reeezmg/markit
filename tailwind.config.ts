@@ -5,6 +5,8 @@ import typography from '@tailwindcss/typography';
 const config: Partial<Config> = {
   content: [
     './components/**/*.{vue,js,ts}',
+    './features/**/*.{vue,js,ts}',
+    './apps/**/*.{vue,js,ts}',
     './layouts/**/*.{vue,js,ts}',
     './pages/**/*.{vue,js,ts}',
     './app.vue',

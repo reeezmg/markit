@@ -44,9 +44,9 @@ try {
     INSERT INTO distributor_payments(id,company_id,distributor_id,amount,payment_type,purchase_return_id,created_at) VALUES('retpay','a','vendor',110,'RETURN','ret','2026-02-04');`);
   url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
   db=(await import('../server/prisma')).prisma;
-  const {runAccountant,logActivity}=await import('../server/utils/accountant/context');
-  const {distributorAccountingPreview:preview,configureDistributorAccounting:configure,importDistributorAccounting:backfill}=await import('../server/utils/accountant/distributors');
-  const {accountingAccountRouter:accounts}=await import('../server/utils/accountant/accounts');
+  const {runAccountant,logActivity}=await import('../apps/finance/server/features/accountant/shared/context');
+  const {distributorAccountingPreview:preview,configureDistributorAccounting:configure,importDistributorAccounting:backfill}=await import('../apps/finance/server/features/accountant/shared/distributors');
+  const {accountingAccountRouter:accounts}=await import('../apps/finance/server/features/accountant/shared/accounts');
   const run=(fn:()=>Promise<any>,companyId='a')=>runAccountant({companyId,userId:'tester',role:'admin'},fn);
   const p=await run(()=>preview('vendor'));
   assert.equal(p.expectedBalance,690);assert.equal(p.legacyBalance,490);assert.equal(p.legacyDifference,200);
@@ -54,7 +54,7 @@ try {
   const mappings={payable:id('ACCOUNTS_PAYABLE'),stock:id('STOCK'),cash:id('CASH'),tax:p.accounts.find((a:any)=>a.code==='1210').id,opening:p.accounts.find((a:any)=>a.code==='2220').id};
   // Prisma @updatedAt is application-managed; raw SQL must work without a DB default.
   await pg.query('ALTER TABLE accountant_v2_distributor_settings ALTER COLUMN updated_at DROP DEFAULT');
-  const {distributorAccountingRouter}=await import('../server/utils/accountant/distributors');
+  const {distributorAccountingRouter}=await import('../apps/finance/server/features/accountant/shared/distributors');
   const identity={companyId:'a',userId:'tester',role:'manager'};
   await runAccountant(identity,async()=>{
     let result:any;
@@ -98,7 +98,7 @@ try {
   assert.equal(previousAccount,mappings.payable);
   await pg.query("INSERT INTO distributor_credits(id,company_id,distributor_id,amount,created_at) VALUES('new','a','vendor',50,'2026-03-01')");
   assert.equal((await pg.query("SELECT accounts->>'payable' AS id FROM accountant_v2_distributor_sources WHERE source_key='credit:new'")).rows[0].id,child.id);
-  const {selectDistributorAccounts}=await import('../server/utils/distributor-account-selection');
+  const {selectDistributorAccounts}=await import('../apps/erp/server/features/distributor/shared/distributor-account-selection');
   // An explicit transaction override replaces the current journal, preserving its reversal.
   await connection.query('BEGIN');
   await connection.query(`SET LOCAL search_path TO "${schema}"`);

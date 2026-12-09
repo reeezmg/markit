@@ -1,5 +1,5 @@
-import type { PrintTemplate } from './print-templates';
-import { receiptTableFields } from './receipt-table';
+import type { PrintTemplate } from '../apps/erp/features/print-design/shared/utils/print-templates';
+import { receiptTableFields } from '../apps/erp/features/print-design/shared/utils/receipt-table';
 import { loadLabelVariables } from './load-label-variables.client';
 export async function loadReceiptTable(data: any, template: PrintTemplate) {
   const fields = receiptTableFields(template);

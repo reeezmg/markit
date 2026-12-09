@@ -2,13 +2,13 @@
   "extends": "./tsconfig.invoice-flow.json",
   "include": [
     "credit-receipt-globals.d.ts", "quote-page-globals.d.ts",
-    "../utils/invoice-programs.ts", "../utils/invoice-program-request.client.ts",
-    "../server/utils/invoice-programs.ts", "../server/utils/invoice-program-route.ts",
-    "../server/utils/recurring-invoices.ts", "../server/utils/retainer-invoices.ts",
-    "../server/api/recurring-invoices/**/*.ts", "../server/api/retainer-invoices/**/*.ts",
-    "../server/api/cron/recurring-invoices.get.ts",
-    "../components/Billing/ProgramCustomer.vue", "../components/Billing/ProgramTemplate.vue",
-    "../components/Billing/RecurringWorkspace.vue", "../components/Billing/RetainerWorkspace.vue", "../components/Billing/RetainerPrint.vue",
-    "../pages/erp/recurring-invoices/index.vue", "../pages/erp/retainer-invoices/index.vue"
+    "../apps/erp/features/erp/shared/utils/invoice-programs.ts", "../apps/erp/features/erp/shared/utils/invoice-program-request.client.ts",
+    "../apps/erp/server/features/erp/billing/invoice-programs.ts", "../apps/erp/server/features/erp/billing/invoice-program-route.ts",
+    "../apps/erp/server/features/erp/recurring-invoices/recurring-invoices.ts", "../apps/erp/server/features/erp/retainer-invoices/retainer-invoices.ts",
+    "../apps/erp/server/api/recurring-invoices/**/*.ts", "../apps/erp/server/api/retainer-invoices/**/*.ts",
+    "../apps/erp/server/api/cron/recurring-invoices.get.ts",
+    "../apps/erp/features/erp/shared/components/BillingProgramCustomer.vue", "../apps/erp/features/erp/recurring-invoices/index/components/BillingProgramTemplate.vue",
+    "../apps/erp/features/erp/recurring-invoices/index/components/BillingRecurringWorkspace.vue", "../apps/erp/features/erp/retainer-invoices/index/components/BillingRetainerWorkspace.vue", "../apps/erp/features/erp/retainer-invoices/index/components/BillingRetainerPrint.vue",
+    "../apps/erp/pages/erp/recurring-invoices/index.vue", "../apps/erp/pages/erp/retainer-invoices/index.vue"
   ]
 }

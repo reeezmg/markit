@@ -1,7 +1,7 @@
 # How the shared database fits together
 
 This guide explains records used by storefronts. For exact columns, defaults and
-relations, use [DB-CATALOG.md](./DB-CATALOG.md). The schema source is
+relations, use [DB-CATALOG.md](<DB-CATALOG.md>). The schema source is
 `storetools/schema.zmodel`.
 
 ## Company and people

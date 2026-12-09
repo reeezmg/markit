@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {test} from 'node:test';
-import {shareDues} from '../server/utils/accountant/investor-share-dues';
+import {shareDues} from '../apps/finance/server/features/accountant/shared/investor-share-dues';
 import {createInvestorFlowFixture} from './investor-flow-fixture';
 async function person(f:ReturnType<typeof createInvestorFlowFixture>){return f.call('/investors','POST',{requestId:randomUUID(),name:'Dues investor',effectiveDate:'2026-01-01',newUser:{name:'Dues investor',email:`${randomUUID()}@example.test`}});}
 const purchase=(extra:any={})=>({date:'2026-01-02',kind:'CAPITAL_IN',amount:10000,pricePerShare:100,paymentStatus:'DUE',...extra});

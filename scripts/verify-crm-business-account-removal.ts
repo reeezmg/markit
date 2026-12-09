@@ -1,8 +1,8 @@
 import 'dotenv/config'
 import { Pool } from 'pg'
-import { crmKinds } from '../utils/crm'
-import { crmList, crmReady } from '../server/utils/crm'
-import { crmDetail } from '../server/utils/crm-workflows'
+import { crmKinds } from '../apps/crm/utils/crm'
+import { crmList, crmReady } from '../apps/crm/server/features/crm/shared/crm'
+import { crmDetail } from '../apps/crm/server/features/crm/shared/crm-workflows'
 
 // Real post-removal reads only; no schemas, data updates or customer messages.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 })

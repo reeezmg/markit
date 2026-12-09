@@ -2,7 +2,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le';
 import { Capacitor } from '@capacitor/core';
 import { buildReportReceiptBytes } from '~/composables/printCommands';
 import { prepareReceiptPrint, prepareLabelPrint, useWebUsbPrinter } from '~/composables/useWebUsbPrinter';
-import type { PrintTemplate } from '~/utils/print-templates';
+import type { PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates';
 
 export const PRINTER_SERVICES = {
   SERVICE: '000018f0-0000-1000-8000-00805f9b34fb',

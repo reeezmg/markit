@@ -4,7 +4,7 @@
 import {createApp,defineComponent,h,Suspense,nextTick} from 'vue';
 import Page from '../pages/settings/printer.vue';
 import Designer from '../components/PrinterTemplateDesigner.vue';
-import {originalLabelTemplate,CLASSIC_RECEIPT_ID} from '../utils/print-templates.ts';
+import {originalLabelTemplate,CLASSIC_RECEIPT_ID} from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
 const check=(v,m)=>{if(!v)throw Error(m)};
 const wait=async f=>{for(let i=0;i<150;i++){await new Promise(r=>setTimeout(r,30));await nextTick();if(f())return}throw Error('UI timed out')};
 let choices=0,stored={version:1,templates:[originalLabelTemplate()],receiptId:CLASSIC_RECEIPT_ID,labelId:null};stored.labelId=stored.templates[0].id;

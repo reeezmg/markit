@@ -47,8 +47,8 @@ test('settled SSR errors stay settled when nested company reads refresh the same
 });
 
 for(const [label,path,override] of [
-  ['supplier page','pages/distributor/index.vue','DISTRIBUTOR_PAGE_SOURCE'],
-  ['expense table','components/Expense/ExpenseList.vue','EXPENSE_LIST_SOURCE'],
+  ['supplier page','apps/erp/pages/distributor/index.vue','DISTRIBUTOR_PAGE_SOURCE'],
+  ['expense table','apps/erp/features/erp/expenses/shared/components/ExpenseList.vue','EXPENSE_LIST_SOURCE'],
 ])test(label+' creates its first client query after company access is ready',async()=>{
   const source=readFileSync(process.env[override]||path,'utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('page.ts',source,ts.ScriptTarget.Latest,true);

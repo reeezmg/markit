@@ -6,7 +6,7 @@ import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
 import {QueryClient,VueQueryPlugin,useQuery,useQueryClient,dehydrate,hydrate} from '@tanstack/vue-query';
 function component(scope:any,fail=false,child:any=null){
- const source=readFileSync(process.env.EXPENSE_QUERY_SOURCE||'composables/useExpenses.ts','utf8'),ast=ts.createSourceFile('expenses.ts',source,ts.ScriptTarget.Latest,true);
+ const source=readFileSync(process.env.EXPENSE_QUERY_SOURCE||'apps/erp/features/erp/expenses/shared/composables/useExpenses.ts','utf8'),ast=ts.createSourceFile('expenses.ts',source,ts.ScriptTarget.Latest,true);
  const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='useExpenseList')!.getText(ast).replace('export function','function');
  const js=ts.transpileModule(fn,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const useList=new Function('useQuery','useQueryClient','computed','onServerPrefetch','useCompanyScope','LIST_KEY',js+';return useExpenseList;')(useQuery,useQueryClient,Vue.computed,Vue.onServerPrefetch,()=>scope,['expenses','list']);

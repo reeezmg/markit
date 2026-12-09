@@ -6,20 +6,20 @@
     "paths": { "~/*": ["./*"] }, "types": ["node"], "lib": ["ES2022", "DOM"]
   },
   "include": [
-    "print-template-globals.d.ts", "../utils/print-templates.ts",
-    "../utils/print-template-renderer.client.ts", "../utils/load-print-template.client.ts",
+    "print-template-globals.d.ts", "../apps/erp/features/print-design/shared/utils/print-templates.ts",
+    "../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts", "../utils/load-print-template.client.ts",
     "../utils/thermal-receipt.client.ts", "../components/PrinterTemplateDesigner.vue",
     "../components/PrinterDesignerWorkspace.vue",
-    "../pages/print-design/**/*.vue", "../composables/usePrintDesignDraft.ts",
-    "../pages/receipt/[id].vue", "../pages/settings/printer.vue",
+    "../apps/erp/pages/print-design/**/*.vue", "../composables/usePrintDesignDraft.ts",
+    "../apps/erp/pages/receipt/[id].vue", "../pages/settings/printer.vue",
     "../components/PrintTemplateReceipt.vue", "../composables/usePrintBill.ts",
-    "../components/PrintTemplateLabels.vue", "../components/BarcodeComponent.vue",
+    "../apps/erp/features/products/shared/components/PrintTemplateLabels.vue", "../apps/erp/features/products/shared/components/BarcodeComponent.vue",
     "../composables/useWebUsbPrinter.ts",
     "../components/ThermalReceipt.vue", "../types/webusb.d.ts",
     "../server/api/settings/print-templates.get.ts", "../server/api/settings/print-templates.put.ts",
     "../server/api/settings/label-variables.get.ts", "../server/api/settings/label-variables.post.ts",
-    "../server/api/billSale/receipt.get.ts",
-    "../server/api/billSale/share-receipt.post.ts", "../server/api/receipt-share.get.ts",
-    "../server/api/whatsapp/send-payment-template.post.ts"
+    "../apps/erp/server/api/billSale/receipt.get.ts",
+    "../apps/erp/server/api/billSale/share-receipt.post.ts", "../apps/erp/server/api/receipt-share.get.ts",
+    "../apps/connect/server/api/whatsapp/send-payment-template.post.ts"
   ]
 }

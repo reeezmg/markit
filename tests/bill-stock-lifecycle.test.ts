@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import ts from 'typescript'
-import { applyBillStock, billStockDeltas } from '../server/utils/bill-stock'
-import { assertNoBillReceipts } from '../server/utils/bill-receipts'
-import { cancelBillServices } from '../server/utils/after-sales-lifecycle'
+import { applyBillStock, billStockDeltas } from '../apps/erp/server/features/erp/billing/bill-stock'
+import { assertNoBillReceipts } from '../apps/erp/server/features/erp/billing/bill-receipts'
+import { cancelBillServices } from '../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
 
 const entries = [
   { item_id: 'shirt', qty: 2, return: false },
@@ -78,16 +78,16 @@ function fixture() {
   }
   const require = createRequire(import.meta.url)
   function load(route: string) {
-    const source = readFileSync(new URL(`../server/api/${route}.post.ts`, import.meta.url), 'utf8')
+    const source = readFileSync(new URL(`../apps/erp/server/api/${route}.post.ts`, import.meta.url), 'utf8')
     const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
     const module = { exports: {} as any }
     new Function('require', 'module', 'exports', output)((name: string) => {
       if (name === 'h3') return { ...require('h3'), defineEventHandler: (fn: any) => fn, readBody: async (event: any) => event }
       if (name === '~/server/db') return { pool: { connect: async () => client } }
-      if (name === '~/server/utils/bill-stock') return { applyBillStock }
-      if (name === '~/server/utils/bill-receipts') return { assertNoBillReceipts }
-      if (name === '~/server/utils/user-ledger') return {}
-      if(name==='../../utils/after-sales-lifecycle')return {cancelBillServices}
+      if (name === '~/apps/erp/server/features/erp/billing/bill-stock') return { applyBillStock }
+      if (name === '~/apps/erp/server/features/erp/billing/bill-receipts') return { assertNoBillReceipts }
+      if (name === '~/apps/payroll/server/features/users/shared/user-ledger') return {}
+      if(name==='../../features/after-sales/shared/after-sales-lifecycle')return {cancelBillServices}
       throw new Error(`Unexpected import: ${name}`)
     }, module, module.exports)
     return () => module.exports.default({ billId: 'bill', companyId: 'company' })

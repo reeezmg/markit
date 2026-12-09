@@ -32,10 +32,10 @@ try {
  for(const m of ['20260927150000_erp_accounting','20260927151000_erp_deleted_source_stability','20260927160000_expense_tax_recovery','20260927170000_erp_party_links','20260930130000_user_accounting'])await sql(migration(m));
  url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
  db=(await import('../server/prisma')).prisma;
- const {runAccountant}=await import('../server/utils/accountant/context');
- const {erpRoles,configureErpAccounting,enableErpAccounting}=await import('../server/utils/accountant/erp');
- const {userAccountRoles,configureUserAccounting,enableUserAccounting}=await import('../server/utils/accountant/users');
- const {accountSettingsRouter}=await import('../server/utils/accountant/account-settings');
+ const {runAccountant}=await import('../apps/finance/server/features/accountant/shared/context');
+ const {erpRoles,configureErpAccounting,enableErpAccounting}=await import('../apps/finance/server/features/accountant/shared/erp');
+ const {userAccountRoles,configureUserAccounting,enableUserAccounting}=await import('../apps/finance/server/features/accountant/shared/users');
+ const {accountSettingsRouter}=await import('../apps/finance/server/features/accountant/shared/account-settings');
  const run=(fn:()=>Promise<any>,companyId='a',role='manager')=>runAccountant({companyId,userId:'reviewer',role},fn);
  async function call(method:string,path:string,body:any={},companyId='a',role='manager'){return run(async()=>{let result:any;await accountSettingsRouter.dispatch(method,path,{user:{companyId,userId:'reviewer',role},body,params:{},query:{}},{json:(v:any)=>result=v,status:()=>{}});return result;},companyId,role);}
  const make=async(id:string,type:string,company='a')=>{const category=['INCOME','OTHER_INCOME'].includes(type)?'INCOME':['EXPENSE','OTHER_EXPENSE','COST_OF_GOODS_SOLD'].includes(type)?'EXPENSE':type==='EQUITY'?'EQUITY':type.includes('LIABILITY')||type==='ACCOUNTS_PAYABLE'?'LIABILITY':'ASSET';await sql('INSERT INTO accountant_v2_accounting_accounts(id,company_id,name,account_type,category,updated_at) VALUES($1,$2,$1,$3,$4,now())',[id,company,type,category]);return id;};
@@ -80,7 +80,7 @@ try {
  await expect('accountant_v2_user_sources',openingKey,[[staffA.opening,'DEBIT',30],[staffA.salaryPayable,'CREDIT',30]]);
  await run(()=>configureUserAccounting(staffB));await sql("UPDATE user_ledger_entries SET amount=1200 WHERE id='accrual'");
  // Disconnect a historical salary's old scalar link while preserving its native bank.
- const {selectStaffPaymentAccount}=await import('../server/utils/staff-payment-account');
+ const {selectStaffPaymentAccount}=await import('../apps/payroll/server/features/users/shared/staff-payment-account');
  await c.query('BEGIN');
  try {
   await c.query(`SET LOCAL search_path TO "${schema}"`);

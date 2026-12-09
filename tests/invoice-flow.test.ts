@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ref, nextTick } from 'vue'
-import { invoiceBalance, invoiceDetails, invoiceDocumentLines, billDocumentLines } from '../utils/invoice-flow'
-import { documentNotes } from '../utils/document-notes'
-import { validateInvoiceSource, writeInvoiceDetails } from '../server/utils/invoice-flow'
-import { invoiceListQuery } from '../server/utils/invoice-lists'
-import { createBillSource } from '../server/utils/create-bill-source'
+import { invoiceBalance, invoiceDetails, invoiceDocumentLines, billDocumentLines } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow'
+import { documentNotes } from '../apps/erp/features/erp/sales/shared/utils/document-notes'
+import { validateInvoiceSource, writeInvoiceDetails } from '../apps/erp/server/features/erp/billing/invoice-flow'
+import { invoiceListQuery } from '../apps/erp/server/features/erp/billing/invoice-lists'
+import { createBillSource } from '../apps/erp/server/features/erp/billing/create-bill-source'
 import { harness, billing, pageState, plain, composable } from './billing/harness'
-import { renderPrintTemplate } from '../utils/print-template-renderer.client'
-import { noTaxReceiptTemplate, fieldValue } from '../utils/print-templates'
+import { renderPrintTemplate } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client'
+import { noTaxReceiptTemplate, fieldValue } from '../apps/erp/features/print-design/shared/utils/print-templates'
 
 const details = { dueDate:'2026-11-10',invoicePaymentTerms:'Net 14',subject:'PO-10' }
 const payload = () => ({...details,billingMode:'invoice',paymentMethod:'Credit',paymentStatus:'PAID',grandTotal:1000,createdAt:'2026-10-28T06:00:00Z',
@@ -37,17 +37,26 @@ test('customer notes and terms render for ordinary bills and invoices and reject
   for (const invalid of [{ notes: {} }, { termsAndConditions: false }, { notes: 'x'.repeat(5001) }, { termsAndConditions: 'x'.repeat(10001) }]) assert.throws(() => documentNotes(invalid))
 })
 
-function sourceDb(customer=true,enabled=true) {
+function sourceDb(customer=true,enabled=true,returnedLine=false) {
   const calls:any[]=[]
   return {calls,async query(sql:string,values:any[]=[]):Promise<any>{
     calls.push({sql,values})
     if(sql.includes('FROM clients c JOIN company_clients'))return {rows:customer?[{id:'customer'}]:[],rowCount:customer?1:0}
     if(sql.includes('FROM accountant_v2_erp_settings'))return {rows:enabled?[{company_id:'company'}]:[],rowCount:enabled?1:0}
-    if(sql.includes('SELECT 1 FROM clients'))return {rows:[{}],rowCount:1}
-    if(sql.includes('RETURNING invoice_number'))return {rows:[{invoice_number:12,created_at:'2026-10-28T06:00:00Z'}],rowCount:1}
+    if(sql.includes('RETURNING invoice_number'))return {rows:[{invoice_number:12,created_at:'2026-10-28T06:00:00Z',client_id:customer?values[3]:null}],rowCount:1}
+    if(sql.includes('INSERT INTO entries'))return {rows:[{item_id:null,qty:1,return:returnedLine}],rowCount:1}
     return {rows:[],rowCount:0}
   }}
 }
+test('bill creation reuses inserted rows and runs return checks only for returns or supplied units',async()=>{
+  for(const [returnedLine,unitIds,expectedChecks] of [[false,[],1],[true,[],2],[false,['unit'],2]] as const){
+    const db=sourceDb(true,true,returnedLine)
+    await createBillSource(db,{uuid:'bill',companyId:'company',payload:payload(),returnedServiceUnitIds:unitIds})
+    assert.equal(db.calls.filter(c=>c.sql.includes("to_regclass('public.service_configurations')")).length,expectedChecks)
+    assert.ok(!db.calls.some(c=>c.sql.startsWith('SELECT item_id, qty, return FROM entries')))
+    assert.ok(!db.calls.some(c=>c.sql.startsWith('SELECT 1 FROM clients')))
+  }
+})
 test('issuing an invoice validates its customer/accounting setup and forces unpaid credit without creating payments',async()=>{
   const db=sourceDb()
   const result=await createBillSource(db,{uuid:'bill',companyId:'company',payload:{...payload(),adjustment:-2,grandTotal:98},billPoints:0})
@@ -73,7 +82,7 @@ test('issuing an invoice validates its customer/accounting setup and forces unpa
 })
 
 test('billing mode switches keep tender controls separate and drafts persist invoice fields per company',async t=>{
-  const d=composable('composables/useBillingDraft.ts','useBillingDraft');t.after(d.stop);await d.mount()
+  const d=composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts','useBillingDraft');t.after(d.stop);await d.mount()
   d.result.date.value='2026-10-28T06:00:00Z';await nextTick()
   const h=harness(billing,['changeBillingMode'],pageState({...d.result}));t.after(h.stop)
   h.context.changeBillingMode('invoice')
@@ -117,7 +126,7 @@ test('list builders keep company scope, active receipts, overdue dates and rever
 
 test('invoice workspace opens the selected company invoice and resends its saved document without creating another bill',async t=>{
   const calls:any[]=[],toasts:any[]=[];let success=false
-  const h=harness('components/Billing/InvoiceWorkspace.vue',['collect','send'],{
+  const h=harness('apps/erp/features/erp/payments/components/BillingInvoiceWorkspace.vue',['collect','send'],{
     busy:ref(''),receiptBill:ref(null),receiptMode:ref('collect'),receiptOpen:ref(false),picker:ref(true),
     scope:{fetch:async(url:string,options:any)=>{calls.push({url,...options});return {success}}},
     documentData:async()=>({clientPhone:'9876543210',clientName:'Alice',companyName:'Store',grandTotal:1000,date:'2026-10-28',companyId:'branch'}),

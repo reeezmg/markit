@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { quoteProductSearchFields, isQuoteProductSearchField } from '../utils/quote-product-search'
-import { quoteProductSearchQuery } from '../server/utils/quote-product-search'
+import { quoteProductSearchFields, isQuoteProductSearchField } from '../apps/erp/features/erp/shared/utils/quote-product-search'
+import { quoteProductSearchQuery } from '../apps/erp/server/features/erp/quotes/quote-product-search'
 
 test('product search accepts only supported fields and binds search, company and bounded limit', () => {
   for (const { value } of quoteProductSearchFields) assert.ok(isQuoteProductSearchField(value))

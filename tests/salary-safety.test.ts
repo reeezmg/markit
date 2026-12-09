@@ -1,8 +1,8 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appendSalaryRate, salaryRateOn, historicalSalaryTotals, minimumSalaryDate } from '../server/utils/salary-history'
-import { publicSalaryPayment, assertSalaryManager } from '../server/utils/salary-input'
-import { computeUserLine } from '../server/utils/payroll'
+import { appendSalaryRate, salaryRateOn, historicalSalaryTotals, minimumSalaryDate } from '../apps/payroll/server/features/users/shared/salary-history'
+import { publicSalaryPayment, assertSalaryManager } from '../apps/payroll/server/features/users/shared/salary-input'
+import { computeUserLine } from '../apps/payroll/server/features/users/shared/payroll'
 
 test('salary versions preserve old pay and prorate across effective dates without resetting leave', () => {
     const old = { period: 'MONTHLY', amount: 3000, commissionPercentage: 5 }
@@ -50,7 +50,7 @@ test('salary mutation endpoints enforce management roles before reading or writi
 test('payroll rolls cycle, lines and ledger back together, and reruns retain line IDs', async () => {
     const { Readable } = await import('node:stream'); const { createEvent } = await import('h3')
     const { prisma } = await import('../server/prisma')
-    const handler = (await import('../server/api/salary/payroll/run.post')).default as any
+    const handler = (await import('../apps/payroll/server/api/salary/payroll/run.post')).default as any
     let state: any = { cycle: null, lines: [], ledger: [] }, failPosting = true
     const original = prisma.$transaction, oldAuth = (globalThis as any).requireAuthSession
     ;(globalThis as any).requireAuthSession = async () => ({ data: { companyId: 'c', id: 'manager', role: 'manager' } })

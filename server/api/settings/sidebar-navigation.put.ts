@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, readBody, setHeader } from 'h3';
 import { pool } from '../../db';
-import { sidebarActor, saveSidebarPreferences } from '../../utils/sidebar-navigation';
+import { sidebarActor, saveSidebarPreferences } from '../../features/settings/sidebar/sidebar-navigation';
 import { normalizeSidebarPreferences } from '../../../utils/sidebar-navigation';
 export default defineEventHandler(async event => {
   const actor = await sidebarActor(event, true);

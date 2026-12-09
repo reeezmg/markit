@@ -10,7 +10,7 @@ import { createDelhivery, normalizeStatus } from '../server/utils/shipping/delhi
 import { handleShippingWebhook } from '../server/utils/shipping/webhook'
 import { zipFiles } from '../server/utils/shipping/zip'
 import { legacyCarrier } from '../server/utils/shipping/legacy-carriers'
-import { shippingLabelItemRows } from '../utils/shipping-label.client'
+import { shippingLabelItemRows } from '../apps/storefront/features/order/shared/utils/shipping-label.client'
 
 const company = 'seller-company'
 function fixture(options: { missingDimensions?: boolean; missingConfig?: boolean; shipped?: boolean; grandTotal?: number; carrierFail?: boolean } = {}) {
@@ -291,7 +291,7 @@ test('seller route entry authenticates before opening the database and no shippi
   assert.ok(entry.indexOf('await useCompanyRequestSession(event)') < entry.indexOf('await pool.connect()'))
   const config = readFileSync(new URL('../nuxt.config.ts', import.meta.url), 'utf8')
   assert.doesNotMatch(config, /SHIPPING_SERVICE_URL|shippingServiceUrl|localhost:8001/)
-  const dir = new URL('../server/api/ecommerce-cms/shipping/', import.meta.url)
+  const dir = new URL('../apps/storefront/server/api/ecommerce-cms/shipping/', import.meta.url)
   for (const file of readdirSync(dir).filter(f => f.endsWith('.ts'))) assert.doesNotMatch(readFileSync(new URL(file, dir), 'utf8'), /shipping-proxy|shippingProxy/)
 })
 
@@ -302,7 +302,7 @@ function entryHarness(auth: () => Promise<any>) {
   const modules: Record<string, any> = {
     '../../db': { pool: { connect: async () => { state.connections++; return connection } } },
     '../companyRequestScope': { useCompanyRequestSession: auth },
-    '../after-sales-lifecycle': {},
+    '../../../apps/erp/server/features/after-sales/shared/after-sales-lifecycle': {},
     './http': { shippingError: (message: string, statusCode: number) => Object.assign(Error(message), { statusCode }) },
     './service': { createShippingService: (_db: any, companyId: string) => {
       state.companyId = companyId

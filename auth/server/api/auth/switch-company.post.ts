@@ -2,7 +2,7 @@ import { prisma } from '~/server/prisma';
 import { loadSelectedAccounts } from '~/server/utils/selected-accounts';
 import { packSelectedAccounts } from '~/server/utils/selected-accounts-codec';
 import { ensureHeadOfficeBranchMemberships, getAllStoreIds, getHeadOfficeAdmin } from '~/server/utils/organizationAccess';
-import { normalizeBillingUnits } from '~/utils/billing-units';
+import { normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units';
 import { normalizeSizeLabels } from '~/utils/size-labels';
 
 export default eventHandler(async (event) => {

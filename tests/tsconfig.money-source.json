@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.accountant.json",
-  "include": ["../server/utils/accountant/money.ts", "../server/utils/accountant/money-source.ts"]
+  "include": ["../apps/finance/server/features/accountant/shared/money.ts", "../apps/finance/server/features/accountant/shared/money-source.ts"]
 }

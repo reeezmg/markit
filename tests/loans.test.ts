@@ -3,10 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
-import { accountantContext } from '../server/utils/accountant/context';
-import { loanRouter, getLoan, loanEvents, postLoanDue } from '../server/utils/accountant/loans';
-import { investorTotals, addInvestorEvent } from '../server/utils/accountant/investors';
-import { computeLoanSchedule, validateLoanSchedule, importLoanSchedule, loanMonth, loanPosition, type LoanTerms } from '../utils/loan-schedule';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { loanRouter, getLoan, loanEvents, postLoanDue } from '../apps/finance/server/features/accountant/shared/loans';
+import { investorTotals, addInvestorEvent } from '../apps/finance/server/features/accountant/shared/investors';
+import { computeLoanSchedule, validateLoanSchedule, importLoanSchedule, loanMonth, loanPosition, type LoanTerms } from '../apps/finance/features/loans/shared/utils/loan-schedule';
+
+const componentFiles: Record<string, string> = JSON.parse(readFileSync('tests/fixtures/page-organization-contract.json', 'utf8')).components;
 
 const terms: LoanTerms = { amount: 100000, annualRate: 12, periods: 12, frequencyMonths: 1, startDate: '2020-01-01', firstDueDate: '2020-02-01', method: 'ANNUITY' };
 test('amortization methods preserve exact principal and handle interest-free and month-end dates', () => {
@@ -217,7 +219,7 @@ test('loans use their own liability account without requiring or changing the in
 
 test('loan UI components compile and all schema models deny generated CRUD', () => {
     for (const name of ['LoanForm', 'LoanPaymentModal', 'LoansPage', 'LoanAccountPage', 'LoanHistoryPage', 'LoanRepaymentsPage', 'LoanSettingsPage']) {
-        const filename = `components/Investments/${name}.vue`, { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename });
+        const filename = componentFiles['Investments' + name], { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename });
         assert.deepEqual(errors, []); const script = compileScript(descriptor, { id: name });
         assert.deepEqual(compileTemplate({ source: descriptor.template!.content, filename, id: name, compilerOptions: { bindingMetadata: script.bindings } }).errors, []);
     }

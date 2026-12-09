@@ -4,8 +4,8 @@ import { ref, nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
 import { harness } from './harness'
-import { billOutstanding, billCreditCents } from '../../utils/bill-credit'
-import { assertNoBillReceipts } from '../../server/utils/bill-receipts'
+import { billOutstanding, billCreditCents } from '../../apps/erp/features/erp/billing/shared/utils/bill-credit'
+import { assertNoBillReceipts } from '../../apps/erp/server/features/erp/billing/bill-receipts'
 import { createError } from 'h3'
 import ts from 'typescript'
 import vm from 'node:vm'
@@ -22,10 +22,10 @@ function methodCorrection(overrides: any = {}, receipts: string[] = []) {
     if(['BEGIN','COMMIT','ROLLBACK'].includes(sql)) return {rows:[]}
     throw Error('Unexpected SQL: '+sql)
   }}
-  const file = 'server/api/billSale/updatePaymentMethod.post.ts'
+  const file = 'apps/erp/server/api/billSale/updatePaymentMethod.post.ts'
   const source = ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true)
   const body = source.statements.filter(s=>!ts.isImportDeclaration(s)).map(s=>s.getText(source)).join('\n').replace('export default ', 'globalThis.handler = ')
-  const context:any = {pool:{connect:async()=>client},defineEventHandler:(fn:any)=>fn,readBody:async()=>({billId:'bill',companyId:'company',paymentMethod:'UPI'}),useCompanyRequestSession:async()=>({data:{companyId:'company'}}),createError,assertNoBillReceipts,billCreditCents}
+  const context:any = {lockCompanyRequest:async()=>{},requireBillEdit:async()=>{},pool:{connect:async()=>client},defineEventHandler:(fn:any)=>fn,readBody:async()=>({billId:'bill',companyId:'company',paymentMethod:'UPI'}),useCompanyRequestSession:async()=>({data:{companyId:'company'}}),createError,assertNoBillReceipts,billCreditCents}
   vm.runInNewContext(ts.transpileModule(body,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText,context)
   return {calls,run:()=>context.handler({})}
 }
@@ -57,7 +57,7 @@ test('method correction succeeds after reversal or for paid credit without colle
 
 test('sales method correction sends the bill company and displays server conflicts',async t=>{
   const sent:any[] = [], toasts:any[] = []
-  const h=harness('pages/erp/sales.vue',['updateBillPaymentMethod'],{
+  const h=harness('apps/erp/pages/erp/sales.vue',['updateBillPaymentMethod'],{
     changePaymentMethodBill:ref({id:'bill',companyId:'branch',paymentMethod:'Credit'}),changePaymentMethodDraft:ref('UPI'),
     useAuth:()=>({session:ref({companyId:'head-office'})}),toast:{add:(value:any)=>toasts.push(value)},
     requireReceiptReversal:()=>false,
@@ -72,7 +72,7 @@ test('sales method correction sends the bill company and displays server conflic
 
 test('Delete and Change method open reversal first for full or partial collections',t=>{
   const toasts:any[] = []
-  const h=harness('pages/erp/sales.vue',['openCreditCollection','showRequiredReversal','requireReceiptReversal','openDeleteBill','openChangePaymentMethod'],{
+  const h=harness('apps/erp/pages/erp/sales.vue',['openCreditCollection','showRequiredReversal','requireReceiptReversal','openDeleteBill','openChangePaymentMethod'],{
     receiptStatus:'POS_CREDIT_RECEIPT',creditReceiptBill:ref(null),creditReceiptMode:ref('collect'),creditReceiptOpen:ref(false),
     isDeleteModalOpen:ref(false),isChangePaymentMethodOpen:ref(false),isSplitModalOpen:ref(false),deletingRowIdentity:ref({}),
     changePaymentMethodBill:ref(null),changePaymentMethodDraft:ref(''),toast:{add:(value:any)=>toasts.push(value)},
@@ -100,7 +100,7 @@ test('Delete and Change method open reversal first for full or partial collectio
 test('concurrent collection conflict opens reversal from Delete without mutating again',async t=>{
   const calls:any[] = []
   const row={id:'bill',companyId:'branch',paymentMethod:'Credit',payments:[]}
-  const h=harness('pages/erp/sales.vue',['deleteBill','requireReceiptReversal'],{
+  const h=harness('apps/erp/pages/erp/sales.vue',['deleteBill','requireReceiptReversal'],{
     receiptStatus:'POS_CREDIT_RECEIPT',deletingRowIdentity:ref(row),isDeleteModalOpen:ref(true),
     useAuth:()=>({session:ref({companyId:'head-office'})}),showRequiredReversal:(bill:any)=>calls.push(bill),
     $fetch:async(url:string,options:any)=>{assert.equal(options.body.companyId,'branch');throw {data:{data:{code:'BILL_RECEIPTS_REQUIRE_REVERSAL'}}}},
@@ -112,7 +112,7 @@ test('concurrent collection conflict opens reversal from Delete without mutating
 })
 
 test('credit receipt component and owning pages compile',()=>{
-  for(const file of ['components/Billing/CreditReceiptModal.vue','pages/erp/accounts.vue','pages/erp/sales.vue','pages/reports/daily.vue']) {
+  for(const file of ['apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue','apps/erp/pages/erp/accounts.vue','apps/erp/pages/erp/sales.vue','apps/erp/features/reports/daily/components/ReportsStandardDailyReport.vue','apps/erp/pages/reports/daily.vue']) {
     const {descriptor,errors}=parse(readFileSync(file,'utf8'),{filename:file})
     assert.deepEqual(errors,[])
     compileScript(descriptor,{id:file})
@@ -122,7 +122,7 @@ test('credit receipt component and owning pages compile',()=>{
 })
 
 test('customer pending totals subtract partial receipts and preserve split cash',t=>{
-  const h=harness('pages/erp/accounts.vue',['getPendingAmount'],{billOutstanding});t.after(h.stop)
+  const h=harness('apps/erp/pages/erp/accounts.vue',['getPendingAmount'],{billOutstanding});t.after(h.stop)
   const amount=h.context.getPendingAmount({bill:[
     {paymentStatus:'PENDING',paymentMethod:'Credit',grandTotal:1000,payments:[{status:'POS_CREDIT_RECEIPT',amount:400}]},
     {paymentStatus:'PENDING',paymentMethod:'Split',grandTotal:1000,splitPayments:[{method:'Cash',amount:400},{method:'Credit',amount:600}],payments:[{status:'POS_CREDIT_RECEIPT',amount:200}]},
@@ -132,7 +132,7 @@ test('customer pending totals subtract partial receipts and preserve split cash'
 })
 
 test('sales opens dated receipts for credit without calling status mutation',t=>{
-  const h=harness('pages/erp/sales.vue',['openCreditCollection','handleEnterPayment'],{sales:ref([{id:'bill',paymentMethod:'Credit'}]),creditReceiptBill:ref(null),creditReceiptMode:ref('collect'),creditReceiptOpen:ref(false),isOpen:ref(false),activeBillInfo:ref(null),onPaymentStatusChange:()=>{throw Error('Unexpected status mutation')}});t.after(h.stop)
+  const h=harness('apps/erp/pages/erp/sales.vue',['openCreditCollection','handleEnterPayment'],{sales:ref([{id:'bill',paymentMethod:'Credit'}]),creditReceiptBill:ref(null),creditReceiptMode:ref('collect'),creditReceiptOpen:ref(false),isOpen:ref(false),activeBillInfo:ref(null),onPaymentStatusChange:()=>{throw Error('Unexpected status mutation')}});t.after(h.stop)
   h.context.handleEnterPayment('bill','PAID','1','owner')
   assert.equal(h.context.creditReceiptOpen.value,true)
   assert.equal(h.context.creditReceiptBill.value.companyId,'owner')
@@ -141,7 +141,7 @@ test('sales opens dated receipts for credit without calling status mutation',t=>
 
 test('receipt modal retains entered values and request ID after failure, then reloads the due',async t=>{
   const sent:any[]=[],emitted:any[]=[],key='bill-credit-receipt:owner:bill'
-  const h=harness('components/Billing/CreditReceiptModal.vue',['key','accounts','save'],{
+  const h=harness('apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue',['key','accounts','save'],{
     props:{bill:{id:'bill',companyId:'owner'}},state:ref({outstanding:1000,accounts:[{id:'bank',type:'BANK',name:'Bank'}]}),method:ref('UPI'),accountId:ref('bank'),amount:ref(400),date:ref('2026-10-05'),reference:ref('ABC'),saving:ref(false),error:ref(''),
     crypto:{randomUUID:()=> 'stable-request'},emit:(...a:any[])=>emitted.push(a),load:async()=>{},
     $fetch:async(url:string,options:any)=>{sent.push({url,...options});if(sent.length===1)throw {data:{statusMessage:'Connection lost'}}},

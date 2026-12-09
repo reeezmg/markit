@@ -2,8 +2,8 @@ import 'dotenv/config';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Pool} from 'pg';
-import {dailyMoneyActivity} from '../server/utils/report-daily-money';
-import {accountingMoneyActivity} from '../server/utils/report-accounting';
+import {dailyMoneyActivity} from '../apps/erp/server/features/reports/daily/report-daily-money';
+import {accountingMoneyActivity} from '../apps/erp/server/features/reports/shared/report-accounting';
 // Validate both the SELECT-only projection and the installed source table when
 // present. Every query runs in one read-only snapshot; no schema/data is changed.
 const preview=readFileSync('prisma/migrations/20261201120000_accountant_money_sources/preview.sql','utf8');

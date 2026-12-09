@@ -64,13 +64,13 @@ try {
     process.env.DATABASE_URL = url.toString();
     database = (await import('../server/prisma')).prisma;
     const { runAccountant } = await import(
-        '../server/utils/accountant/context'
+        '../apps/finance/server/features/accountant/shared/context'
     );
     const { investorRouter } = await import(
-        '../server/utils/accountant/investors'
+        '../apps/finance/server/features/accountant/shared/investors'
     );
     const { importInvestors, planInvestorImport } = await import(
-        '../server/utils/accountant/investor-import'
+        '../apps/finance/server/features/accountant/shared/investor-import'
     );
     const call = (
         method: string,
@@ -520,7 +520,7 @@ try {
         375
     );
     const { investorProfitRouter } = await import(
-        '../server/utils/accountant/investor-profits'
+        '../apps/finance/server/features/accountant/shared/investor-profits'
     );
     const profitCall = (
         method: string,

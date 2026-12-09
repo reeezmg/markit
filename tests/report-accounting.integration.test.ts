@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {Pool} from 'pg';
-import {accountingReport,accountingMoneyActivity,reportWindow,taxAccountingReport} from '../server/utils/report-accounting';
-import {profitReport} from '../server/utils/report-profit';
+import {accountingReport,accountingMoneyActivity,reportWindow,taxAccountingReport} from '../apps/erp/server/features/reports/shared/report-accounting';
+import {profitReport} from '../apps/erp/server/features/reports/profit/report-profit';
 const pool=new Pool({connectionString:process.env.DATABASE_URL}),db=await pool.connect(),schema='reports_'+randomUUID().replaceAll('-','');
 try{
  await db.query('BEGIN');await db.query(`CREATE SCHEMA "${schema}"`);await db.query(`SET LOCAL search_path TO "${schema}"`);

@@ -9,9 +9,20 @@
     "allowSyntheticDefaultImports": true,
     "baseUrl": "..",
     "paths": {
-      "~/*": ["./*"]
+      "~/*": [
+        "./*"
+      ]
     },
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["../server/utils/report-*.ts", "../server/utils/reportSummary.ts"]
+  "include": [
+    "../server/utils/report-*.ts",
+    "../apps/erp/server/features/reports/shared/report-*.ts",
+    "../apps/erp/server/features/reports/daily/report-*.ts",
+    "../apps/erp/server/features/reports/gst/report-*.ts",
+    "../apps/erp/server/features/reports/profit/report-*.ts",
+    "../apps/erp/server/features/reports/summary/reportSummary.ts"
+  ]
 }

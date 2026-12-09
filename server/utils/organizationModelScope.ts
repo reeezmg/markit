@@ -20,7 +20,7 @@ const quoteWriteDenied = () => createError({statusCode:409,statusMessage:'Use th
 const archiveWriteDenied = () => createError({ statusCode: 410, statusMessage: 'Legacy Accounts is read-only. Use Accountant for new financial entries.' });
 const billFinanceFields = new Set(['paymentMethod','paymentStatus','splitPayments','grandTotal','subtotal','tax','discount','discountType','adjustment','couponValue','originalGrandTotal','originalSubtotal','originalDiscount','createdAt','paidAt','invoiceNumber','currency','accountId','account','clientId','client','creditUserId','creditUser','entries','payments','deleted','precedence','type','isMarkit','companyId','company']);
 const sourceWriteDenied = () => createError({statusCode:409,statusMessage:'Use the bill source API or dated credit receipts for financial changes'});
-for (const field of ['invoiceCode','dueDate','invoicePaymentTerms','subject']) billFinanceFields.add(field);
+for (const field of ['invoiceCode','dueDate','invoicePaymentTerms','subject','notes','termsAndConditions']) billFinanceFields.add(field);
 const denied = () => createError({ statusCode: 403, statusMessage: 'Record or related data belongs to another company' });
 const userIdentityWriteDenied = () => createError({ statusCode: 409, statusMessage: 'Use registration or the Users page to create or reuse an email account' });
 

@@ -4,8 +4,8 @@ import { createHmac } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createApp, toNodeListener, createError } from 'h3'
 import { pool } from '../server/db'
-import webhook from '../server/api/connect/instagram/webhook'
-import { instagramWebhookEvents, instagramWebhookSignature } from '../server/utils/instagram-webhook'
+import webhook from '../apps/connect/server/api/connect/instagram/webhook'
+import { instagramWebhookEvents, instagramWebhookSignature } from '../apps/connect/server/features/connect/instagram/instagram-webhook'
 
 test('Instagram webhook verifies independently of database, authenticates raw bytes and deduplicates company-scoped metadata', async t => {
   const previousQuery = pool.query, previousConnect = pool.connect, previousEnv = { ...process.env }

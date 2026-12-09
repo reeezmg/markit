@@ -43,13 +43,13 @@ const createdAccountIds: string[] = [];
 const db = await pool.connect();
 try {
   const companyMiddleware = (await import('../server/middleware/company-request')).default as any;
-  const createBill = (await import('../server/api/bill/create.post')).default as any;
-  const listBills = (await import('../server/api/billSale/findManyBills.post')).default as any;
-  const createExpense = (await import('../server/api/accounts/expenses.post')).default as any;
-  const listExpenses = (await import('../server/api/accounts/expenses.get')).default as any;
-  const createAccount = (await import('../server/api/bill/createAccount.post')).default as any;
-  const findUniqueBill = (await import('../server/api/billEdit/findUniqueBill.get')).default as any;
-  const onlineReport = (await import('../server/api/report/online.get')).default as any;
+  const createBill = (await import('../apps/erp/server/api/bill/create.post')).default as any;
+  const listBills = (await import('../apps/erp/server/api/billSale/findManyBills.post')).default as any;
+  const createExpense = (await import('../apps/finance/server/api/accounts/expenses.post')).default as any;
+  const listExpenses = (await import('../apps/finance/server/api/accounts/expenses.get')).default as any;
+  const createAccount = (await import('../apps/erp/server/api/bill/createAccount.post')).default as any;
+  const findUniqueBill = (await import('../apps/erp/server/api/billEdit/findUniqueBill.get')).default as any;
+  const onlineReport = (await import('../apps/erp/server/api/report/online.get')).default as any;
 
   for (const fixture of companyFixtures) {
     sessionData = { ...sessionData, companyId: fixture.id, role: fixture.id === REEZC ? 'admin' : 'manager' };

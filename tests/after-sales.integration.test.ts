@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { Pool } from 'pg'
-import { defaultServiceRules, serviceToday, addServiceDate } from '../utils/after-sales'
-import { afterSalesAvailable, serviceLock } from '../server/utils/after-sales-lifecycle'
-import { saveConfiguration, previewConfiguration, registerManualProduct, serviceProductDetail, saveServiceJob, updateCustomerProduct } from '../server/utils/after-sales'
-import { customerServiceHistory } from '../server/utils/after-sales-customer-history'
-import { ensureServiceChargeCategory } from '../server/utils/after-sales-charge-category'
-import { productNumberingAvailable, nextCustomerProductReference } from '../server/utils/customer-product-numbering'
+import { defaultServiceRules, serviceToday, addServiceDate } from '../apps/erp/features/after-sales/shared/utils/after-sales'
+import { afterSalesAvailable, serviceLock } from '../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
+import { saveConfiguration, previewConfiguration, registerManualProduct, serviceProductDetail, saveServiceJob, updateCustomerProduct } from '../apps/erp/server/features/after-sales/shared/after-sales'
+import { customerServiceHistory } from '../apps/erp/server/features/after-sales/shared/after-sales-customer-history'
+import { ensureServiceChargeCategory } from '../apps/erp/server/features/after-sales/shared/after-sales-charge-category'
+import { productNumberingAvailable, nextCustomerProductReference } from '../apps/erp/server/features/after-sales/shared/customer-product-numbering'
 
 // No schema creation, migrations, committed fixtures or edits to existing records.
 

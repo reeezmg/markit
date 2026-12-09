@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { dailyExportSections, dailyExportReport, dailySourceSections } from '../server/utils/report-daily';
+import { dailyExportSections, dailyExportReport, dailySourceSections } from '../apps/erp/server/features/reports/daily/report-daily';
 
 // SELECT-only fixtures: run real grouping SQL without creating records or schemas.
 const table = (name: string, columns: string, rows: object[]) =>

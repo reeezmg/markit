@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse, compileScript } from '@vue/compiler-sfc';
 import ts from 'typescript';
@@ -8,22 +8,32 @@ import * as Vue from 'vue';
 import { renderToString } from '@vue/server-renderer';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
-import { accountantSections } from '../utils/accountant-navigation';
+import { accountantSections } from '../apps/finance/utils/accountant-navigation';
 
 const errors: string[] = [];
 let currentView = 'account-details';
 Object.assign(globalThis, Vue, {
   useAccountantApi: () => ({ companyId: Vue.ref('test-company'), get: async () => ({ data: [], accounts: [], parties: [], projects: [], company: { currency: 'INR' } }) }),
+  useSelectedAccounts: () => ({ get: async () => ({ defaults: {} }), refresh: async () => ({ defaults: {} }) }),
+  useAfterSalesFeature: () => ({ enabled: Vue.ref(false), isEnabled: () => false, ready: Promise.resolve(), load: async () => {} }),
   useNuxtApp: () => ({ $auth: { session: Vue.ref({ role: 'manager' }) } }),
+  useAuth: () => ({ session: Vue.ref({ role: 'manager' }) }),
   useToast: () => ({ add() {} }),
   useRoute: () => ({ path: `/accountant/${currentView}`, params: { view: currentView }, meta: {}, query: {} }),
   useRouter: () => ({ push() {} }),
 });
 mkdirSync('.cache/accountant-pages', { recursive: true });
-for (const file of readdirSync('components/Accountant').filter(f => f.endsWith('.vue'))) {
-  let source = readFileSync(`components/Accountant/${file}`, 'utf8');
-  source = source.replace("from '~/utils/accountant-navigation'", `from '${pathToFileURL(resolve('utils/accountant-navigation.ts')).href}'`);
+// The preserved-name fixture predates app layers. Use the generated current paths.
+const sourceFiles: string[] = JSON.parse(readFileSync('docs/generated/page-map.json', 'utf8')).files;
+const componentFiles: Record<string, string> = Object.fromEntries(sourceFiles
+  .filter(file => /\/Accountant[^/]*\.vue$/.test(file) || file.includes('/components/Accountant/'))
+  .map(file => [file.includes('/components/Accountant/') ? 'Accountant' + basename(file, '.vue') : basename(file, '.vue'), file]));
+for (const [name, filename] of Object.entries(componentFiles).filter(([name]) => name.startsWith('Accountant'))) {
+  const file = name === 'AccountantManagementPage' ? name + '.vue' : name.slice('Accountant'.length) + '.vue';
+  let source = readFileSync(filename, 'utf8');
+  source = source.replace("from '~/apps/finance/utils/accountant-navigation'", `from '${pathToFileURL(resolve('apps/finance/utils/accountant-navigation.ts')).href}'`);
   source = source.replace(/import DataTable from .*?;/, 'const DataTable = { template: "<table><slot /></table>" };');
+  source = source.replace(/from (['"])(\.\.?\/[^'"]+)\1/g, (_match, quote, path) => `from ${quote}${pathToFileURL(resolve(dirname(filename), path)).href}${quote}`);
   const { descriptor, errors: parseErrors } = parse(source, { filename: file });
   assert.deepEqual(parseErrors, [], file);
   const script = compileScript(descriptor, { id: file, inlineTemplate: true });
@@ -33,8 +43,8 @@ for (const file of readdirSync('components/Accountant').filter(f => f.endsWith('
   writeFileSync(path, output.outputText);
   const component = (await import(pathToFileURL(path).href)).default;
   const views = file === 'AccountantManagementPage.vue'
-    // Dedicated pages are selected before ManagementPage in pages/accountant/[view].vue.
-    ? accountantSections.flatMap(s => s.links.map(([path]) => path)).filter(v => !['chart-of-accounts', 'money', 'ecommerce', 'manual-journals', 'account-transfers', 'contacts', 'projects'].includes(v))
+    // Dedicated pages are selected before ManagementPage in apps/finance/pages/accountant/[view].vue.
+    ? accountantSections.flatMap(s => s.links.map(([path]) => path)).filter(v => !['year-end-closing', 'chart-of-accounts', 'money', 'ecommerce', 'manual-journals', 'account-transfers', 'contacts', 'projects'].includes(v))
     : ['account-details'];
   for (currentView of views) {
     const app = Vue.createSSRApp(component, file === 'Directory.vue' ? { kind: 'contacts' } : file === 'ErpConnection.vue' ? { companyId: 'test-company' } : {});

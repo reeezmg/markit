@@ -15,7 +15,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'markit-print-test-'));
 const screenshot = process.env.PRINT_TEST_SCREENSHOT;
 const previewQuery = process.env.AFTER_SALES_PREVIEW ? '?preview='+encodeURIComponent(process.env.AFTER_SALES_PREVIEW) : ['no-tax', 'classic', 'designer', 'editor', 'label', 'receipt', 'box', 'paint', 'empty-paint', 'codes', 'tax-tools'].includes(process.env.PRINT_TEST_PRESET) ? `?preview=${process.env.PRINT_TEST_PRESET}` : '?preview=1';
 const page = process.argv[2] || process.env.PRINT_TEST_PAGE || 'print-template-browser.html';
-const documentDesignerUi = ['document-designer-browser.html', 'document-designer-page-browser.html', 'document-designer-layers-browser.html', 'document-designer-bindings-browser.html', 'printer-designer-browser.html', 'printer-interactions-browser.html', 'designer-combinations-browser.html', 'print-template-browser.html', 'sheet-image-browser.html', 'receipt-font-browser.html', 'receipt-audit-browser.html'].includes(page);
+const documentDesignerUi = ['document-designer-browser.html', 'document-designer-page-browser.html', 'document-designer-layers-browser.html', 'document-designer-bindings-browser.html', 'printer-designer-browser.html', 'printer-settings-layout-browser.html', 'printer-interactions-browser.html', 'designer-combinations-browser.html', 'print-template-browser.html', 'sheet-image-browser.html', 'receipt-font-browser.html', 'receipt-audit-browser.html'].includes(page);
 const loansUi = page === 'loans-browser.html';
 const investorsUi = page === 'investors-browser.html';
 const investmentUi = loansUi || investorsUi;
@@ -51,7 +51,7 @@ if (afterSalesUi) {
   const { default: postcss } = await import('postcss');
   const { default: tailwind } = await import('tailwindcss');
   const { default: colors } = await import('tailwindcss/colors.js');
-  const styles = await postcss([tailwind({ content: [investmentUi ? 'components/Investments/**/*.vue' : 'components/AfterSales/**/*.vue','pages/after-sales/**/*.vue','node_modules/@nuxt/ui/dist/runtime/components/**/*.vue','node_modules/@nuxt/ui/dist/runtime/ui.config/**/*.js'], theme: { extend: { colors: { primary: colors.orange, gray: colors.gray } } }, darkMode: 'class', safelist: [{pattern:/(bg|text|ring|border)-(primary|gray|red|green|orange|blue)-(50|100|200|300|400|500|600|700|800|900|950)/,variants:['dark','hover','dark:hover','focus-visible']}] })]).process('@tailwind base;@tailwind components;@tailwind utilities;', {from:undefined});
+  const styles = await postcss([tailwind({ content: ['features/**/*.vue','components/**/*.vue','apps/erp/pages/after-sales/**/*.vue','node_modules/@nuxt/ui/dist/runtime/components/**/*.vue','node_modules/@nuxt/ui/dist/runtime/ui.config/**/*.js'], theme: { extend: { colors: { primary: colors.orange, gray: colors.gray } } }, darkMode: 'class', safelist: [{pattern:/(bg|text|ring|border)-(primary|gray|red|green|orange|blue)-(50|100|200|300|400|500|600|700|800|900|950)/,variants:['dark','hover','dark:hover','focus-visible']}] })]).process('@tailwind base;@tailwind components;@tailwind utilities;', {from:undefined});
   fixture=fixture.replace('</head>','<style>'+styles.css+'</style></head>');
   const fixtureFolder = investorsUi ? '.cache/investors' : loansUi ? '.cache/loans' : '.cache/after-sales';
   fs.mkdirSync(fixtureFolder,{recursive:true});

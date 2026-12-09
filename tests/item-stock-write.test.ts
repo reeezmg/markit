@@ -41,7 +41,7 @@ try {
   const bindings: any = { prisma: { $transaction: async (run: any) => run(itemDb) }, prepareItemStockWrite,
     useCompanyRequestSession: async () => ({ data: { companyId: 'company' } }), eventHandler: (fn: any) => fn,
     readBody: async (e: any) => e, createError: (e: any) => Object.assign(new Error(e.statusMessage), e) };
-  const js = ts.transpileModule(readFileSync('server/api/item.post.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
+  const js = ts.transpileModule(readFileSync('apps/erp/server/api/item.post.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
     .replace(/^import .*;?\r?\n/gm, '').replace('export default ', 'return ');
   const handler = new Function(...Object.keys(bindings), js)(...Object.values(bindings));
   await handler({ variants: [{ id: 'v', qty: 6 }] });

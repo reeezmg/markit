@@ -6,7 +6,7 @@ import ts from 'typescript'
 import { parse } from '@vue/compiler-sfc'
 
 test('client Actions menu routes service history using the client identity and row company', () => {
-  const file = 'pages/client/index.vue'
+  const file = 'apps/crm/pages/client/index.vue'
   const source = ts.createSourceFile(file, parse(fs.readFileSync(file, 'utf8')).descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true)
   let expression
   function visit(node) {

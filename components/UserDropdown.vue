@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import { useMessaging } from '~/composables/useMessaging'
-import { deleteToken, getToken } from 'firebase/messaging';
-import { Capacitor } from '@capacitor/core';
 
-const { isHelpSlideoverOpen, isChatSlideoverOpen } = useDashboard();
+const { isChatSlideoverOpen } = useDashboard();
 const { isDashboardSearchModalOpen } = useUIState();
 const { metaSymbol } = useShortcuts();
 const useAuth = () => useNuxtApp().$auth;
@@ -26,26 +23,7 @@ const dropdownPopper = computed(() => (
     : { strategy: 'absolute', placement: 'top' as const }
 ))
 
-let messaging;
-if (!Capacitor.isNativePlatform()) {
-  messaging = await useMessaging();
-}
-
 const onLogout = async () => {
-  try {
-    // Only run Firebase messaging in the browser
-    if (!Capacitor.isNativePlatform() && messaging) {
-      console.log("Deleting FCM token in browser...");
-      const currentToken = await getToken(messaging);
-      if (currentToken) {
-        await deleteToken(messaging);
-        console.log("FCM token deleted.");
-      }
-    }
-  } catch (error) {
-    console.error('Error deleting FCM token:', error);
-  }
-
   await authLogout();
 };
 
@@ -64,15 +42,19 @@ const items = computed(() => [
       to: '/settings',
     },
     {
+      label: 'Users',
+      icon: 'i-heroicons-user-group',
+      to: '/users',
+    },
+    {
+      label: 'Client',
+      icon: 'i-heroicons-user-plus',
+      to: '/client',
+    },
+    {
       label: 'AI Chat',
       icon: 'i-heroicons-chat-bubble-left-ellipsis',
       click: () => (isChatSlideoverOpen.value = true),
-    },
-    {
-      label: 'Help & Support',
-      icon: 'i-heroicons-question-mark-circle',
-      shortcuts: ['?'],
-      click: () => (isHelpSlideoverOpen.value = true),
     },
   ],
   [

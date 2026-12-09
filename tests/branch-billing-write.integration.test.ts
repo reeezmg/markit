@@ -7,7 +7,7 @@ import { createError, createEvent, defineEventHandler, getHeader, getQuery, getR
 import { pool } from '../server/db';
 import { prisma } from '../server/prisma';
 import { legacyLedgerGuard } from './legacy-ledger-guard';
-import { generateCouponsForBill } from '../server/utils/generatedCoupons';
+import { generateCouponsForBill } from '../apps/erp/server/features/coupon/shared/generatedCoupons';
 
 // Real middleware/handlers/triggers, schema-free, with all commits converted to
 // savepoints inside one rollback-only transaction. No browser/login claims.
@@ -61,14 +61,14 @@ try {
     stockRestores.push(() => { delegate.findUnique = original; });
   }
   const middleware = (await import('../server/middleware/company-request')).default;
-  const create = (await import('../server/api/bill/create.post')).default;
-  const remove = (await import('../server/api/billSale/deleteBill.post')).default;
-  const restore = (await import('../server/api/billSale/restoreBill.post')).default;
-  const createProduct = (await import('../server/api/products/save-batch.post')).default;
-  const editProduct = (await import('../server/api/products/update.post')).default;
-  const deleteProduct = (await import('../server/api/products/delete.post')).default;
-  const collect = (await import('../server/api/billSale/receipts.post')).default;
-  const reverseReceipt = (await import('../server/api/billSale/reverseReceipt.post')).default;
+  const create = (await import('../apps/erp/server/api/bill/create.post')).default;
+  const remove = (await import('../apps/erp/server/api/billSale/deleteBill.post')).default;
+  const restore = (await import('../apps/erp/server/api/billSale/restoreBill.post')).default;
+  const createProduct = (await import('../apps/erp/server/api/products/save-batch.post')).default;
+  const editProduct = (await import('../apps/erp/server/api/products/update.post')).default;
+  const deleteProduct = (await import('../apps/erp/server/api/products/delete.post')).default;
+  const collect = (await import('../apps/erp/server/api/billSale/receipts.post')).default;
+  const reverseReceipt = (await import('../apps/erp/server/api/billSale/reverseReceipt.post')).default;
   async function call(handler: any, path: string, body: any, companyId: string) {
     const json = JSON.stringify(body), req = Readable.from([Buffer.from(json)]) as any;
     req.headers = { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(json)), 'x-company-id': companyId };

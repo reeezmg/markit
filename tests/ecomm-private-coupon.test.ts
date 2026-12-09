@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { eligibleCoupons, findEligibleCoupon } from '../server/utils/ecomm-coupons'
+import { eligibleCoupons, findEligibleCoupon } from '../apps/storefront/server/features/ecommerce-cms/shared/ecomm-coupons'
 
 function recordingDb(rows: any[] = []) {
   const calls: Array<{ sql: string; params: unknown[] }> = []

@@ -1,26 +1,57 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { STANDARD_LABEL_ID, CLASSIC_RECEIPT_ID, NO_TAX_RECEIPT_ID, classicReceiptTemplate, noTaxReceiptTemplate, defaultTemplate, emptyPrintSettings, printSettingsSchema, type PrintSettings } from '~/utils/print-templates'
-import { labelSampleData, type LabelVariable } from '~/utils/label-variables'
-import { useDesignerHistory } from '~/utils/designer-history'
+import { STANDARD_LABEL_ID, CLASSIC_RECEIPT_ID, NO_TAX_RECEIPT_ID, classicReceiptTemplate, noTaxReceiptTemplate, defaultTemplate, emptyPrintSettings, printSettingsSchema, type PrintSettings, type PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates'
+import { labelSampleData, type LabelVariable } from '~/apps/erp/features/print-design/shared/utils/label-variables'
+import { useDesignerHistory } from '~/apps/erp/features/print-design/shared/utils/designer-history'
 import { usePrintDesignDraft } from '~/composables/usePrintDesignDraft'
-import { upgradeReceiptToolTemplate } from '~/utils/receipt-tool-template'
-import { upgradeLabelToolTemplate } from '~/utils/label-tool-template'
+import { upgradeReceiptToolTemplate } from '~/apps/erp/features/print-design/shared/utils/receipt-tool-template'
+import { upgradeLabelToolTemplate } from '~/apps/erp/features/print-design/shared/utils/label-tool-template'
 import { cachePrintSettings } from '~/utils/load-print-template.client'
-import { renderPrintTemplate, downloadTemplatePDF } from '~/utils/print-template-renderer.client'
+import { renderPrintTemplate, downloadTemplatePDF } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client'
 import { usePrint } from '~/composables/usePrintBill'
-import PrintEditor from './DocumentDesigner/PrintEditor.vue'
+import PrintEditor from '../apps/erp/features/print-design/shared/components/DocumentDesignerPrintEditor.vue'
 import PrinterDesignerWorkspace from './PrinterDesignerWorkspace.vue'
 import ThermalReceipt from './ThermalReceipt.vue'
-const props = defineProps<{ receiptData: any; labelData: any; hideOriginalReceipt?: boolean; workspace?: boolean; templateId?: string; templateKind?: string }>()
+const props = defineProps<{ receiptData: any; labelData: any; hideOriginalReceipt?: boolean; workspace?: boolean; templateId?: string; templateKind?: string; libraryKind?: 'receipt' | 'label' }>()
 const scope = useCompanyScope('form'), $fetch = scope.fetch, route = useRoute(), drafts = usePrintDesignDraft(), printer = usePrint()
 const entryPath = route.fullPath, ownerId = ref('')
 const previewData = ref<any>(null)
 const settings = ref<PrintSettings>(emptyPrintSettings()), saved = ref(''), selectedId = ref(''), loading = ref(true), busy = ref(false), error = ref(''), message = ref('')
 const history = useDesignerHistory(settings), customVariables = ref<LabelVariable[]>([]), variableError = ref('')
-const presetPreview = ref<'no-tax' | 'classic' | null>(null), choosingReceiptBase = ref(false), receiptBaseChooser = ref<HTMLElement | null>(null)
+const presetPreview = ref<'no-tax' | 'classic' | null>(null)
+const templatePicker = ref<HTMLDialogElement | null>(null)
+const starterKind = ref<PrintTemplate['kind']>('receipt')
 const companyId = computed(() => ownerId.value || scope.auth.session.value?.companyId || ''), canSave = computed(() => ['admin', 'manager'].includes(scope.auth.session.value?.role || ''))
-const design = computed(() => settings.value.templates.find(t => t.id === selectedId.value)), libraryTemplates = computed(() => settings.value.templates)
+const design = computed(() => settings.value.templates.find(t => t.id === selectedId.value))
+type DesignRow = { id: string; name: string; details: string; preview?: 'classic' | 'no-tax'; editable?: boolean }
+const baseDesigns: Record<PrintTemplate['kind'], DesignRow[]> = {
+  receipt: [
+    { id: CLASSIC_RECEIPT_ID, name: 'Tax Receipt', details: 'Item taxes and tax summary', preview: 'classic' },
+    { id: NO_TAX_RECEIPT_ID, name: 'No Tax Receipt', details: 'Six-column item table', preview: 'no-tax' },
+  ],
+  label: [{ id: STANDARD_LABEL_ID, name: 'Standard Label', details: '50 × 38 mm label roll · 203 DPI' }],
+}
+const designGroups = computed(() => {
+  const kinds: PrintTemplate['kind'][] = props.libraryKind ? [props.libraryKind] : ['receipt', 'label']
+  return kinds.map(kind => ({
+    kind,
+    field: kind === 'receipt' ? 'receiptId' as const : 'labelId' as const,
+    title: kind === 'receipt' ? 'Receipt' : 'Product label',
+    rows: [...baseDesigns[kind], ...settings.value.templates.filter(template => template.kind === kind).map<DesignRow>(template => ({
+      id: template.id, name: template.name, details: `${describePaper(template)} · ${template.dpi} DPI`, editable: true,
+    }))],
+  }))
+})
+function describePaper(template: PrintTemplate) {
+  const labelSheet = template.labelSheet
+  if (labelSheet) {
+    const paper = labelSheet.output === 'Custom' ? `${labelSheet.width} × ${labelSheet.height} mm sheet` : `${labelSheet.output === 'B5' ? 'ISO B5' : labelSheet.output} sheet`
+    return `${template.width} × ${template.height} mm label · ${paper}`
+  }
+  if (template.paperSize && template.paperSize !== 'Custom') return `${template.paperSize === 'B5' ? 'ISO B5' : template.paperSize} sheet`
+  if (template.paperSize) return `${template.width} × ${template.height} mm sheet`
+  return template.kind === 'label' ? `${template.width} × ${template.height} mm label roll` : `${template.width} mm printable roll`
+}
 const dirty = computed(() => saved.value !== JSON.stringify(settings.value)), needsReceiptChoice = computed(() => props.hideOriginalReceipt && settings.value.receiptId === null)
 const sampleLabel = computed(() => labelSampleData(props.labelData, customVariables.value))
 const classicSample = computed(() => ({ ...props.receiptData, isTaxIncluded: true, paymentMethod: 'UPI', upiId: props.receiptData.upiId || 'preview@upi',
@@ -29,10 +60,12 @@ const classicSample = computed(() => ({ ...props.receiptData, isTaxIncluded: tru
 const sampleReceipt = computed(() => { const data = design.value?.fontFamily === 'thermal' ? classicSample.value : props.receiptData; return { ...data, entries: (data.entries || []).map((e: any) => ({ ...labelSampleData(e, customVariables.value), ...e, labelVariablesLoaded: true })) } })
 const presetData = computed(() => ({ ...classicSample.value, printTemplate: presetPreview.value === 'no-tax' ? noTaxReceiptTemplate() : classicReceiptTemplate() }))
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
-let loadVersion = 0, receiptChooserTrigger: HTMLElement | null = null
+let loadVersion = 0
 function retain() {
   if (!saved.value || !companyId.value) return
-  drafts.value[companyId.value] = { settings: clone(settings.value), saved: saved.value, selectedId: selectedId.value, returnTo: props.workspace ? drafts.value[companyId.value]?.returnTo || `/settings/printer?entryCompany=${encodeURIComponent(companyId.value)}` : entryPath }
+  const libraryPath = new URL(entryPath, 'https://markit.invalid')
+  if (props.libraryKind) libraryPath.searchParams.set('printerKind', props.libraryKind)
+  drafts.value[companyId.value] = { settings: clone(settings.value), saved: saved.value, selectedId: selectedId.value, returnTo: props.workspace ? drafts.value[companyId.value]?.returnTo || `/erp/settings?section=printer&entryCompany=${encodeURIComponent(companyId.value)}` : libraryPath.pathname + libraryPath.search + libraryPath.hash }
 }
 async function load() {
   const version = ++loadVersion; loading.value = true; error.value = ''
@@ -58,22 +91,32 @@ async function load() {
   finally { if (version === loadVersion) loading.value = false }
 }
 async function loadCustomVariables() { variableError.value = ''; try { customVariables.value = await $fetch<LabelVariable[]>('/api/settings/label-variables') } catch { variableError.value = 'Custom fields could not be loaded.' } }
-async function chooseReceiptBase(event: Event) { receiptChooserTrigger = event.currentTarget as HTMLElement; choosingReceiptBase.value = true; await nextTick(); receiptBaseChooser.value?.focus() }
-async function cancelReceiptBase() { choosingReceiptBase.value = false; await nextTick(); receiptChooserTrigger?.focus() }
 function openEditor() {
   if (!design.value) return
   retain()
   return navigateTo({ path: `/print-design/${design.value.kind}/${encodeURIComponent(design.value.id)}`, query: { entryCompany: companyId.value } })
 }
-function create(kind: 'receipt' | 'label', base: 'tax' | 'no-tax' = 'tax') {
-  if (busy.value || settings.value.templates.length >= 12) return
-  const template = kind === 'label' ? defaultTemplate(kind) : { ...(base === 'no-tax' ? noTaxReceiptTemplate() : classicReceiptTemplate()), id: crypto.randomUUID(), name: base === 'no-tax' ? 'My No Tax Receipt' : 'My Tax Receipt' }
-  settings.value.templates.push(template); selectedId.value = template.id; choosingReceiptBase.value = false; return openEditor()
+async function openTemplatePicker(kind: PrintTemplate['kind']) {
+  if (!canSave.value || busy.value || settings.value.templates.length >= 12) return
+  starterKind.value = kind
+  await nextTick()
+  if (templatePicker.value && !templatePicker.value.open) templatePicker.value.showModal()
 }
-function edit(id: string) { selectedId.value = id; return openEditor() }
+function createFromTemplate(templateId: string) {
+  if (!canSave.value || busy.value || settings.value.templates.length >= 12) return
+  const kind = starterKind.value
+  const base = templateId === NO_TAX_RECEIPT_ID ? 'no-tax' : 'tax'
+  const template = kind === 'label' ? defaultTemplate(kind) : { ...(base === 'no-tax' ? noTaxReceiptTemplate() : classicReceiptTemplate()), id: crypto.randomUUID(), name: base === 'no-tax' ? 'My No Tax Receipt' : 'My Tax Receipt' }
+  templatePicker.value?.close()
+  settings.value.templates.push(template)
+  selectedId.value = template.id
+  return openEditor()
+}
+function edit(id: string) { if (!canSave.value || busy.value) return; selectedId.value = id; return openEditor() }
+watch(() => props.libraryKind, () => { presetPreview.value = null; templatePicker.value?.close() })
 watch(selectedId, () => { previewData.value = null })
 function selectDesign(id: string) { selectedId.value = id; return openEditor() }
-function closeEditor() { if (busy.value) return; retain(); return navigateTo(drafts.value[companyId.value]?.returnTo || `/settings/printer?entryCompany=${encodeURIComponent(companyId.value)}`) }
+function closeEditor() { if (busy.value) return; retain(); return navigateTo(drafts.value[companyId.value]?.returnTo || `/erp/settings?section=printer&entryCompany=${encodeURIComponent(companyId.value)}`) }
 async function save() {
   if (busy.value || !canSave.value) return
   error.value = ''; message.value = ''; busy.value = true
@@ -91,9 +134,13 @@ async function output(mode: 'pdf' | 'print', preset = false) {
   busy.value = true; error.value = ''; message.value = ''
   try {
     const data = preset ? presetData.value : previewData.value || (t.kind === 'receipt' ? sampleReceipt.value : sampleLabel.value)
-    if (mode === 'pdf') await downloadTemplatePDF(t, data, `${t.kind}-sample.pdf`)
+    if (t.labelSheet && mode === 'pdf') {
+      const { downloadLabelSheetPDF } = await import('~/utils/print-sheet-labels.client')
+      await downloadLabelSheetPDF(t, data)
+    }
+    else if (mode === 'pdf') await downloadTemplatePDF(t, data, `${t.kind}-sample.pdf`)
     else if (t.kind === 'receipt') await printer.printBill(data, t)
-    else await printer.printLabel([data], `${t.width}x${t.height}mm`, t)
+    else await printer.printLabel([data], `${t.width}x${t.height}mm`, t.labelSheet ? { ...t, labelSheet: { ...t.labelSheet, fill: true } } : t)
     if (mode === 'print') message.value = 'Sample print requested.'
   } catch (cause: any) { error.value = cause.message || 'Could not output the design.' } finally { busy.value = false }
 }
@@ -107,56 +154,58 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 <template>
   <PrintEditor v-if="workspace && !loading && canSave && design && design.kind === templateKind" :settings="settings" :selected-id="selectedId" :saved="saved" :busy="busy" :can-save="canSave" :error="error" :message="message" :sample-label="sampleLabel" :sample-receipt="sampleReceipt" :variables="customVariables" :variable-error="variableError" @close="closeEditor" @save="save" @output="output" @history="restoreHistory" @gesture="active => active ? history.begin() : history.end()" @select="selectDesign" @retry-variables="loadCustomVariables" @preview-data="previewData = $event" />
   <main v-else-if="workspace" class="print-page-state" :aria-busy="loading"><p v-if="loading" role="status">Loading print design...</p><p v-else role="alert">{{ !canSave ? 'Administrators and managers can edit print designs.' : error || 'This design is unavailable.' }}</p><div><button type="button" :disabled="busy" @click="closeEditor">Back</button><button v-if="!loading && canSave" type="button" @click="load">Retry</button></div></main>
-  <section v-else class="mb-8 pb-8 border-b-2 border-gray-300 dark:border-gray-600 designer">
-    <h2 class="text-lg font-semibold">Receipt &amp; Label Designer</h2>
-    <p class="text-sm text-gray-500 mb-4">Create and customize receipts and product labels for your company.</p>
-    <p v-if="loading" role="status">Loading print designs…</p>
+  <section v-else class="designer">
+    <h2 v-if="!libraryKind" class="library-title">Print designs</h2>
+    <p v-if="loading" role="status">Loading print designs&hellip;</p>
     <p v-if="error" role="alert" class="text-red-600 mb-3">{{ error }}</p>
     <p v-if="message" role="status" class="text-green-700 mb-3">{{ message }}</p>
     <UButton v-if="!loading && !saved" label="Retry loading designs" @click="load" />
     <template v-if="!loading && saved">
-      <div class="design-toolbar">
-        <div class="design-toolbar-actions">
-          <UButton label="New receipt" :disabled="busy || settings.templates.length >= 12" @click="chooseReceiptBase" />
-          <UButton label="New label" variant="soft" :disabled="busy || settings.templates.length >= 12" @click="create('label')" />
-        </div>
-        <div class="design-toolbar-actions">
-          <span class="save-status" role="status">{{ dirty ? 'Unsaved changes' : 'All changes saved' }}</span>
-          <UButton v-if="dirty" label="Discard changes" variant="soft" :disabled="busy" @click="discard" />
-          <UButton label="Save designs" :loading="busy" :disabled="!canSave || !dirty" @click="save" />
-        </div>
+      <p v-if="!canSave" class="default-help mb-3">An administrator or manager can change company designs.</p>
+      <div v-for="group in designGroups" :key="group.kind" class="design-group">
+        <header class="library-heading">
+          <div>
+            <h2 class="library-title">{{ group.title }} designs</h2>
+            <p class="default-help">Choose the default for this company.</p>
+          </div>
+          <UButton v-if="canSave" label="New design" :aria-label="group.kind === 'receipt' ? 'New design for receipts' : 'New design for labels'" icon="i-heroicons-plus" aria-haspopup="dialog" :disabled="busy || settings.templates.length >= 12" @click="openTemplatePicker(group.kind)" />
+        </header>
+        <fieldset class="design-options" :aria-label="group.kind === 'receipt' ? 'Default receipt' : 'Default product label'">
+          <div v-for="row in group.rows" :key="row.id" class="design-row" :class="{ 'design-row-default': settings[group.field] === row.id }">
+            <label class="design-choice">
+              <input v-model="settings[group.field]" type="radio" :name="'print-default-' + group.kind" :value="row.id" :disabled="busy || !canSave" />
+              <span class="design-description">
+                <strong>{{ row.name }}</strong>
+                <span>{{ row.details }}</span>
+              </span>
+            </label>
+            <div class="design-row-actions">
+              <span v-if="settings[group.field] === row.id" class="default-indicator">Default</span>
+              <UButton v-if="row.preview" label="Preview" :aria-label="'Preview ' + row.name" variant="ghost" :disabled="busy" @click="presetPreview = row.preview" />
+              <UButton v-if="row.editable && canSave" class="template-card" label="Edit" :aria-label="'Edit ' + row.name" variant="ghost" :disabled="busy" @click="edit(row.id)" />
+            </div>
+          </div>
+        </fieldset>
+        <p v-if="group.kind === 'receipt' && needsReceiptChoice" class="default-help mt-3">The existing receipt format is active until you save a default above.</p>
       </div>
-      <p v-if="!canSave" class="text-sm mb-3">An administrator or manager can save company designs.</p>
-      <div v-if="choosingReceiptBase" ref="receiptBaseChooser" class="receipt-base-chooser" tabindex="-1" role="group" aria-labelledby="receipt-base-title" @keydown.esc.stop="cancelReceiptBase">
-        <div class="section-heading"><div><h3 id="receipt-base-title">Choose a starting template</h3><p>You can change the layout, text and columns in the editor.</p></div><button type="button" @click="cancelReceiptBase">Cancel</button></div>
-        <div class="receipt-base-grid">
-          <button type="button" class="receipt-base-card" :disabled="busy || settings.templates.length >= 12" @click="create('receipt', 'tax')"><strong>Tax Receipt</strong><span>Item tax details, tax summary and payment QR.</span><span class="receipt-base-link">Start with Tax Receipt &rarr;</span></button>
-          <button type="button" class="receipt-base-card" :disabled="busy || settings.templates.length >= 12" @click="create('receipt', 'no-tax')"><strong>No Tax Receipt</strong><span>Six-column item table with no tax summary.</span><span class="receipt-base-link">Start with No Tax Receipt &rarr;</span></button>
+      <footer v-if="dirty && canSave" class="design-footer">
+        <UButton label="Discard changes" variant="ghost" :disabled="busy" @click="discard" />
+        <UButton label="Save designs" :loading="busy" :disabled="busy" @click="save" />
+      </footer>
+      <dialog ref="templatePicker" class="template-picker" aria-labelledby="template-picker-title">
+        <header class="library-heading">
+          <h2 id="template-picker-title" class="library-title">Choose a {{ starterKind === 'receipt' ? 'receipt' : 'label' }} template</h2>
+          <UButton label="Cancel" variant="ghost" @click="templatePicker?.close()" />
+        </header>
+        <div class="template-picker-list">
+          <button v-for="(template, index) in baseDesigns[starterKind]" :key="template.id" type="button" class="template-picker-option" :autofocus="index === 0" @click="createFromTemplate(template.id)">
+            <span class="design-description"><strong>{{ template.name }}</strong><span>{{ template.details }}</span></span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
         </div>
-      </div>
-      <div class="design-defaults">
-        <div class="section-heading"><div><h3>Print defaults</h3><p>Choose which design to use for each print. Save to apply your changes.</p></div></div>
-        <div class="default-selectors">
-          <label>Default receipt<select v-model="settings.receiptId" aria-label="Default receipt">
-            <option v-if="settings.receiptId === null" :value="null" disabled>Choose a receipt design</option>
-            <optgroup label="Base templates"><option :value="NO_TAX_RECEIPT_ID">No Tax Receipt</option><option :value="CLASSIC_RECEIPT_ID">Tax Receipt</option></optgroup>
-            <optgroup v-if="settings.templates.some(t => t.kind === 'receipt')" label="Your receipt designs"><option v-for="t in settings.templates.filter(t => t.kind === 'receipt')" :key="t.id" :value="t.id">{{ t.name }}</option></optgroup>
-          </select></label>
-          <label>Default product label<select v-model="settings.labelId" aria-label="Default product label">
-            <option v-if="settings.labelId === null" :value="null" disabled>Choose a label design</option>
-            <optgroup label="Base templates"><option :value="STANDARD_LABEL_ID">Standard Label (50 x 38 mm)</option></optgroup>
-            <optgroup v-if="settings.templates.some(t => t.kind === 'label')" label="Your label designs"><option v-for="t in settings.templates.filter(t => t.kind === 'label')" :key="t.id" :value="t.id">{{ t.name }}</option></optgroup>
-          </select></label>
-        </div>
-        <p v-if="needsReceiptChoice" class="default-help">Your previous receipt is still active. Choose a base template or a saved receipt to replace it.</p>
-        <details class="base-previews"><summary>Preview the base templates</summary><div class="design-toolbar-actions">
-          <UButton label="Preview No Tax Receipt" variant="soft" @click="presetPreview = 'no-tax'" />
-          <UButton label="Preview Tax Receipt" variant="soft" @click="presetPreview = 'classic'" />
-        </div></details>
-      </div>
+      </dialog>
       <PrinterDesignerWorkspace v-if="presetPreview" :fullscreen="true" :open="true" kind="receipt" :title="presetPreview === 'no-tax' ? 'No Tax Receipt' : 'Tax Receipt'" :busy="busy" :dirty="dirty" @close="presetPreview = null">
         <template #actions>
-          <UButton label="Use for company" :disabled="busy || !canSave" @click="settings.receiptId = presetPreview === 'no-tax' ? NO_TAX_RECEIPT_ID : CLASSIC_RECEIPT_ID; save()" />
           <UButton label="Download PDF" :disabled="busy" @click="presetOutput('pdf')" />
           <UButton label="Test print" :disabled="busy" @click="presetOutput('print')" />
         </template>
@@ -167,17 +216,6 @@ onBeforeUnmount(() => { loadVersion++; retain() })
           <p class="text-sm text-gray-500 mt-3 text-center">Sample receipt. Actual bills use your company details, tax settings and UPI address.</p>
         </div>
       </PrinterDesignerWorkspace>
-      <div class="section-heading"><div><h3>Your designs</h3><p>Open a receipt or product label to edit it.</p></div></div>
-      <p v-if="!libraryTemplates.length" class="empty-designs">No custom designs yet. Choose New receipt or New label to create one.</p>
-      <div v-else class="template-library">
-        <button v-for="t in libraryTemplates" :key="t.id" type="button" class="template-card" :class="{ 'template-card-selected': t.id === selectedId }" :disabled="busy" @click="edit(t.id)">
-          <span class="template-card-icon" aria-hidden="true">{{ t.kind === 'label' ? '▤' : '▥' }}</span>
-          <span class="template-card-description"><strong>{{ t.name }}<small v-if="settings.receiptId === t.id || settings.labelId === t.id" class="default-badge">Default</small></strong><span>{{ t.kind === 'label' ? `${t.width} × ${t.height} mm label` : `${t.width} mm receipt` }} · {{ t.dpi }} DPI</span></span>
-          <span class="template-card-link">Edit {{ t.kind }} →</span>
-        </button>
-      </div>
-      <details class="printer-help"><summary>Printer setup tips</summary><p>Match the printable width and resolution to your printer. Connect and assign your WebUSB printers above. Saved company defaults are used by billing and product printing.</p></details>
-
     </template>
   </section>
 </template>
@@ -194,27 +232,36 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 .drop-marker span { position: absolute; right: 0; bottom: 3px; padding: 3px 6px; background: #c2410c; color: white; font-size: 11px; border-radius: 3px; }
 :global(.dark) .selection-toolbar { background: #111827; border-color: #334155; }
 
-.design-toolbar, .design-toolbar-actions, .section-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.design-toolbar { justify-content: space-between; margin-bottom: 24px; }
-.save-status { font-size: 12px; color: #64748b; }
-.section-heading { justify-content: space-between; margin-bottom: 14px; }
-.section-heading h3 { font-size: 14px; font-weight: 600; }
-.section-heading p, .default-help, .printer-help p { margin-top: 4px; font-size: 13px; color: #64748b; }
-.design-defaults { padding: 18px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 24px; }
-.default-selectors, .receipt-base-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.base-previews { margin-top: 16px; font-size: 13px; }
-.base-previews summary, .printer-help summary { cursor: pointer; color: #475569; }
-.base-previews .design-toolbar-actions { margin-top: 12px; }
-.receipt-base-chooser { padding: 20px; margin-bottom: 24px; border: 1px solid #fdba74; background: #fff7ed; color: #0f172a; border-radius: 12px; }
-.receipt-base-chooser:focus { outline: 2px solid #fb923c; outline-offset: 3px; }
-.receipt-base-card { display: grid; gap: 8px; text-align: left; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: white; color: #0f172a; }
-.receipt-base-card:hover { border-color: #f97316; }
-.receipt-base-card > span { font-size: 13px; color: #64748b; }
-.receipt-base-card .receipt-base-link { margin-top: 8px; color: #c2410c; font-weight: 600; }
-.empty-designs { padding: 24px; border: 1px dashed #cbd5e1; border-radius: 12px; font-size: 13px; color: #64748b; margin-bottom: 20px; }
-.default-badge { margin-left: 8px; padding: 3px 6px; background: #fff7ed; color: #c2410c; border-radius: 4px; font-size: 10px; font-weight: 500; }
-.printer-help { margin-top: 16px; font-size: 12px; }
-@media (max-width: 600px) { .default-selectors, .receipt-base-grid { grid-template-columns: 1fr; } .design-toolbar { align-items: flex-start; flex-direction: column; } }
+.design-group + .design-group { margin-top: 24px; }
+.library-heading, .design-footer, .design-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.library-heading { justify-content: space-between; margin-bottom: 14px; }
+.library-title { font-size: 1.125rem; font-weight: 600; }
+.default-help { font-size: .8125rem; color: #64748b; }
+:global(.dark) .default-help, :global(.dark) .design-description > span { color: #94a3b8; }
+.design-options { min-width: 0; border: 1px solid rgb(148 163 184 / .32); border-radius: 10px; overflow: hidden; }
+.design-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px 6px 0; }
+.design-row + .design-row { border-top: 1px solid rgb(148 163 184 / .24); }
+.design-row-default { background: rgb(var(--color-primary-500, 37 99 235) / .08); }
+.designer .design-choice { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 8px 0 8px 14px; }
+.design-choice:has(input:enabled) { cursor: pointer; }
+.designer .design-choice input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: rgb(var(--color-primary-600, 37 99 235)); }
+.design-description { display: grid; min-width: 0; gap: 3px; }
+.design-description strong { overflow-wrap: anywhere; font-size: .875rem; font-weight: 600; }
+.design-description > span { color: #64748b; font-size: .75rem; }
+.default-indicator { color: rgb(var(--color-primary-700, 29 78 216)); font-size: .75rem; font-weight: 600; }
+:global(.dark) .default-indicator { color: rgb(var(--color-primary-300, 147 197 253)); }
+.design-row-actions { justify-content: flex-end; flex: none; }
+.design-footer { justify-content: flex-end; margin-top: 14px; }
+.template-picker { box-sizing: border-box; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: white; color: #0f172a; box-shadow: 0 20px 48px rgb(15 23 42 / .24); }
+.template-picker::backdrop { background: rgb(15 23 42 / .55); }
+.template-picker-list { display: grid; gap: 8px; }
+.template-picker-option { display: flex; min-height: 56px; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; text-align: left; border: 1px solid rgb(148 163 184 / .35); border-radius: 8px; }
+.template-picker-option:hover, .template-picker-option:focus-visible { border-color: rgb(var(--color-primary-500, 37 99 235)); background: rgb(var(--color-primary-500, 37 99 235) / .08); }
+:global(.dark) .template-picker { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+@media (max-width: 560px) {
+  .design-row { flex-wrap: wrap; }
+  .design-row-actions { margin-left: auto; gap: 4px; }
+}
 
 .receipt-style { display: flex; padding: 3px; border: 1px solid #fed7aa; border-radius: 8px; gap: 3px; }
 .receipt-style button { padding: 6px 12px; border-radius: 5px; font-size: 14px; }
@@ -226,17 +273,10 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 .table-column-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
 .table-column-heading button { padding: 4px 6px; }
 .designer label { display: block; font-size: 0.875rem; }
-.designer input:not([type=checkbox]), .designer select, .designer textarea { display: block; width: 100%; margin-top: 4px; border: 1px solid #9ca3af; border-radius: 6px; padding: 6px 8px; background: transparent; }
+.designer input:not([type=checkbox]):not([type=radio]), .designer select, .designer textarea { display: block; width: 100%; margin-top: 4px; border: 1px solid #9ca3af; border-radius: 6px; padding: 6px 8px; background: transparent; }
 .designer input[type=checkbox] { width: 16px; height: 16px; }
 .designer button:disabled { opacity: 0.45; }
-.template-library { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 24px; }
-.template-card { display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; transition: border-color .15s, box-shadow .15s; }
-.template-card:hover, .template-card-selected { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
-.template-card-icon { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 8px; color: #2563eb; background: #eff6ff; font-size: 24px; }
-.template-card-description { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.template-card-description strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
-.template-card-description span { font-size: 12px; color: #64748b; }
-.template-card-link { font-size: 12px; color: #2563eb; white-space: nowrap; }
+
 .editor-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 12px; }
 .editor-sidebar { min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: white; display: flex; flex-direction: column; overflow: hidden; }
 .editor-tabs { display: flex; flex: none; gap: 6px; padding: 8px; border-bottom: 1px solid #e2e8f0; }
@@ -286,7 +326,7 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 :global(.dark) .variable-trigger, :global(.dark) .variable-picker { background: #0f172a; border-color: #475569; }
 :global(.dark) .variable-results h4 { background: #1e293b; color: #cbd5e1; }
 .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: #64748b; }
-.designer input:not([type=checkbox]), .designer select, .designer textarea { padding: 9px 10px; border-color: #cbd5e1; background: #fff; transition: box-shadow .15s; }
+.designer input:not([type=checkbox]):not([type=radio]), .designer select, .designer textarea { padding: 9px 10px; border-color: #cbd5e1; background: #fff; transition: box-shadow .15s; }
 .designer input:focus-visible, .designer select:focus-visible, .designer textarea:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
 .element-list button { padding: 6px; font-size: 13px; }
 .content-body { display: grid; gap: 16px; }
@@ -326,8 +366,8 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 .designer-workspace .editor-layout { flex: 1; min-height: 0; }
 .designer-workspace .canvas-workbench { min-height: 0; max-height: none; }
 .designer-workspace .canvas-toolbar, .designer-workspace .canvas-caption { flex: none; }
-:global(.dark) .template-card, :global(.dark) .editor-sidebar, :global(.dark) .canvas-toolbar { background: #111827; border-color: #334155; }
-:global(.dark) .designer input:not([type=checkbox]), :global(.dark) .designer select, :global(.dark) .designer textarea { background: #0f172a; border-color: #475569; }
+:global(.dark) .editor-sidebar, :global(.dark) .canvas-toolbar { background: #111827; border-color: #334155; }
+:global(.dark) .designer input:not([type=checkbox]):not([type=radio]), :global(.dark) .designer select, :global(.dark) .designer textarea { background: #0f172a; border-color: #475569; }
 :global(.dark) .canvas-workbench { background-color: #1e293b; background-image: radial-gradient(#475569 1px, transparent 1px); border-color: #334155; }
 :global(.dark) .canvas-toolbar button { color: #e2e8f0; border-color: #475569; }
 :global(.dark) .element-selected, :global(.dark) .editor-tabs button[aria-pressed=true], :global(.dark) .properties-heading span, :global(.dark) .paper-presets button[aria-pressed=true] { background: #431407; color: #fdba74; }

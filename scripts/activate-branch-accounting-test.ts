@@ -2,11 +2,11 @@ import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { prisma } from '../server/prisma';
-import { context, runAccountant } from '../server/utils/accountant/context';
-import { provisionCompanyAccountDefaults } from '../server/utils/accountant/company-account-defaults';
+import { context, runAccountant } from '../apps/finance/server/features/accountant/shared/context';
+import { provisionCompanyAccountDefaults } from '../apps/finance/server/features/accountant/shared/company-account-defaults';
 import { prismaSqlClient } from '../server/utils/prisma-sql-client';
-import { enableErpAccounting } from '../server/utils/accountant/erp';
-import { enableUserAccounting } from '../server/utils/accountant/users';
+import { enableErpAccounting } from '../apps/finance/server/features/accountant/shared/erp';
+import { enableUserAccounting } from '../apps/finance/server/features/accountant/shared/users';
 
 // Test database only; data/configuration changes through application services.
 // No DDL, historical posting, balance import, or stock replay.

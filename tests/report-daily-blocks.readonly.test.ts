@@ -1,9 +1,9 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { dailyReport, dailyExportReport, type DailyReportContext } from '../server/utils/report-daily';
-import { dailyReportBlock, dailyReportBlocks } from '../server/utils/report-daily-blocks';
-import { accountingMoneyActivity } from '../server/utils/report-accounting';
+import { dailyReport, dailyExportReport, type DailyReportContext } from '../apps/erp/server/features/reports/daily/report-daily';
+import { dailyReportBlock, dailyReportBlocks } from '../apps/erp/server/features/reports/daily/report-daily-blocks';
+import { accountingMoneyActivity } from '../apps/erp/server/features/reports/shared/report-accounting';
 
 // No fixtures, writes, or schema application. Fail closed at the PostgreSQL session.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8,

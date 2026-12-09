@@ -66,7 +66,7 @@ try {
     SELECT d.distributor_id,coalesce(e.balance,0)::text source,coalesce(p.balance,0)::text posted FROM distributor_companies d
     LEFT JOIN expected e USING(distributor_id) LEFT JOIN posted p USING(distributor_id) WHERE d.company_id=$1`);
   // Validate the actual API reference query without executing any writes or schema changes.
-  const api = readFileSync(new URL('../server/utils/accountant/distributors.ts',import.meta.url),'utf8');
+  const api = readFileSync(new URL('../apps/finance/server/features/accountant/shared/distributors.ts',import.meta.url),'utf8');
   const referenceSql = api.match(/const events = await query\(`([\s\S]*?)`,companyId,id\);/)?.[1];
   if (!referenceSql) throw Error('API reference query not found');
   const references=[];

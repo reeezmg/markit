@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { jobChargeLines, normalizeServiceLines, serviceChargeLine, serviceInvoiceItems, serviceJobTotal } from '../utils/service-items'
-import { invoiceServiceJob } from '../server/utils/after-sales'
-import { saveServiceCharge, validateServiceParts, saveProductServiceFlag } from '../server/utils/after-sales-catalog'
-import { validateInvoiceSource } from '../server/utils/invoice-flow'
-import { quoteInvoiceEntries } from '../server/utils/quote-workflow'
-import { ensureServiceChargeCategory, readServiceChargeCategory, applyServiceChargeCategory } from '../server/utils/after-sales-charge-category'
+import { jobChargeLines, normalizeServiceLines, serviceChargeLine, serviceInvoiceItems, serviceJobTotal } from '../apps/erp/features/after-sales/shared/utils/service-items'
+import { invoiceServiceJob } from '../apps/erp/server/features/after-sales/shared/after-sales'
+import { saveServiceCharge, validateServiceParts, saveProductServiceFlag } from '../apps/erp/server/features/after-sales/shared/after-sales-catalog'
+import { validateInvoiceSource } from '../apps/erp/server/features/erp/billing/invoice-flow'
+import { quoteInvoiceEntries } from '../apps/erp/server/features/erp/quotes/quote-workflow'
+import { ensureServiceChargeCategory, readServiceChargeCategory, applyServiceChargeCategory } from '../apps/erp/server/features/after-sales/shared/after-sales-charge-category'
 
 const labour = () => serviceChargeLine({ name: 'Labour', rate: 100, tax: 18, unit: 'Hour' }, 'labour')
 const part = (id = 'part', variantId = 'variant') => ({ ...serviceChargeLine({ name: 'Filter', rate: 50 }, id), variantId, barcode: id, size: '' })

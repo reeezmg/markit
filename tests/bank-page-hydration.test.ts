@@ -9,7 +9,7 @@ import {renderToString} from '@vue/server-renderer';
 import {QueryClient,VueQueryPlugin,useQuery,dehydrate,hydrate} from '@tanstack/vue-query';
 
 function page(client:QueryClient){
-  const descriptor=parse(readFileSync(process.env.BANK_PAGE_SOURCE||'pages/accounts/bank/index.vue','utf8'),{filename:'bank.vue'}).descriptor;
+  const descriptor=parse(readFileSync(process.env.BANK_PAGE_SOURCE||'apps/finance/pages/accounts/bank/index.vue','utf8'),{filename:'bank.vue'}).descriptor;
   const script=compileScript(descriptor,{id:'bank-fixture'}).content;
   const js=ts.transpileModule(script,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   let fetches=0;

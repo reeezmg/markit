@@ -1,5 +1,5 @@
 {
   "extends":"./tsconfig.invoice-flow.json",
   "compilerOptions":{"strictNullChecks":false},
-  "include":["credit-receipt-globals.d.ts","quote-page-globals.d.ts","unified-sales-globals.d.ts","../utils/sales-view.ts","../pages/erp/sales.vue","../pages/erp/invoices.vue"]
+  "include":["credit-receipt-globals.d.ts","quote-page-globals.d.ts","unified-sales-globals.d.ts","../apps/erp/features/erp/shared/utils/sales-view.ts","../apps/erp/pages/erp/sales.vue","../apps/erp/pages/erp/invoices.vue"]
 }

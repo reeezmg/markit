@@ -16,7 +16,7 @@ function connect(enabled: ReturnType<typeof ref<boolean>>, draft: any) {
     return h;
 }
 test('disabled invoicing clamps restored invoice mode and explicit mode changes to Pay now', async t => {
-    const draft = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
+    const draft = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
     draft.storage.set('markit_billing_mode:company', 'invoice');
     const enabled = ref(false), page = connect(enabled, draft.result); t.after(page.stop);
     await draft.mount(); await nextTick();
@@ -27,7 +27,7 @@ test('disabled invoicing clamps restored invoice mode and explicit mode changes 
     assert.equal(draft.result.billingMode.value, 'paynow'); assert.equal(draft.result.paymentMethod.value, 'Cash');
 });
 test('turning invoicing off switches the open draft to Pay now while retaining items and custom notes', async t => {
-    const draft = composable('composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
+    const draft = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft'); t.after(draft.stop);
     const enabled = ref(true), page = connect(enabled, draft.result); t.after(page.stop);
     await draft.mount();
     page.context.changeBillingMode('invoice');

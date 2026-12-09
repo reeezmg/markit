@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { loadPrintTemplate } from '~/utils/load-print-template.client';
-import { renderPrintTemplate } from '~/utils/print-template-renderer.client';
+import { renderPrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client';
 const props = defineProps<{ data: any }>();
 const emit = defineEmits<{ original: [] }>();
 const image = ref('');

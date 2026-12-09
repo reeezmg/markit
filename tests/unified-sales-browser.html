@@ -2,8 +2,8 @@
 <script type="module">
 import * as Vue from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import Sales from '../pages/erp/sales.vue'
-import {emptyBillingPreferences} from '../utils/billing-preferences'
+import Sales from '../apps/erp/pages/erp/sales.vue'
+import {emptyBillingPreferences} from '../apps/erp/features/erp/shared/utils/billing-preferences'
 const {h,ref,reactive,nextTick,Suspense}=Vue
 const route=reactive({query:{},path:'/erp/sales'}),calls=[]
 const cash={id:'cash',companyId:'company',invoiceNumber:41,billPrefix:'SALE',createdAt:'2026-10-30T05:00:00Z',grandTotal:200,subtotal:200,paymentMethod:'Cash',paymentStatus:'PAID',client:{name:'Walk-in'},entries:[],payments:[],amountReceived:200,balanceDue:0}

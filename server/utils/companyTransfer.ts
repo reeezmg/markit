@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { createError } from 'h3';
-import { recalculateUserLedgerBalances } from './user-ledger';
-import { assertNoBillReceipts } from './bill-receipts';
-import { ensurePurchaseOrderSource } from './purchase-order-source';
+import { recalculateUserLedgerBalances } from '../../apps/payroll/server/features/users/shared/user-ledger';
+import { assertNoBillReceipts } from '../../apps/erp/server/features/erp/billing/bill-receipts';
+import { ensurePurchaseOrderSource } from '../../apps/erp/server/features/distributor/shared/purchase-order-source';
 
 const metadata = new Map(Prisma.dmmf.datamodel.models.map(model => [model.name, model]));
 const roots = new Set(['Bill', 'Product', 'Brand', 'Category', 'Subcategory', 'Collection', 'ShippingBox',

@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { pool } from '../../db'
 import { getReadCompanyId } from '../../utils/organizationReadScope'
-import { productNumberingRoles, saveProductNumbering } from '../../utils/customer-product-numbering'
+import { productNumberingRoles, saveProductNumbering } from '../../../apps/erp/server/features/after-sales/shared/customer-product-numbering'
 export default defineEventHandler(async event => {
   const companyId = await getReadCompanyId(event), session = await requireAuthSession(event)
   if (!productNumberingRoles.includes(session.data.role)) throw createError({ statusCode: 403, statusMessage: 'You do not have permission to change product reference numbering.' })

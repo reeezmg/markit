@@ -19,7 +19,7 @@ test('Chrome: head-office/branch company controls and navigation', { timeout: 12
   const profileRoot = resolve('node_modules/.cache/branch-browser-profiles');
   mkdirSync(profileRoot, { recursive: true });
   const profile = mkdtempSync(join(profileRoot, 'markit-branch-browser-'));
-  const productsTemplate = parse(readFileSync('pages/products.vue', 'utf8')).descriptor.template?.content || '';
+  const productsTemplate = parse(readFileSync('apps/erp/pages/products.vue', 'utf8')).descriptor.template?.content || '';
   const entryKey = productsTemplate.match(/<NuxtPage\b[^>]*:page-key="([^"]+)"/)?.[1];
   assert.ok(entryKey, 'Product page forms use their production route key');
   const bundle = await build({ entryPoints: ['tests/branch-browser.ts'], bundle: true, write: false,

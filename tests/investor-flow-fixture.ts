@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { accountantContext } from '../server/utils/accountant/context';
-import { investorRouter } from '../server/utils/accountant/investors';
-import { investorProfitRouter } from '../server/utils/accountant/investor-profits';
-import { accountSettingsRouter } from '../server/utils/accountant/account-settings';
+import { accountantContext } from '../apps/finance/server/features/accountant/shared/context';
+import { investorRouter } from '../apps/finance/server/features/accountant/shared/investors';
+import { investorProfitRouter } from '../apps/finance/server/features/accountant/shared/investor-profits';
+import { accountSettingsRouter } from '../apps/finance/server/features/accountant/shared/account-settings';
 
 /** In-memory transaction adapter for the real investor and distribution routers.
  * No DDL, database connection, external identity or money movement is involved.

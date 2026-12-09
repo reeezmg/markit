@@ -8,7 +8,7 @@ const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
 try {
   await db.query('BEGIN READ ONLY');
-  for (const file of ['server/api/bill/offline.post.ts', 'server/utils/ecomm-order-cancel.ts', 'server/utils/accountant/ecommerce.ts']) {
+  for (const file of ['apps/erp/server/api/bill/offline.post.ts', 'apps/storefront/server/features/ecommerce-cms/shared/ecomm-order-cancel.ts', 'apps/finance/server/features/accountant/shared/ecommerce.ts']) {
     const sql = [...readFileSync(file, 'utf8').matchAll(/UPDATE items\s+SET\s+qty\s*=([\s\S]*?),\s*sold_qty\s*=([\s\S]*?),\s*updated_at/g)];
     assert.ok(sql.length, file);
     for (const [, qty, sold] of sql) {

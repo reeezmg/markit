@@ -1,0 +1,175 @@
+﻿<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Printer settings sections</title></head>
+<body>
+<div id="app"></div>
+<pre id="result">RUNNING</pre>
+<script type="module">
+import { createApp, h, ref, Suspense } from 'vue';
+import Settings from '../apps/erp/features/erp/settings/components/ErpPrinterSettings.vue';
+import CourierLabelSettings from '../apps/storefront/features/ecommerce-cms/shipping/components/CourierLabelSettings.vue';
+import Connections from '../pages/settings/printer.vue';
+import Designer from '../components/PrinterTemplateDesigner.vue';
+import { CLASSIC_RECEIPT_ID, STANDARD_LABEL_ID, defaultTemplate, emptyPrintSettings } from '../apps/erp/features/print-design/shared/utils/print-templates';
+
+const route = { fullPath: '/erp/settings?section=printer&entryCompany=fixture', query: { section: 'printer', entryCompany: 'fixture' } };
+const onConnections = ref(false);
+const onShipping = ref(false);
+localStorage.setItem('savedWebUsbPrinters', JSON.stringify([{ id: 'usb-fixture', productName: 'Sample USB printer' }]));
+const auth = { session: ref({ companyId: 'fixture', role: 'admin' }) };
+const states = new Map();
+let destination;
+const customLabel = defaultTemplate('label');
+let designs = { ...emptyPrintSettings(), labelId: STANDARD_LABEL_ID, templates: [customLabel] };
+let courierSize = '4R';
+const fetch = async (url, options) => {
+  if (url === '/api/ecommerce-cms/shipping/label-size') {
+    if (options?.method === 'POST') courierSize = options.body.size;
+    return { size: courierSize };
+  }
+  if (url !== '/api/settings/print-templates') return [];
+  if (options?.method === 'PUT') designs = JSON.parse(JSON.stringify(options.body));
+  return designs;
+};
+Object.assign(globalThis, {
+  useRoute: () => route,
+  useSettingsCompany: async () => ({ auth, fetch }),
+  useCompanyScope: () => ({ auth, fetch, ready: Promise.resolve() }),
+  useToast: () => ({ add() {} }),
+  useState(key, init) {
+    if (!states.has(key)) states.set(key, ref(init()));
+    return states.get(key);
+  },
+  navigateTo: to => { destination = to; },
+});
+const app = createApp({ render: () => h(Suspense, null, () => h(onShipping.value ? CourierLabelSettings : onConnections.value ? Connections : Settings)) });
+app.component('PrinterTemplateDesigner', Designer);
+app.component('UDashboardPanelContent', { render() { return h('main', this.$slots.default()); } });
+app.component('UIcon', { render: () => h('span') });
+app.component('UToggle', { render: () => h('input', { type: 'checkbox' }) });
+app.component('UButton', {
+  props: ['label', 'disabled', 'loading', 'to'],
+  render() {
+    return h('button', {
+      disabled: this.disabled || this.loading,
+      onClick: this.to ? () => {
+        route.query = this.to.query;
+        onConnections.value = this.to.path === '/settings/printer';
+      } : undefined,
+    }, this.label);
+  },
+});
+app.mount('#app');
+
+const field = name => document.querySelector('[aria-label="' + name + '"]');
+const button = name => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === name);
+function choice(group, value) {
+  return [...field(group).querySelectorAll('input[type="radio"]')].find(input => input.value === value);
+}
+const tick = () => new Promise(resolve => setTimeout(resolve, 40));
+function check(ok, message) { if (!ok) throw new Error(message); }
+try {
+  for (let i = 0; i < 50 && !field('Default receipt'); i++) await tick();
+  check(document.querySelector('.printer-tabs button:first-child') === button('Receipts'), 'ERP should start with receipt settings');
+  check(!button('Connect USB printer') && button('Printer connections'), 'ERP should link to device setup in main Settings');
+  button('Printer connections').click();
+  await tick();
+  check(route.query.entryCompany === 'fixture' && route.query.printerKind === 'receipt', 'Connection link lost the company or printer section');
+  check(button('Connect USB printer') && !field('Receipt printer type') && !field('New design for receipts'),
+    'The main Settings page should show device setup without ERP controls');
+  check(document.body.textContent.includes('Sample USB printer'), 'The main Settings page should load saved USB devices');
+  button('Forget device').click();
+  await tick();
+  check(!document.body.textContent.includes('Sample USB printer'), 'Forgetting a device should update the connection list');
+  button('Receipt and label settings').click();
+  for (let i = 0; i < 50 && !field('Default receipt'); i++) await tick();
+  check(route.query.entryCompany === 'fixture' && route.query.section === 'printer', 'Returning to ERP lost the company or settings section');
+  check(field('Default receipt') && !field('Default product label'), 'Receipt defaults should appear in the receipt section');
+  const columns = getComputedStyle(document.querySelector('.printer-content')).gridTemplateColumns.split(/\s+/);
+  check(columns.length === (matchMedia('(max-width: 900px)').matches ? 1 : 2), 'Printer layout did not fit the viewport');
+  check(!button('Connect USB printer'), 'USB connection setup should only appear in main Settings');
+  check(document.querySelector('.receipt-finishing input[type="number"]').getClientRects().length && !button('Test label'),
+    'Thermal finishing should be visible directly in the receipt settings');
+  check(!document.querySelector('details'), 'Receipt settings should not hide controls in disclosures');
+  const receiptTrigger = field('New design for receipts');
+  receiptTrigger.focus();
+  receiptTrigger.click();
+  await tick();
+  const picker = document.querySelector('.template-picker[open]');
+  check(picker?.querySelectorAll('.template-picker-option').length === 2 && field('Preview Tax Receipt'),
+    'New design should open a receipt template picker');
+  button('Cancel').click();
+  await tick();
+  check(!picker.open && document.activeElement === receiptTrigger && !destination && !button('Save designs'),
+    'Cancel should return focus without creating a draft');
+  receiptTrigger.click();
+  await tick();
+  [...picker.querySelectorAll('.template-picker-option')]
+    .find(option => option.querySelector('strong').textContent === 'No Tax Receipt').click();
+  await tick();
+  const newReceipt = states.get('printer-design-drafts').value.fixture.settings.templates.find(template => template.kind === 'receipt');
+  check(!picker.open && destination.path === '/print-design/receipt/' + newReceipt.id && newReceipt.name === 'My No Tax Receipt',
+    'Selecting No Tax Receipt should open an editable copy');
+  check(!designs.templates.some(template => template.kind === 'receipt'), 'Creating a draft should not save the receipt automatically');
+  button('Discard changes').click();
+  await tick();
+  choice('Default receipt', CLASSIC_RECEIPT_ID).click();
+  choice('Receipt printer type', 'true').click();
+  await tick();
+  button('Product labels').click();
+  await tick();
+  check(!field('Default receipt') && field('Default product label'), 'Product label defaults did not replace receipt defaults');
+  check(!document.querySelector('.receipt-finishing') && button('Test label'), 'Thermal receipt controls leaked into labels');
+  check(!document.querySelector('#courier-label-heading') && !button('Save shipping size'), 'Courier paper settings should live in Storefront');
+  check(choice('Default product label', STANDARD_LABEL_ID).checked, 'Saved label default did not appear in the design list');
+  check(choice('Default product label', customLabel.id).closest('.design-row').contains(field('Edit ' + customLabel.name)),
+    'The custom label needs both default selection and its editor action in the same row');
+  choice('Product label printer type', 'normal').click();
+  await tick();
+  check(!button('Save device settings').disabled && button('Test label').disabled, 'Device changes should require saving');
+  button('Save device settings').click();
+  await tick();
+  check(!button('Test label').disabled, 'Normal printer test should be ready without USB');
+  button('Receipts').click();
+  await tick();
+  check(choice('Default receipt', CLASSIC_RECEIPT_ID).checked, 'Switching sections discarded the receipt draft');
+  check(choice('Receipt printer type', 'true').checked && !button('Save device settings').disabled,
+    'The receipt printer change should still be pending after saving label settings');
+  check(JSON.parse(localStorage.getItem('markit-system-printers')).receipt === false,
+    'Saving label settings also saved the receipt settings');
+  button('Product labels').click();
+  await tick();
+  check(choice('Product label printer type', 'normal').checked, 'Label printer preference did not survive switching sections');
+  choice('Default product label', customLabel.id).click();
+  await tick();
+  button('Save designs').click();
+  for (let i = 0; i < 50 && designs.labelId !== customLabel.id; i++) await tick();
+  check(designs.labelId === customLabel.id, 'Saving from the list did not set the company label default');
+  for (let i = 0; i < 50 && button('Save designs'); i++) await tick();
+  field('Edit ' + customLabel.name).click();
+  const draft = states.get('printer-design-drafts').value.fixture;
+  check(destination.path.startsWith('/print-design/label/') && draft.returnTo.includes('printerKind=label'),
+    'The label editor should return to the product label section');
+  field('New design for labels').click();
+  await tick();
+  check(picker.open && picker.querySelector('.template-picker-option').textContent.includes('Standard Label'),
+    'New design should open the label template picker');
+  picker.querySelector('.template-picker-option').click();
+  await tick();
+  check(!picker.open && destination.path.startsWith('/print-design/label/') && !destination.path.endsWith(customLabel.id),
+    'Selecting a template should open a fresh label in the editor');
+  onShipping.value = true;
+  for (let i = 0; i < 50 && !document.querySelector('input[name="shipping-paper-size"]:checked'); i++) await tick();
+  check(document.querySelector('input[name="shipping-paper-size"]:checked')?.value === '4R', 'Storefront did not load the saved courier format');
+  document.querySelector('input[name="shipping-paper-size"][value="A4"]').click();
+  await tick();
+  button('Save shipping size').click();
+  await tick();
+  check(courierSize === 'A4' && !button('Save shipping size'), 'Storefront did not save the courier format');
+  document.querySelector('#result').textContent = 'ALL PASSED: printer settings and Storefront courier paper size';
+} catch (error) {
+  document.querySelector('#result').textContent = 'FAILED: ' + error.stack;
+}
+</script>
+</body>
+</html>

@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import ts from 'typescript';
 import { createError } from 'h3';
 import { Prisma } from '@prisma/client';
-import { normalizeEmail } from '../utils/email';
-import { lockUserEmail } from '../server/utils/user-email';
+import { normalizeEmail } from '../apps/payroll/features/users/index/utils/email';
+import { lockUserEmail } from '../apps/payroll/server/features/users/shared/user-email';
 import { addCompanyUser } from '../server/utils/add-company-user';
 import { appendCompanyWhere } from '../utils/companyWhere';
 import { z } from 'zod';
@@ -130,7 +130,7 @@ test('generated model writes cannot bypass email identity creation, including ne
 test('staff API validates email/roles and uses the authorized form company', async () => {
     let role = 'admin', body: any = { ...input, companyId: 'untrusted-company' };
     const calls: any[] = [];
-    const { defaultHandler: handler } = load('server/api/users/add.post.ts', {
+    const { defaultHandler: handler } = load('apps/payroll/server/api/users/add.post.ts', {
         z, normalizeEmail, createError, defineEventHandler: (fn: any) => fn,
         readBody: async () => body,
         useCompanyRequestSession: async () => ({ data: { role, companyId: 'authorized-company' } }),

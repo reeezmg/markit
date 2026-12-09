@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import { pool as serverPool } from '../server/db'
-import { executeStatementRow, assignStatementOperation } from '../server/utils/statement-execution'
-import { executeOperation } from '../server/api/statement/_helpers'
+import { executeStatementRow, assignStatementOperation } from '../apps/finance/server/features/statement/shared/statement-execution'
+import { executeOperation } from '../apps/finance/server/api/statement/_helpers'
 import { createEvent, createError, readBody } from 'h3'
 import { Readable } from 'node:stream'
 
@@ -104,11 +104,11 @@ try {
  assert.equal(replacement.operationId,replacementReplay.operationId);assert.equal(await count('expenses'),2)
  await assert.rejects(executeStatementRow('a','test','expense-row','bank-default',{reexecute:true,requestId:'replace-one'}),/different details/)
  Object.assign(globalThis,{useAuthSession:async()=>({data:{companyId:'a',id:'test'}}),createError,readBody})
- const banksHandler=(await import('../server/api/statement/banks.get')).default
+ const banksHandler=(await import('../apps/finance/server/api/statement/banks.get')).default
  const bankRequest=Readable.from([]) as any;bankRequest.method='GET';bankRequest.url='/api/statement/banks';bankRequest.headers={}
  const availableBanks=await banksHandler(createEvent(bankRequest,{} as any))
  assert.deepEqual(availableBanks.map(bank=>bank.id).sort(),['bank-default','bank-selected'])
- const batchHandler=(await import('../server/api/statement/execute.post')).default
+ const batchHandler=(await import('../apps/finance/server/api/statement/execute.post')).default
  const batchCall=()=>{const body=JSON.stringify({batchId:'batch',bankAccountId:'bank-selected'}),req=Readable.from([Buffer.from(body)]) as any;req.method='POST';req.url='/api/statement/execute';req.headers={'content-type':'application/json','content-length':String(Buffer.byteLength(body))};return batchHandler(createEvent(req,{} as any))}
  const failed=await batchCall();assert.equal(failed.errors,1)
  assert.equal((await db.query('SELECT status FROM statement_batches')).rows[0].status,'PENDING')
@@ -117,7 +117,7 @@ try {
  assert.equal((await db.query('SELECT status FROM statement_batches')).rows[0].status,'EXECUTED')
  assert.equal(await count('expenses'),2);assert.equal(await count('distributor_payments'),1)
  await batchCall();assert.equal(await count('expenses'),2)
- const assignHandler=(await import('../server/api/statement/row/[id].put')).default
+ const assignHandler=(await import('../apps/finance/server/api/statement/row/[id].put')).default
  const ignoreBody=JSON.stringify({operation:'IGNORE',operationLabel:'Ignore',operationMeta:{},userInput:'ignore',reassign:true}),ignoreRequest=Readable.from([Buffer.from(ignoreBody)]) as any
  ignoreRequest.method='PUT';ignoreRequest.url='/api/statement/row/expense-row';ignoreRequest.headers={'content-type':'application/json','content-length':String(Buffer.byteLength(ignoreBody))}
  const ignoreEvent=createEvent(ignoreRequest,{} as any);ignoreEvent.context.params={id:'expense-row'}

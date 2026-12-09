@@ -3,11 +3,29 @@ import { test } from 'node:test'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
 import { nextTick } from 'vue'
-import { emptyBillingPreferences, normalizeBillingPreferences, newBillingDocumentValues } from '../utils/billing-preferences'
-import { saveBillingPreferences, readBillingPreferences } from '../server/utils/billing-preferences'
+import { emptyBillingPreferences, normalizeBillingPreferences, newBillingDocumentValues } from '../apps/erp/features/erp/shared/utils/billing-preferences'
+import { saveBillingPreferences, readBillingPreferences } from '../apps/erp/server/features/erp/billing/billing-preferences'
 import { pool } from '../server/db'
 import { composable, plain } from './billing/harness'
 import { scopeOrganizationModelReads } from '../server/utils/organizationModelScope'
+import { canEditBill, checkBillAmounts, defaultBillPolicy } from '../apps/erp/features/erp/shared/utils/bill-policy'
+
+test('bill edit roles, expiry and independent discount and adjustment limits', () => {
+  const policy = { ...defaultBillPolicy(), editorRoles: ['manager'], editMode: 'limited' as const, editHours: 1,
+    itemDiscountPercent: 10, billDiscountPercent: 20, positiveAdjustment: 3, negativeAdjustment: 2 }
+  assert.equal(canEditBill(policy, 'manager', 1000, 3600999), true)
+  assert.equal(canEditBill(policy, 'manager', 1000, 3601000), false)
+  assert.equal(canEditBill(policy, 'manager'), false)
+  assert.equal(canEditBill(policy, 'biller', 1000, 1001), false)
+  assert.equal(canEditBill({ ...policy, editMode: 'disabled' }, 'manager'), false)
+  assert.equal(canEditBill({ ...policy, editMode: 'forever' }, 'manager'), true)
+  const row = { rate: 50, qty: 3, discount: -5, value: 135 }
+  checkBillAmounts(policy, { discount: -27, adjustment: 3 }, [row])
+  checkBillAmounts(policy, { discount: 20, adjustment: -2 }, [row])
+  for (const discount of [-5.01, 10.01]) assert.throws(() => checkBillAmounts(policy, {}, [{ ...row, discount }]), /per-unit/)
+  for (const discount of [-27.01, 20.01]) assert.throws(() => checkBillAmounts(policy, { discount }, [row]), /Overall/)
+  for (const adjustment of [3.01, -2.01]) assert.throws(() => checkBillAmounts(policy, { adjustment }, [row]), /adjustment/)
+})
 
 test('invoice and sales preferences validate text, row counts, booleans and payment terms', () => {
   for (const kind of ['invoice','sale'] as const) {
@@ -22,7 +40,7 @@ test('invoice and sales preferences validate text, row counts, booleans and paym
 
 test('new/reset drafts adopt document defaults; reopening drafts and manual notes preserves their values', async t => {
   const defaults = { invoice: { ...emptyBillingPreferences(), paymentTermId: 'net-30', customerNotes: 'Invoice note', termsAndConditions: 'Invoice terms' }, sale: { ...emptyBillingPreferences('sale'), customerNotes: 'Sale note' } }
-  const h = composable('composables/useBillingDraft.ts', 'useBillingDraft', [defaults]); t.after(h.stop); await h.mount()
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingDraft.ts', 'useBillingDraft', [defaults]); t.after(h.stop); await h.mount()
   const d = h.result
   assert.equal(d.customerNotes.value, 'Sale note')
   d.applyBillingModeDefaults('invoice'); d.billingMode.value = 'invoice'
@@ -86,6 +104,12 @@ test('preference save requires management role, authorized company and its payme
     assert.equal(f.records.has('foreign:invoices'), false)
     await handler(event('company', 'sale', { customerNotes: 'Sale terms' }))
     assert.equal((await readBillingPreferences(f.db, 'company', 'sale')).preferences.customerNotes, 'Sale terms')
+    const restricted = { ...defaultBillPolicy(), editMode: 'disabled', positiveAdjustment: 0 }
+    await handler(event('company', 'sale', { billPolicy: restricted }))
+    role = 'manager'
+    await assert.rejects(handler(event('company', 'sale', { billPolicy: defaultBillPolicy() })), { statusCode: 403 })
+    await handler(event('company', 'sale', { customerNotes: 'Updated by manager' }))
+    assert.deepEqual((await readBillingPreferences(f.db, 'company', 'sale')).preferences.billPolicy, restricted)
   } finally { (globalThis as any).requireAuthSession = originalAuth; pool.connect = originalConnect }
 })
 

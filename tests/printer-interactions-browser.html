@@ -2,13 +2,13 @@
 <style>*{box-sizing:border-box}body{margin:0;font:14px Arial}button,input,select,textarea{font:inherit}button{border:0;background:transparent;cursor:pointer}h1,h2,h3,p{margin:0}#result{position:fixed;bottom:0;left:0;z-index:30000;background:white;font:10px monospace;max-height:25vh;overflow:auto}</style>
 </head><body><div id="app"></div><pre id="result">RUNNING</pre><script type="module">
 import * as Vue from 'vue'
-import PrintEditor from '../components/DocumentDesigner/PrintEditor.vue'
-import { newElement, printSettingsSchema } from '../utils/print-templates'
-import { printLayerTree, printElementId } from '../utils/print-designer'
-import { flattenQuoteLayers } from '../utils/quote-layers'
-import { useDesignerHistory } from '../utils/designer-history'
-import { printDesignerSamples } from '../utils/print-designer-samples'
-import { renderPrintTemplate, templatePrintBytes } from '../utils/print-template-renderer.client'
+import PrintEditor from '../apps/erp/features/print-design/shared/components/DocumentDesignerPrintEditor.vue'
+import { newElement, printSettingsSchema } from '../apps/erp/features/print-design/shared/utils/print-templates'
+import { printLayerTree, printElementId } from '../apps/erp/features/print-design/shared/utils/print-designer'
+import { flattenQuoteLayers } from '../apps/erp/features/erp/quotes/shared/utils/quote-layers'
+import { useDesignerHistory } from '../apps/erp/features/print-design/shared/utils/designer-history'
+import { printDesignerSamples } from '../apps/erp/features/print-design/[kind]/[id]/utils/print-designer-samples'
+import { renderPrintTemplate, templatePrintBytes } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client'
 Object.assign(globalThis,Vue,{useCompanyScope:()=>({auth:{session:Vue.ref({companyId:'fixture',role:'admin'})},fetch:async()=>[]})})
 const clone=value=>JSON.parse(JSON.stringify(value)), settings=Vue.ref({version:1,receiptId:null,labelId:null,templates:[]}), saved=Vue.ref(''), version=Vue.ref(0), history=useDesignerHistory(settings), samples=printDesignerSamples({companyName:'Matrix store'}), failures=[], passes=[]
 let phase='start', checks=0

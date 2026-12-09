@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 test('product dates use the same business locale and timezone during server/client rendering',()=>{
- const source=readFileSync(process.env.PRODUCT_DATE_SOURCE||'pages/products/index.vue','utf8');
+ const source=readFileSync(process.env.PRODUCT_DATE_SOURCE||'apps/erp/pages/products/index.vue','utf8');
  const expression=source.match(/\{\{\s*(new Date\(row\.createdAt\)\.toLocaleString\([\s\S]*?\))\s*\}\}/)![1];
  const format=(value:string,locale:string,zone:string)=>{
   class AmbientDate extends Date{

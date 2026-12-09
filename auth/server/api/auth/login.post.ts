@@ -1,9 +1,9 @@
-import { normalizeBillingUnits } from '~/utils/billing-units';
+import { normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units';
 import { loadSelectedAccounts } from '~/server/utils/selected-accounts';
 import { packSelectedAccounts } from '~/server/utils/selected-accounts-codec';
 import { normalizeSizeLabels } from '~/utils/size-labels';
 import { ensureHeadOfficeBranchMemberships, getHeadOfficeAdmin } from '~/server/utils/organizationAccess';
-import { normalizeEmail } from '~/utils/email';
+import { normalizeEmail } from '~/apps/payroll/features/users/index/utils/email';
 
 export default eventHandler(async (event) => {
 

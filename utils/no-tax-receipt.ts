@@ -1,5 +1,5 @@
 import { receiptSummary } from './receipt-summary'
-import { billDocumentLines } from './invoice-flow'
+import { billDocumentLines } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow'
 
 // Legacy standalone HTML receipt export; current built-in designs use the canvas renderer.
 export type ReceiptMark = { kind: 'text' | 'line' | 'box'; x: number; y: number; width: number; height: number; text?: string; font?: number; bold?: boolean; align?: 'left' | 'center' | 'right'; dashed?: boolean };

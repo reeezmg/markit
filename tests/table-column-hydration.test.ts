@@ -6,7 +6,7 @@ import ts from 'typescript';
 import {parse} from '@vue/compiler-sfc';
 import {createSSRApp,computed,ref,h} from 'vue';
 import {renderToString} from '@vue/server-renderer';
-for(const page of ['pages/erp/sales.vue','pages/erp/online/index.vue'])test(`${page}: SSR column selection uses stable keys`,async()=>{
+for(const page of ['apps/erp/pages/erp/sales.vue','apps/erp/pages/erp/online/index.vue'])test(`${page}: SSR column selection uses stable keys`,async()=>{
   const path=process.env.TABLE_COLUMNS_SOURCE_DIR?resolve(process.env.TABLE_COLUMNS_SOURCE_DIR,page):page;
   const source=parse(readFileSync(path,'utf8')).descriptor.scriptSetup!.content;
   const ast=ts.createSourceFile(page,source,ts.ScriptTarget.Latest,true);

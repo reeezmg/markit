@@ -1,5 +1,29 @@
 {
   "models": {
+    "BuilderRecord": {
+      "purpose": "Independent Builder platform metadata aggregate. Prepared only; installed exclusively in the separate platform database. Company packages omit this model. Ledger and event rows are append-only under the reviewed SQL contract.",
+      "fields": {
+        "id": "Kind-prefixed physical identity; API adapters expose the logical ID.",
+        "kind": "Validated aggregate category, including project, member, job, release, proposal, ledger, catalog, event and payment.",
+        "projectId": "Immutable project scope, nullable for global platform records.",
+        "document": "Validated JSON aggregate; authorization is enforced in Builder APIs rather than generated model endpoints.",
+        "version": "Optimistic update version used with a short platform command lock.",
+        "createdAt": "Creation timestamp.",
+        "updatedAt": "Last successful aggregate update timestamp."
+      }
+    },
+    "BuilderInstallation": {
+      "purpose": "Company-local receipt for an explicitly authorized baseline or migration, committed in the same transaction as the exact SQL artifact. Prepared only; application/agent roles cannot write receipts.",
+      "fields": {
+        "id": "Exact installation or proposal revision.",
+        "projectId": "Company Builder project owning this isolated database.",
+        "environment": "Preview or production environment, independently approved.",
+        "sourceSha256": "Digest of the authoritative schema.zmodel snapshot.",
+        "sqlSha256": "Digest of the exact applied SQL package.",
+        "createdAt": "Receipt creation timestamp.",
+        "updatedAt": "Receipt timestamp retained for source model conventions."
+      }
+    },
     "InstagramConnection": {
       "purpose": "Company-owned Instagram professional account connection. Raw Connect APIs encrypt credentials and enforce unique company/account ownership; local migration is prepared only.",
       "fields": {
@@ -663,7 +687,7 @@
         "updatedAt": "Last row-change timestamp, maintained for Prisma and raw SQL writes after the timestamp migration. Null preserves an unrecorded historical date.",
         "pageName": "Settings page or feature that owns this preference.",
         "key": "Stable key identifying this preference or field.",
-        "value": "Stored value of this named preference. sidebar-navigation/defaults stores versioned company section/page visibility with optimistic revision; missing preferences enable only ERP, with CRM, Storetools and Connect disabled. Explicit company choices override defaults; defaults-backup preserves the previous JSON. Dedicated admin/manager APIs own these writes; no schema change.",
+        "value": "Stored value of this named preference. sidebar-navigation/defaults stores versioned company section/page visibility with optimistic revision; missing preferences enable ERP, Finance and Payroll, with CRM, Storetools and Connect disabled. Older version-1 JSON missing Finance or Payroll independently inherits ERP visibility and matching hidden financial or /users page choices during normalization without a database write; explicit Finance and Payroll settings override this compatibility behavior. Explicit company choices override defaults; defaults-backup preserves the previous JSON. Dedicated admin/manager APIs own these writes; no schema change.",
         "active": "Whether this GeneralPreference record is active.",
         "company": "Links this GeneralPreference record to Company through companyId.",
         "companyId": "Company that owns this GeneralPreference record; use it when scoping tenant data."
@@ -1653,6 +1677,8 @@
         "qty": "Current stock quantity available for the variant option.",
         "initialQty": "Quantity originally recorded for this stock row.",
         "soldQty": "Quantity sold from this stock row.",
+        "transferredInQty": "Cumulative units received through immutable branch stock transfers; preserves purchase and sales baselines. Prepared migration, not installed.",
+        "transferredOutQty": "Cumulative units sent through immutable branch stock transfers. Available stock includes transferred in minus transferred out. Prepared migration, not installed.",
         "weight": "shipping weight in kg (per size)",
         "length": "Length in centimeters for this stock option.",
         "width": "Width in centimeters for this stock option.",
@@ -1665,6 +1691,36 @@
         "writeId": "Client-side write identifier used for offline synchronization.",
         "cartItems": "Links this Item record to TrynbuyCartItem.",
         "returnedItems": "Links this Item record to TrynbuyReturnedItem."
+      }
+    },
+    "StockTransfer": {
+      "purpose": "Immutable API-owned quantity-only movement between an active head office and its direct branches; stock, lineage and enabled-company clearing journals commit together. Prepared, not installed.",
+      "fields": {
+        "id": "Transfer UUID; source identity for paired company journals.",
+        "companyId": "Actual authorizing root head office, not the source branch.",
+        "sourceCompanyId": "Company whose available quantities decrease.",
+        "destinationCompanyId": "Company whose available quantities increase.",
+        "requestKey": "Browser request identity, unique within the authorizing head office, for safe retries.",
+        "signature": "Canonical payload digest; reuse of a request key with different quantities or route is rejected.",
+        "reference": "Unique human-visible ST reference, also used on transfer journals.",
+        "note": "Optional operator note, retained with transfer history.",
+        "createdBy": "Authenticated head-office administrator identity.",
+        "snapshot": "Immutable branch names, units and line identities, original barcodes, quantities, unit costs and resulting balances.",
+        "createdAt": "Observed transfer creation time; transfers are immediate and cannot be backdated.",
+        "updatedAt": "Audit timestamp; normal APIs do not edit completed transfers."
+      }
+    },
+    "StockTransferCatalogLink": {
+      "purpose": "API-owned organization-scoped catalog lineage for repeat, onward and return stock transfers; does not reassign source documents or overwrite independent branch metadata. Prepared, not installed.",
+      "fields": {
+        "id": "Lineage row UUID.",
+        "headOfficeId": "Organization owning this catalog lineage.",
+        "companyId": "Company currently owning the mapped catalog row.",
+        "kind": "Allowlisted catalog model kind, including product, variant, item and dependent metadata.",
+        "familyId": "Shared lineage identity across organization branches.",
+        "recordId": "Actual company-local catalog row UUID; no FK so transfer history survives catalog deletion.",
+        "createdAt": "When this catalog lineage membership was established.",
+        "updatedAt": "Last lineage audit timestamp."
       }
     },
     "ShippingBox": {

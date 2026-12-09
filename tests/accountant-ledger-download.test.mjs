@@ -24,8 +24,8 @@ Object.assign(globalThis, Vue, {
     return { account, sourceTypes: [], total: 3, data: [{ id: 1 }] };
   } }),
 });
-const source = readFileSync('components/Accountant/ChartOfAccountsPage.vue', 'utf8')
-  .replace("import('~/utils/account-ledger-export.client')", 'Promise.resolve({ downloadAccountLedger: globalThis.__downloadAccountLedger })');
+const source = readFileSync('apps/finance/features/accountant/[view]/components/AccountantChartOfAccountsPage.vue', 'utf8')
+  .replace("import('~/apps/finance/features/accountant/[view]/utils/account-ledger-export.client')", 'Promise.resolve({ downloadAccountLedger: globalThis.__downloadAccountLedger })');
 const { descriptor } = parse(source);
 assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: 'ChartOfAccountsPage.vue', id: 'downloads' }).errors, []);
 const script = compileScript(descriptor, { id: 'downloads' });

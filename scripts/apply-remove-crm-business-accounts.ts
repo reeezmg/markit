@@ -3,7 +3,7 @@ import { Pool } from 'pg'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { crmReady } from '../server/utils/crm'
+import { crmReady } from '../apps/crm/server/features/crm/shared/crm'
 
 // Applies only this explicitly authorized removal. Never pushes the full schema,
 // replays old migrations, creates backup tables or creates migration metadata.

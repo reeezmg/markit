@@ -1,10 +1,10 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Invoice programs browser test</title><style>body{margin:0;font-family:Arial;color:#334155}button{cursor:pointer}*{box-sizing:border-box}button,input,select,textarea{font:inherit}button{border:0}h1,h2,p{margin:0}fieldset{border:0;margin:0;padding:0}#result{padding:12px;background:#f0fdf4;font-size:12px}</style></head><body><div id="app"></div><pre id="result">Running…</pre>
 <script type="module">
 import * as Vue from 'vue'
-import RecurringWorkspace from '../components/Billing/RecurringWorkspace.vue'
-import RetainerWorkspace from '../components/Billing/RetainerWorkspace.vue'
-import { invoiceToday, retainerBalances } from '../utils/invoice-programs'
-import { newQuoteLine } from '../utils/erp-quote'
+import RecurringWorkspace from '../apps/erp/features/erp/recurring-invoices/index/components/BillingRecurringWorkspace.vue'
+import RetainerWorkspace from '../apps/erp/features/erp/retainer-invoices/index/components/BillingRetainerWorkspace.vue'
+import { invoiceToday, retainerBalances } from '../apps/erp/features/erp/shared/utils/invoice-programs'
+import { newQuoteLine } from '../apps/erp/features/erp/quotes/shared/utils/erp-quote'
 const {createApp,h,Suspense,nextTick,ref}=Vue
 Object.assign(window,Vue,{useHead:()=>{}})
 const today=invoiceToday(),session={companyName:'Sample Store',companyPhone:'1234567890',currency:'INR',companyId:'company',isTaxIncluded:true}

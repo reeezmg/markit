@@ -32,28 +32,8 @@ const links = computed(() => [
             icon: 'i-heroicons-building-office-2',
             to: '/settings/branches',
         }] : []),
-        {
-            label: 'Products',
-            icon: 'i-heroicons-squares-2x2',
-            to: '/settings/products',
-        },
-        { label: 'Account', icon: 'i-heroicons-book-open', to: '/settings/account' },
+        { label: 'Printer connections', icon: 'i-heroicons-printer', to: '/settings/printer' },
         { label: 'Sidebar', icon: 'i-heroicons-bars-3', to: '/settings/sidebar' },
-        {
-            label: 'Printer',
-            icon: 'i-heroicons-printer',
-            to: '/settings/printer',
-        },
-        {
-            label: 'Numbering',
-            icon: 'i-heroicons-hashtag',
-            to: '/settings/numbering',
-        },
-        {
-            label: 'Requests',
-            icon: 'i-heroicons-arrow-path-rounded-square',
-            to: '/settings/requests',
-        }
     ].map(link => ({ ...link, to: { path: link.to,
         query: link.to === '/settings/branches' ? {} : { entryCompany: selectedCompany.value } } })),
 ]);
@@ -63,7 +43,7 @@ const links = computed(() => [
     <UDashboardPage>
         <UDashboardPanel grow>
             <ErpPageNavbar title="Settings" />
-            <div v-if="scope.enabled.value && route.path !== '/settings/branches'" class="px-4 py-3 sm:px-6">
+            <div v-if="scope.enabled.value && route.path !== '/settings/branches' && route.path !== '/settings/printer'" class="px-4 py-3 sm:px-6">
                 <CompanyControlPlacement toolbar>
                 <UFormGroup size="xs">
                     <USelect aria-label="Company / branch" :model-value="selectedCompany" :options="companyOptions" class="max-w-sm" @update:model-value="selectCompany" />

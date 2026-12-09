@@ -5,7 +5,7 @@ import { composable, harness, edit, row, plain, deferred } from './harness'
 
 function client(fetch: any = async () => []) {
   const phone = ref(''), id = ref(''), name = ref(''), points = ref(0), redeemed = ref(0), redeemedPoints = ref(0), isRedeemed = ref(false), modal = ref(false)
-  const h = composable('composables/useBillingClient.ts', 'useBillingClient', [phone, id, name, points, redeemed, redeemedPoints, isRedeemed, computed(() => 100 - redeemed.value), modal, () => {}], { $fetch: fetch })
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingClient.ts', 'useBillingClient', [phone, id, name, points, redeemed, redeemedPoints, isRedeemed, computed(() => 100 - redeemed.value), modal, () => {}], { $fetch: fetch })
   return { ...h, phone, id, name, points, redeemed, redeemedPoints, isRedeemed, modal }
 }
 for (const [matches, expected] of [[[], 'create'], [[{ id: 'one', name: 'Alice', phone: '+919876543210', points: 20 }], 'selected'], [[{ id: 'one', name: 'Alice' }, { id: 'two', name: 'Bob' }], 'ambiguous']] as const) test(`client lookup ${matches.length} matches => ${expected}`, async t => {
@@ -35,7 +35,7 @@ test('client search ignores older results', async t => {
 const coupon = (overrides = {}) => ({ id: 'coupon', code: 'SAVE', isActive: true, type: 'PERCENTAGE', discountValue: 10, startDate: '2000-01-01', endDate: '2099-12-31', usageLimit: null, perClientLimit: null, timesUsed: 0, audienceType: 'ALL', couponUsage: [], clients: [], ...overrides })
 function coupons(list: any[]) {
   const id = ref('client'), items = ref([row()]), redeemed = ref(0), value = ref(0), base = ref(200)
-  const h = composable('composables/useBillingCoupons.ts', 'useBillingCoupons', [id, items, computed(() => base.value - redeemed.value), redeemed, value], { $fetch: async () => list })
+  const h = composable('apps/erp/features/erp/billing/composables/useBillingCoupons.ts', 'useBillingCoupons', [id, items, computed(() => base.value - redeemed.value), redeemed, value], { $fetch: async () => list })
   return { ...h, id, items, redeemed, value, base }
 }
 const eligibilityCases: [string, any, number][] = [
@@ -60,7 +60,7 @@ test('edit local redemption and undo preserve coupon and do not write to server'
 })
 test('split confirmation emits only funded methods and rejects mismatched total', t => {
   const emitted: any[] = [], alerts: string[] = []
-  const h = harness('components/Billing/SplitModal.vue', ['totalSplitAmount', 'submit'], { props: { grandTotal: 100 }, tempSplits: ref({ Cash: { method: 'Cash', amount: 40 }, Card: { method: 'Card', amount: 60 }, UPI: { method: 'UPI', amount: null } }), open: ref(true), emit: (...args: any[]) => emitted.push(args), alert: (message: string) => alerts.push(message) }); t.after(h.stop)
+  const h = harness('apps/erp/features/erp/shared/components/BillingSplitModal.vue', ['totalSplitAmount', 'submit'], { props: { grandTotal: 100 }, tempSplits: ref({ Cash: { method: 'Cash', amount: 40 }, Card: { method: 'Card', amount: 60 }, UPI: { method: 'UPI', amount: null } }), open: ref(true), emit: (...args: any[]) => emitted.push(args), alert: (message: string) => alerts.push(message) }); t.after(h.stop)
   h.context.submit(); assert.equal(h.context.open.value, false); assert.deepEqual(plain(emitted[0][1]), [{ method: 'Cash', amount: 40 }, { method: 'Card', amount: 60 }])
   h.context.tempSplits.value.Cash.amount = 30; h.context.submit(); assert.equal(alerts.length, 1); assert.equal(emitted.length, 1)
 })

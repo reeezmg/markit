@@ -3,8 +3,8 @@ import { Readable } from 'node:stream'
 import * as h3 from 'h3'
 import { pool } from '../../server/db'
 import { prisma } from '../../server/prisma'
-import { defaultServiceRules, serviceToday } from '../../utils/after-sales'
-import { saveConfiguration, saveProductServiceLinks, serviceProductList, serviceProductDetail } from '../../server/utils/after-sales'
+import { defaultServiceRules, serviceToday } from '../../apps/erp/features/after-sales/shared/utils/after-sales'
+import { saveConfiguration, saveProductServiceLinks, serviceProductList, serviceProductDetail } from '../../apps/erp/server/features/after-sales/shared/after-sales'
 import { saveSalesWorkflow } from '../../server/utils/sales-workflow'
 
 /** All source, stock, service, receipt and accounting writes share one rollback. */
@@ -73,28 +73,28 @@ export async function salesAfterSalesFixture() {
     }
     const middleware = (await import('../../server/middleware/company-request')).default
     const modules = await Promise.all([
-      import('../../server/api/bill/create.post'), import('../../server/api/bill/update.post'),
-      import('../../server/api/billSale/deleteBill.post'), import('../../server/api/billEdit/deleteBill.post'),
-      import('../../server/api/billSale/receipts.post'), import('../../server/api/billSale/reverseReceipt.post'),
-      import('../../server/api/ecommerce-cms/orders/create.post'), import('../../server/api/ecommerce-cms/orders/status.post'),
-      import('../../server/api/billSale/restoreBill.post')
+      import('../../apps/erp/server/api/bill/create.post'), import('../../apps/erp/server/api/bill/update.post'),
+      import('../../apps/erp/server/api/billSale/deleteBill.post'), import('../../apps/erp/server/api/billEdit/deleteBill.post'),
+      import('../../apps/erp/server/api/billSale/receipts.post'), import('../../apps/erp/server/api/billSale/reverseReceipt.post'),
+      import('../../apps/storefront/server/api/ecommerce-cms/orders/create.post'), import('../../apps/storefront/server/api/ecommerce-cms/orders/status.post'),
+      import('../../apps/erp/server/api/billSale/restoreBill.post')
     ])
     const handlers = Object.fromEntries(['/api/bill/create','/api/bill/update','/api/billSale/deleteBill','/api/billEdit/deleteBill',
       '/api/billSale/receipts','/api/billSale/reverseReceipt','/api/ecommerce-cms/orders/create','/api/ecommerce-cms/orders/status','/api/billSale/restoreBill']
       .map((path, index) => [path, modules[index].default]))
     for (const [path, module] of await Promise.all([
-      ['GET /api/after-sales/products', import('../../server/api/after-sales/products/index.get')],
-      ['GET /api/after-sales/products/:id', import('../../server/api/after-sales/products/[id].get')],
-      ['POST /api/after-sales/products/update', import('../../server/api/after-sales/products/update.post')],
-      ['GET /api/after-sales/maintenance', import('../../server/api/after-sales/maintenance.get')],
-      ['GET /api/after-sales/jobs', import('../../server/api/after-sales/jobs/index.get')],
-      ['POST /api/after-sales/jobs', import('../../server/api/after-sales/jobs/index.post')],
-      ['POST /api/after-sales/jobs/invoice', import('../../server/api/after-sales/jobs/invoice.post')],
-      ['POST /api/after-sales/process', import('../../server/api/after-sales/process.post')],
-      ['GET /api/after-sales/catalog', import('../../server/api/after-sales/catalog/index.get')],
-      ['GET /api/after-sales/staff', import('../../server/api/after-sales/staff.get')],
-      ['GET /api/after-sales/configurations', import('../../server/api/after-sales/configurations/index.get')],
-      ['GET /api/after-sales/sale-context', import('../../server/api/after-sales/sale-context.get')]
+      ['GET /api/after-sales/products', import('../../apps/erp/server/api/after-sales/products/index.get')],
+      ['GET /api/after-sales/products/:id', import('../../apps/erp/server/api/after-sales/products/[id].get')],
+      ['POST /api/after-sales/products/update', import('../../apps/erp/server/api/after-sales/products/update.post')],
+      ['GET /api/after-sales/maintenance', import('../../apps/erp/server/api/after-sales/maintenance.get')],
+      ['GET /api/after-sales/jobs', import('../../apps/erp/server/api/after-sales/jobs/index.get')],
+      ['POST /api/after-sales/jobs', import('../../apps/erp/server/api/after-sales/jobs/index.post')],
+      ['POST /api/after-sales/jobs/invoice', import('../../apps/erp/server/api/after-sales/jobs/invoice.post')],
+      ['POST /api/after-sales/process', import('../../apps/erp/server/api/after-sales/process.post')],
+      ['GET /api/after-sales/catalog', import('../../apps/erp/server/api/after-sales/catalog/index.get')],
+      ['GET /api/after-sales/staff', import('../../apps/erp/server/api/after-sales/staff.get')],
+      ['GET /api/after-sales/configurations', import('../../apps/erp/server/api/after-sales/configurations/index.get')],
+      ['GET /api/after-sales/sale-context', import('../../apps/erp/server/api/after-sales/sale-context.get')]
     ].map(async ([path, pending]) => [path, await pending] as const))) handlers[path as string] = (module as any).default
     async function call(path: string, body: any = {}, method = 'POST', requestCompany = company) {
       const raw = JSON.stringify(body), req: any = Readable.from([Buffer.from(raw)])

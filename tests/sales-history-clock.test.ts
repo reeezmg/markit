@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {computed,ref} from 'vue';
 import {sub} from 'date-fns';
 test('sales-history date filter retains the server clock during hydration',()=>{
-  const source=readFileSync(process.env.SALES_HISTORY_SOURCE||'pages/saleshistory/index.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
+  const source=readFileSync(process.env.SALES_HISTORY_SOURCE||'apps/erp/pages/saleshistory/index.vue','utf8').match(/<script setup[^>]*>([\s\S]*?)<\/script>/)![1];
   const ast=ts.createSourceFile('history.ts',source,ts.ScriptTarget.Latest,true);
   const names=['historyAsOf','selectedDate','useAuth','queryArgs'];
   const statements=ast.statements.filter(n=>ts.isVariableStatement(n)&&n.declarationList.declarations.some(d=>names.includes(d.name.getText(ast)))).map(n=>n.getText(ast)).join('\n');

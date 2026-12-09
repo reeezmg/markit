@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {settleCreditPayment as settle} from '../utils/credit-payment';
+import {settleCreditPayment as settle} from '../apps/erp/features/erp/billing/shared/utils/credit-payment';
 assert.deepEqual(settle({payment_method:'Credit'},'PAID','Cash'),{method:'Cash',splits:null});
 const bill={payment_method:'Split',grand_total:100,split_payments:[{method:'Cash',amount:30},{method:'Credit',amount:70}]};
 assert.deepEqual(settle(bill,'PAID','UPI'),{method:'Split',splits:[{method:'Cash',amount:30},{method:'UPI',amount:70}]});

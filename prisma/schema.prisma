@@ -378,6 +378,31 @@ enum AccountantJournalEntrySide {
   CREDIT
 }
 
+model BuilderRecord {
+  id        String   @id()
+  kind      String
+  projectId String?  @map("project_id")
+  document  Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@index([kind, projectId], map: "builder_records_scope_idx")
+  @@map("builder_records")
+}
+
+model BuilderInstallation {
+  id           String   @id()
+  projectId    String   @map("project_id")
+  environment  String
+  sourceSha256 String   @map("source_sha256")
+  sqlSha256    String   @map("sql_sha256")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@map("builder_installations")
+}
+
 model InstagramConnection {
   id            String                  @id()
   companyId     String                  @unique() @map("company_id")
@@ -713,6 +738,7 @@ model Company {
   accountantDistributorSources          AccountantDistributorSource[]
   accountantAccountingAccountRows       AccountantAccountingAccount[]
   accountantManualJournalRows           AccountantManualJournal[]
+  accountantMoneySourceRows             AccountantMoneySource[]
   accountantManualJournalLineRows       AccountantManualJournalLine[]
   accountantJournalTemplateRows         AccountantJournalTemplate[]
   accountantRecurringJournalProfileRows AccountantRecurringJournalProfile[]
@@ -2104,31 +2130,67 @@ model Variant {
 }
 
 model Item {
-  id            String                @id() @default(uuid())
-  barcode       String?               @db.Text()
-  createdAt     DateTime              @default(now()) @map("created_at")
-  updatedAt     DateTime              @default(now()) @updatedAt() @map("updated_at")
-  variant       Variant               @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  variantId     String                @map("variant_id")
-  size          String?
-  qty           Int?                  @default(0)
-  initialQty    Int?                  @default(0) @map("initial_qty")
-  soldQty       Int?                  @default(0) @map("sold_qty")
-  weight        Float?
-  length        Float?
-  width         Float?
-  height        Float?
-  dimension     ShippingBox?          @relation("ItemDimension", fields: [dimensionId], references: [id])
-  dimensionId   String?               @map("dimension_id")
-  entry         Entry[]
-  company       Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  companyId     String                @map("company_id")
-  writeId       String?               @default(uuid()) @map("write_id")
-  cartItems     TrynbuyCartItem[]
-  returnedItems TrynbuyReturnedItem[]
+  id                String                @id() @default(uuid())
+  barcode           String?               @db.Text()
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @default(now()) @updatedAt() @map("updated_at")
+  variant           Variant               @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  variantId         String                @map("variant_id")
+  size              String?
+  qty               Int?                  @default(0)
+  initialQty        Int?                  @default(0) @map("initial_qty")
+  soldQty           Int?                  @default(0) @map("sold_qty")
+  transferredInQty  Int                   @default(0) @map("transferred_in_qty")
+  transferredOutQty Int                   @default(0) @map("transferred_out_qty")
+  weight            Float?
+  length            Float?
+  width             Float?
+  height            Float?
+  dimension         ShippingBox?          @relation("ItemDimension", fields: [dimensionId], references: [id])
+  dimensionId       String?               @map("dimension_id")
+  entry             Entry[]
+  company           Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId         String                @map("company_id")
+  writeId           String?               @default(uuid()) @map("write_id")
+  cartItems         TrynbuyCartItem[]
+  returnedItems     TrynbuyReturnedItem[]
 
   @@index([barcode, companyId])
   @@map("items")
+}
+
+model StockTransfer {
+  id                   String   @id() @default(uuid())
+  companyId            String   @map("company_id")
+  sourceCompanyId      String   @map("source_company_id")
+  destinationCompanyId String   @map("destination_company_id")
+  requestKey           String   @map("request_key")
+  signature            String
+  reference            String   @unique()
+  note                 String   @default("")
+  createdBy            String   @map("created_by")
+  snapshot             Json
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([companyId, requestKey])
+  @@index([companyId, createdAt])
+  @@map("stock_transfers")
+}
+
+model StockTransferCatalogLink {
+  id           String   @id() @default(uuid())
+  headOfficeId String   @map("head_office_id")
+  companyId    String   @map("company_id")
+  kind         String
+  familyId     String   @map("family_id")
+  recordId     String   @map("record_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([headOfficeId, kind, recordId])
+  @@unique([headOfficeId, kind, familyId, companyId])
+  @@map("stock_transfer_catalog_links")
 }
 
 model ShippingBox {
@@ -4307,6 +4369,8 @@ model EditSessionMessage {
 }
 
 model AccountantAccountingAccount {
+  moneySourceReceipts AccountantMoneySource[]             @relation("MoneySourceCashAccount")
+  moneySourcePurposes AccountantMoneySource[]             @relation("MoneySourcePurposeAccount")
   retainerInvoices    RetainerInvoice[]
   retainerEvents      RetainerEvent[]
   distributorMappings AccountantDistributorMapping[]
@@ -4342,6 +4406,7 @@ model AccountantAccountingAccount {
 }
 
 model AccountantManualJournal {
+  moneySource        AccountantMoneySource?
   retainerEvent      RetainerEvent?
   distributorSources AccountantDistributorSource[]
   createdById        String?                       @map("created_by_id")
@@ -4669,6 +4734,39 @@ model AccountantClient {
   @@unique([companyId, partyId])
   @@index([companyId, engagementStatus])
   @@map("accountant_v2_accountant_clients")
+}
+
+model AccountantMoneySource {
+  id               String                        @id()
+  journal          AccountantManualJournal       @relation(fields: [id], references: [id], onDelete: Cascade)
+  companyId        String                        @map("company_id")
+  company          Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documentNumber   String                        @map("document_number")
+  transactionDate  DateTime                      @map("transaction_date")
+  direction        String
+  moneyAccountId   String                        @map("money_account_id")
+  moneyAccount     AccountantAccountingAccount   @relation("MoneySourceCashAccount", fields: [moneyAccountId], references: [id], onDelete: Restrict)
+  purposeAccountId String                        @map("purpose_account_id")
+  purposeAccount   AccountantAccountingAccount   @relation("MoneySourcePurposeAccount", fields: [purposeAccountId], references: [id], onDelete: Restrict)
+  amount           Decimal                       @db.Decimal(18, 2)
+  currency         String                        @default("INR")
+  exchangeRate     Decimal                       @default(1) @map("exchange_rate") @db.Decimal(18, 6)
+  referenceNumber  String?                       @map("reference_number")
+  note             String                        @default("")
+  partyKind        String?                       @map("party_kind")
+  partyId          String?                       @map("party_id")
+  partyName        String?                       @map("party_name")
+  status           AccountantManualJournalStatus @default(PUBLISHED)
+  reversedFromId   String?                       @map("reversed_from_id")
+  imported         Boolean                       @default(false)
+  createdAt        DateTime                      @default(now()) @map("created_at")
+  updatedAt        DateTime                      @default(now()) @updatedAt() @map("updated_at")
+  deletedAt        DateTime?                     @map("deleted_at")
+
+  @@unique([companyId, documentNumber])
+  @@index([companyId, transactionDate, status], map: "accountant_v2_money_sources_company_date_status_idx")
+  @@index([companyId, reversedFromId], map: "accountant_v2_money_sources_company_id_reversed_from_id_idx")
+  @@map("accountant_v2_money_sources")
 }
 
 model AccountantAccountTransfer {

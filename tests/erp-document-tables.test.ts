@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { documentListOptions } from '../server/utils/document-list'
-import { quoteListQuery } from '../server/utils/quote-list'
-import { invoiceListQuery } from '../server/utils/invoice-lists'
-import { documentListDefaults, documentExportRows } from '../utils/erp-document-table'
+import { quoteListQuery } from '../apps/erp/server/features/erp/quotes/quote-list'
+import { invoiceListQuery } from '../apps/erp/server/features/erp/billing/invoice-lists'
+import { documentListDefaults, documentExportRows } from '../apps/erp/features/erp/shared/utils/erp-document-table'
 
 test('document table parameters reject unsafe sorts, impossible dates, invalid ranges and unbounded pages', () => {
   const parse = (query: any) => documentListOptions(query, ['total'], 'total')

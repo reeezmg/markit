@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { accountantContext } from '../../server/utils/accountant/context';
-import { importInvestors, planInvestorImport } from '../../server/utils/accountant/investor-import';
+import { accountantContext } from '../../apps/finance/server/features/accountant/shared/context';
+import { importInvestors, planInvestorImport } from '../../apps/finance/server/features/accountant/shared/investor-import';
 import { prisma } from '../../server/prisma';
 import { importTransfers } from './lib/import-transfers.mjs';
 import { importTransactions } from './lib/import-transactions.mjs';

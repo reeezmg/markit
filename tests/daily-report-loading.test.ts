@@ -8,7 +8,7 @@ import * as Vue from 'vue';
 import { renderToString } from '@vue/server-renderer';
 
 test('daily blocks start together, render independently, reject stale data and lazily load details', async () => {
-  const descriptor = parse(readFileSync('pages/reports/daily.vue', 'utf8'), { filename: 'daily.vue' }).descriptor;
+  const descriptor = parse(readFileSync('apps/erp/features/reports/daily/components/ReportsStandardDailyReport.vue', 'utf8'), { filename: 'daily.vue' }).descriptor;
   const script = compileScript(descriptor, { id: 'daily-loading' });
   assert.deepEqual(compileTemplate({ source: descriptor.template!.content, filename: 'daily.vue', id: 'daily-loading',
     compilerOptions: { bindingMetadata: script.bindings } }).errors, []);

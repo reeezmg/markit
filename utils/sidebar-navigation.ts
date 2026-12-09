@@ -1,11 +1,11 @@
-export const sidebarSections = ['erp', 'crm', 'storefront', 'connect'] as const;
+export const sidebarSections = ['erp', 'finance', 'payroll', 'crm', 'storefront', 'connect'] as const;
 export type SidebarSection = typeof sidebarSections[number];
-export const sidebarSectionLabels: Record<SidebarSection, string> = { erp: 'ERP', crm: 'CRM', storefront: 'Storetools', connect: 'Connect' };
+export const sidebarSectionLabels: Record<SidebarSection, string> = { erp: 'ERP', finance: 'Finance', payroll: 'Payroll', crm: 'CRM', storefront: 'Storetools', connect: 'Connect' };
 export type SidebarLink = { id?: string; label: string; to?: string; children?: SidebarLink[]; [key: string]: any };
 export type SidebarPreferences = { version: 1; revision: number; sections: Record<SidebarSection, { enabled: boolean; hiddenPages: string[] }> };
 export function defaultSidebarPreferences(): SidebarPreferences {
   const sections = {} as SidebarPreferences['sections'];
-  for (const key of sidebarSections) sections[key] = { enabled: key === 'erp', hiddenPages: [] };
+  for (const key of sidebarSections) sections[key] = { enabled: key === 'erp' || key === 'finance' || key === 'payroll', hiddenPages: [] };
   return { version: 1, revision: 0, sections };
 }
 export function sidebarPageKey(to: string): string {
@@ -24,7 +24,13 @@ export function normalizeSidebarPreferences(value: any, strict = false): Sidebar
   if (!Number.isSafeInteger(value.revision) || value.revision < 0) throw Error('Reload sidebar settings before saving.');
   result.revision = value.revision;
   for (const key of sidebarSections) {
-    const section = value.sections[key];
+    // Older version-1 preferences kept financial and staff pages inside ERP.
+    // Preserve their visibility in the new sections without writing during a read.
+    const movedPaths = key === 'finance' ? /^\/(accountant|accounts|investments|loans)(\/|\?|$)/
+      : key === 'payroll' ? /^\/users(\/|\?|$)/ : null;
+    const section = movedPaths && !Object.prototype.hasOwnProperty.call(value.sections, key)
+      ? { enabled: result.sections.erp.enabled, hiddenPages: result.sections.erp.hiddenPages.filter(page => movedPaths.test(page)) }
+      : value.sections[key];
     if (!section || typeof section.enabled !== 'boolean' || !Array.isArray(section.hiddenPages) || section.hiddenPages.length > 1000 || strict && Object.keys(section).some(key => !['enabled', 'hiddenPages'].includes(key))) throw Error('Choose valid sidebar sections and pages.');
     result.sections[key] = { enabled: section.enabled, hiddenPages: [...new Set<string>(section.hiddenPages.map((page: unknown) => sidebarPageKey(page as string)))] };
   }

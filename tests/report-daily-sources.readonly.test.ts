@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { Pool } from 'pg';
-import { dailyMoneyActivity } from '../server/utils/report-daily-money';
-import { billSalesSql } from '../server/utils/report-bill-sales';
+import { dailyMoneyActivity } from '../apps/erp/server/features/reports/daily/report-daily-money';
+import { billSalesSql } from '../apps/erp/server/features/reports/shared/report-bill-sales';
 
 // Shadow every source with SELECT-only CTEs. No records or schemas are written.
 const table = (name: string, columns: string, rows: object[]) =>

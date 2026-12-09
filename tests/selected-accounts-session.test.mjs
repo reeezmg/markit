@@ -11,7 +11,7 @@ assert.equal((await api.get('b')).defaults.purchase.stock,'fresh-b');assert.equa
 await api.refresh('a');assert.equal(refreshes,1);assert.equal(calls,2);
 delete auth.session.value.selectedAccounts;await api.get('a');assert.equal(refreshes,2);
 console.log('Auth-session account defaults passed: immediate reads, isolated form copies, other-company isolation and refresh.');
-for (const file of ['components/Investments/ProfileModal.vue','components/Investments/MovementModal.vue','components/Accountant/MoneyPage.vue','components/Accountant/AccountTransfersPage.vue','components/Accountant/AccountantManagementPage.vue','components/Distributor/AccountSelection.vue']) {
+for (const file of ['apps/finance/features/investments/shared/components/InvestmentsProfileModal.vue','apps/finance/features/investments/shared/components/InvestmentsMovementModal.vue','apps/finance/features/accountant/[view]/components/AccountantMoneyPage.vue','apps/finance/features/accountant/[view]/components/AccountantAccountTransfersPage.vue','apps/finance/features/accountant/[view]/components/AccountantManagementPage.vue','apps/erp/features/distributor/shared/components/DistributorAccountSelection.vue']) {
   const component=fs.readFileSync(file,'utf8');
   assert.ok(component.includes('useSelectedAccounts()'),file+' uses the auth-session defaults');
   assert.ok(!component.includes('/account-settings/defaults'),file+' does not fetch selected defaults from the accounts API');

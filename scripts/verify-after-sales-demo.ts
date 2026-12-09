@@ -5,9 +5,9 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import { createEvent } from 'h3'
 import { pool } from '../server/db'
-import { receiptBill } from '../server/utils/bill-receipts'
+import { receiptBill } from '../apps/erp/server/features/erp/billing/bill-receipts'
 import { readSalesWorkflow } from '../server/utils/sales-workflow'
-import { reversedReceiptStatus } from '../utils/bill-credit'
+import { reversedReceiptStatus } from '../apps/erp/features/erp/billing/shared/utils/bill-credit'
 
 // Read-only verification of an explicitly saved demo; never seeds or cleans up.
 const manifestPath=path.resolve(process.argv[2]||'../artifacts/after-sales-audit/blue-nest-saved-demo/Demo-Records.json')
@@ -40,30 +40,30 @@ try{
     if(id)event.context.params={id}
     return handler(event)
   }
-  const units=await get('../server/api/after-sales/products/index.get.ts',{q:manifest.prefix})
+  const units=await get('../apps/erp/server/api/after-sales/products/index.get.ts',{q:manifest.prefix})
   assert.deepEqual(units.map((r:any)=>r.id).sort(),manifest.units.map((r:any)=>r.id).sort())
   check('Saved registered units are returned by the actual Products GET handler and DEMO-AS search')
   const details=[]
   for(const unit of manifest.units){
-    const detail=await get('../server/api/after-sales/products/[id].get.ts',{},unit.id)
+    const detail=await get('../apps/erp/server/api/after-sales/products/[id].get.ts',{},unit.id)
     assert.equal(detail.product.id,unit.id);assert.equal(detail.product.company_id,company)
     if(unit.id!==manifest.replacement.originalId)assert(detail.agreements.length>0)
     details.push(detail)
   }
   check('Every saved unit opens through the actual product-detail GET handler with its coverage and history')
-  const jobs=await get('../server/api/after-sales/jobs/index.get.ts',{q:manifest.prefix})
+  const jobs=await get('../apps/erp/server/api/after-sales/jobs/index.get.ts',{q:manifest.prefix})
   assert.deepEqual(jobs.map((r:any)=>r.id).sort(),manifest.jobs.map((r:any)=>r.id).sort())
   assert.equal(jobs.filter((r:any)=>r.bill_id).length,4)
-  const due=await get('../server/api/after-sales/maintenance.get.ts',{q:manifest.prefix,status:'DUE'})
+  const due=await get('../apps/erp/server/api/after-sales/maintenance.get.ts',{q:manifest.prefix,status:'DUE'})
   assert(due.length>0);assert(due.some((r:any)=>r.job_status==='SCHEDULED'))
-  const plans=await get('../server/api/after-sales/configurations/index.get.ts',{q:manifest.prefix})
+  const plans=await get('../apps/erp/server/api/after-sales/configurations/index.get.ts',{q:manifest.prefix})
   assert.equal(plans.length,manifest.plans.length)
-  const catalog=await get('../server/api/after-sales/catalog/index.get.ts',{q:manifest.prefix})
+  const catalog=await get('../apps/erp/server/api/after-sales/catalog/index.get.ts',{q:manifest.prefix})
   assert.equal(catalog.charges.length,1);assert.equal(catalog.products.length,1)
   check('Jobs, due maintenance, configurations and service-item GET handlers return the saved demo examples')
   let historyCount=0
   for(const client of manifest.customers){
-    const history=await get('../server/api/after-sales/customers/[id].get.ts',{q:manifest.prefix,pageSize:'50'},client.id)
+    const history=await get('../apps/erp/server/api/after-sales/customers/[id].get.ts',{q:manifest.prefix,pageSize:'50'},client.id)
     const expected=units.filter((u:any)=>u.client_id===client.id).map((u:any)=>u.id).sort()
     assert.deepEqual(history.rows.filter((r:any)=>r.customer_product_id).map((r:any)=>r.customer_product_id).sort(),expected)
     historyCount+=history.total

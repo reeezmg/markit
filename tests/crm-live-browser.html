@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><title>CRM workflow browser verification</title></head><body><div id="app"></div><pre id="result">Running…</pre>
 <script type="module">
 import * as Vue from 'vue'
-import Workspace from '../components/CRM/Workspace.vue'
-import ClientPanel from '../components/CRM/ClientPanel.vue'
-import TaskComposer from '../components/CRM/TaskComposer.vue'
+import Workspace from '../apps/crm/features/crm/shared/components/CRMWorkspace.vue'
+import ClientPanel from '../apps/crm/features/client/index/components/CRMClientPanel.vue'
+import TaskComposer from '../apps/crm/features/client/index/components/CRMTaskComposer.vue'
 import UButton from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Button.vue'
 import UCard from '../node_modules/@nuxt/ui/dist/runtime/components/layout/Card.vue'
 import UModal from '../node_modules/@nuxt/ui/dist/runtime/components/overlays/Modal.vue'
@@ -15,7 +15,7 @@ import UDropdown from '../node_modules/@nuxt/ui/dist/runtime/components/elements
 import UPagination from '../node_modules/@nuxt/ui/dist/runtime/components/navigation/Pagination.vue'
 import UBadge from '../node_modules/@nuxt/ui/dist/runtime/components/elements/Badge.vue'
 import heroicons from '../node_modules/@iconify-json/heroicons/icons.json'
-import { defaultCrmSettings } from '../utils/crm'
+import { defaultCrmSettings } from '../apps/crm/utils/crm'
 const {ref,h,createApp,nextTick}=Vue
 // Preserve the browser's native Text/Comment constructors used by Headless UI.
 const context=await (await fetch('/qa/context')).json(),browserPrefix=context.prefix+(innerWidth<600?' Mobile':' Desktop'),section=ref('overview'),recordId=ref(''),scope={companyId:ref(context.companyId),busy:ref(false),ready:Promise.resolve(),auth:{session:ref({role:'admin'})}}

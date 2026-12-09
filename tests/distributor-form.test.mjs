@@ -62,7 +62,7 @@ function fixture({ enabled = false, role = 'admin', failImport = false } = {}) {
     },
     logActivity: async input => { state.audits.push(input); },
   };
-  const api = load('server/utils/distributor-form.ts', bindings, '\nreturn {loadDistributorForm,saveDistributorForm}');
+  const api = load('apps/erp/server/features/distributor/shared/distributor-form.ts', bindings, '\nreturn {loadDistributorForm,saveDistributorForm}');
   async function transaction(fn) {
     const backup = structuredClone(state);
     try { return await fn(); } catch (error) { state = backup; throw error; }
@@ -152,7 +152,7 @@ async function formFixture({ edit = false, failLoad = false, failSave = false } 
   };
   const bindings = { ...Vue, ...definitions, defineProps: () => props, defineEmits: () => (...args) => emitted.push(args),
     useCompanyScope: () => scope, useToast: () => ({ add: t => toasts.push(t) }), useModelCache: () => ({ invalidateModels: async () => {} }), onBeforeUnmount() {} };
-  const code = parse(source('components/Distributor/Form.vue')).descriptor.scriptSetup.content;
+  const code = parse(source('apps/erp/features/distributor/shared/components/DistributorForm.vue')).descriptor.scriptSetup.content;
   const api = new Function(...Object.keys(bindings), js(code) + '\nreturn {supplier,accountingAccounts,submitForm,loading,error,loadForm}')(...Object.values(bindings));
   await Vue.nextTick(); await new Promise(r => setTimeout(r, 5));
   return { api, calls, emitted, toasts };
@@ -192,11 +192,11 @@ test('form routes use the authorized company, read-only loads and one locked sav
     getQuery: event => event.query || {}, readBody: async event => event.body,
     loadDistributorForm: async id => ({ id }), saveDistributorForm: async body => ({ success: true, name: body.name }),
   };
-  const get = load('server/api/distributor/form.get.ts', bindings);
+  const get = load('apps/erp/server/api/distributor/form.get.ts', bindings);
   assert.deepEqual(await get({ query: { id: 'supplier' } }), { id: 'supplier' });
   assert.equal(transactions[0].options.readOnly, true);
   await assert.rejects(get({ query: { id: ['supplier'] } }), { statusCode: 400 });
-  const save = load('server/api/distributor/save.post.ts', bindings);
+  const save = load('apps/erp/server/api/distributor/save.post.ts', bindings);
   await save({ body: { name: 'Saved' } });
   assert.deepEqual(transactions[1].identity, { companyId: 'branch', userId: 'admin', role: 'admin' });
   assert.equal(transactions[1].options.lockCompany, true);
@@ -204,13 +204,13 @@ test('form routes use the authorized company, read-only loads and one locked sav
 });
 
 test('changed Vue scripts/templates and server files compile; both entry points use the full-page form', () => {
-  for (const path of ['components/Distributor/Form.vue', 'components/Distributor/AccountSelection.vue', 'components/AddProduct/TopBar.vue', 'pages/distributor/index.vue']) {
+  for (const path of ['apps/erp/features/distributor/shared/components/DistributorForm.vue', 'apps/erp/features/distributor/shared/components/DistributorAccountSelection.vue', 'apps/erp/features/products/shared/components/AddProductTopBar.vue', 'apps/erp/pages/distributor/index.vue']) {
     const { descriptor, errors } = parse(source(path), { filename: path }); assert.deepEqual(errors, []);
     const script = compileScript(descriptor, { id: path }); js(script.content);
     assert.deepEqual(compileTemplate({ source: descriptor.template.content, id: path, filename: path, compilerOptions: { bindingMetadata: script.bindings } }).errors, []);
   }
-  for (const path of ['server/utils/distributor-form.ts', 'server/api/distributor/form.get.ts', 'server/api/distributor/save.post.ts']) js(source(path));
-  assert.match(source('pages/distributor/index.vue'), /v-model="openModal" fullscreen/);
-  assert.match(source('components/AddProduct/TopBar.vue'), /v-model="isDistributorOpen" fullscreen/);
-  assert.ok(!source('components/Distributor/Form.vue').includes('/api/counter/increment'));
+  for (const path of ['apps/erp/server/features/distributor/shared/distributor-form.ts', 'apps/erp/server/api/distributor/form.get.ts', 'apps/erp/server/api/distributor/save.post.ts']) js(source(path));
+  assert.match(source('apps/erp/pages/distributor/index.vue'), /v-model="openModal" fullscreen/);
+  assert.match(source('apps/erp/features/products/shared/components/AddProductTopBar.vue'), /v-model="isDistributorOpen" fullscreen/);
+  assert.ok(!source('apps/erp/features/distributor/shared/components/DistributorForm.vue').includes('/api/counter/increment'));
 });

@@ -31,7 +31,7 @@ mkdirSync(dir, { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const reportFile = new URL(`${prefix}-${apply ? 'repaired' : 'audit'}-${stamp}.json`, dir);
 const report = { companyId, at: new Date().toISOString(), applied: false,
-  rule: 'qty = initial_qty - sold_qty - supplier_return_qty' };
+  rule: 'qty = initial_qty - sold_qty - supplier_return_qty + transferred_in_qty - transferred_out_qty' };
 const stockCtes = `supplier_returns AS (
   SELECT ri.item_id, sum(ri.qty)::int returned_qty FROM purchase_return_items ri
   JOIN purchase_returns pr ON pr.id=ri.purchase_return_id WHERE pr.company_id=$1 GROUP BY ri.item_id
@@ -41,9 +41,9 @@ const stockCtes = `supplier_returns AS (
 ), stock_rows AS (
   SELECT i.id,i.barcode,i.size,i.initial_qty,i.sold_qty,i.qty current_qty,
     COALESCE(r.returned_qty,0) supplier_return_qty,
-    COALESCE(i.initial_qty,0)-COALESCE(i.sold_qty,0)-COALESCE(r.returned_qty,0) expected_qty,
+    COALESCE(i.initial_qty,0)-COALESCE(i.sold_qty,0)-COALESCE(r.returned_qty,0)+COALESCE((to_jsonb(i)->>'transferred_in_qty')::integer,0)-COALESCE((to_jsonb(i)->>'transferred_out_qty')::integer,0) expected_qty,
     COALESCE(b.billed_qty,0) billed_qty,v.id variant_id,v.p_price,p.id product_id,p.name product_name,p.purchaseorder_id,
-    i.qty IS DISTINCT FROM (COALESCE(i.initial_qty,0)-COALESCE(i.sold_qty,0)-COALESCE(r.returned_qty,0)) mismatch
+    i.qty IS DISTINCT FROM (COALESCE(i.initial_qty,0)-COALESCE(i.sold_qty,0)-COALESCE(r.returned_qty,0)+COALESCE((to_jsonb(i)->>'transferred_in_qty')::integer,0)-COALESCE((to_jsonb(i)->>'transferred_out_qty')::integer,0)) mismatch
   FROM items i JOIN variants v ON v.id=i.variant_id AND v.company_id=i.company_id
   JOIN products p ON p.id=v.product_id AND p.company_id=i.company_id
   LEFT JOIN supplier_returns r ON r.item_id=i.id LEFT JOIN billed b ON b.item_id=i.id WHERE i.company_id=$1

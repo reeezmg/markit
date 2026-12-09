@@ -3,7 +3,7 @@ name: normal-table
 description: Transform a Nuxt UI list page to the standard storetools table pattern — date range picker with presets, search, toolbar (rows/page + column visibility + Excel export + filter modal + reset), sortable UTable with expandable rows, Pinia store state (in-memory, no persistence), mobile-responsive columns, pagination with count display, delete confirm modal.
 ---
 
-Transform the target list page's table to match the standard storetools table pattern used in `pages/erp/sales.vue` and `pages/distributor/purchase-return.vue`.
+Transform the target list page's table to match the standard storetools table pattern used in `apps/erp/pages/erp/sales.vue` and `apps/erp/pages/distributor/purchase-return.vue`.
 
 **State persistence:** use a Pinia store (in `stores/<entity>TableStore.ts`) instead of localStorage. No `persist: true` — state is in-memory only and resets on page refresh. The store is auto-imported by Nuxt; no manual import needed.
 

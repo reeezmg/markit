@@ -4,11 +4,13 @@ import { test } from 'node:test';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
 import { computed, ref, reactive } from 'vue';
 import ts from 'typescript';
-import * as investments from '../utils/investments';
+import * as investments from '../apps/finance/utils/investments';
+
+const componentFiles: Record<string, string> = JSON.parse(readFileSync('tests/fixtures/page-organization-contract.json', 'utf8')).components;
 
 // Exercise the actual setup scripts with local API/browser substitutes.
 function setup(name: string, props: any, bindings: Record<string, any> = {}) {
-    const filename = `components/Investments/${name}.vue`;
+    const filename = componentFiles['Investments' + name];
     const { descriptor } = parse(readFileSync(filename, 'utf8'));
     const source = descriptor.scriptSetup!.content;
     const ast = ts.createSourceFile(filename + '.ts', source, ts.ScriptTarget.Latest, true);
@@ -102,8 +104,8 @@ for (const [mode, initial, kinds] of [
 
 test('changed investment components and routes compile as Vue SFCs', () => {
     for (const filename of [
-        ...['MovementsPage', 'MovementModal', 'LedgerTable', 'InvestorAccountPage', 'OverviewPage', 'DirectoryPage'].map(name => `components/Investments/${name}.vue`),
-        'pages/investments/loans/index.vue',
+        ...['MovementsPage', 'MovementModal', 'LedgerTable', 'InvestorAccountPage', 'OverviewPage', 'DirectoryPage'].map(name => componentFiles['Investments' + name]),
+        'apps/finance/pages/investments/loans/index.vue',
     ]) {
         const { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename });
         assert.deepEqual(errors, [], filename);

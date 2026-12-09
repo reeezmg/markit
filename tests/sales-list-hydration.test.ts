@@ -11,7 +11,7 @@ import {QueryClient,VueQueryPlugin} from '@tanstack/vue-query';
 test('sales list hydrate the rendered rows and report totals without a competing setup fetch',async()=>{
  const state=new Map<string,any>();
  function page(){
-  const source=readFileSync(process.env.SALES_PAGE_SOURCE||'pages/erp/sales.vue','utf8');
+  const source=readFileSync(process.env.SALES_PAGE_SOURCE||'apps/erp/pages/erp/sales.vue','utf8');
   const descriptor=parse(source,{filename:'sales.vue'}).descriptor;
   const script=compileScript(descriptor,{id:'sales-list-fixture'}).content;
   const js=ts.transpileModule(script,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;

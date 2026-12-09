@@ -37,8 +37,8 @@ try {
  const before=await balances();
  const url=new URL(process.env.DATABASE_URL);url.searchParams.set('schema',schema);url.searchParams.set('statement_cache_size','0');process.env.DATABASE_URL=url.toString();
  prisma=(await import('../server/prisma.ts')).prisma;
- const {runAccountant}=await import('../server/utils/accountant/context.ts');
- const {configureErpAccounting}=await import('../server/utils/accountant/erp.ts');
+ const {runAccountant}=await import('../apps/finance/server/features/accountant/shared/context.ts');
+ const {configureErpAccounting}=await import('../apps/finance/server/features/accountant/shared/erp.ts');
  const saved=(await sql("SELECT accounts FROM accountant_v2_erp_settings WHERE company_id='a'")).rows[0].accounts;
  await runAccountant({companyId:'a',userId:'test',role:'manager'},()=>configureErpAccounting({...saved,stock:'stockB'}));
  await sql(`UPDATE items SET qty=9 WHERE id='item';

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import ts from 'typescript';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
 
-const source = ts.transpileModule(readFileSync('server/utils/distributor-payment-save.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export /g, '');
+const source = ts.transpileModule(readFileSync('apps/erp/server/features/distributor/shared/distributor-payment-save.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export /g, '');
 let body, calls, saved, transaction, failAllocation = false, foreignOrder = false, posting = [], orderPaymentType = 'CREDIT', orderCleared = false;
 const db = { release() {}, async query(sql, args = []) {
   calls.push({ sql, args });
@@ -75,7 +75,7 @@ for (const mode of ['CASH','BANK','UPI','CARD','CHEQUE']) {
   assert.equal(saved.allocations.length, 2, `${mode} PO with a genuine remaining due can be settled`);
 }
 reset(); orderCleared = true; await assert.rejects(saveDistributorPayment({}), /cleared/);
-const helper = ts.transpileModule(readFileSync('utils/purchase-order-payments.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText.replace(/export /g, '');
+const helper = ts.transpileModule(readFileSync('apps/erp/features/distributor/shared/utils/purchase-order-payments.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText.replace(/export /g, '');
 const purchaseOrderPayments = new Function(helper + '\nreturn purchaseOrderPayments;')();
 const purchaseOrderDue = new Function(helper + '\nreturn purchaseOrderDue;')();
 const po = { totalAmount: 100, distributorPayment: [{ id: 'old', amount: 20 }], paymentAllocations: [{ amount: 80, payment: { id: 'shared', amount: 150 } }] };
@@ -88,7 +88,7 @@ for (const paymentType of ['CREDIT','CASH','BANK','UPI','CARD','CHEQUE']) {
   assert.equal(purchaseOrderDue({ ...edited, dueCleared: true }), 0);
 }
 assert.equal(purchaseOrderDue({totalAmount:0.3,distributorPayment:[{amount:0.1},{amount:0.2}]}),0,'Cent precision prevents phantom dues');
-for (const file of ['pages/distributor/payments.vue', 'pages/distributor/purchaseOrder.vue', 'pages/distributor/index.vue']) {
+for (const file of ['apps/erp/pages/distributor/payments.vue', 'apps/erp/pages/distributor/purchaseOrder.vue', 'apps/erp/pages/distributor/index.vue']) {
   const { descriptor, errors } = parse(readFileSync(file, 'utf8'), { filename: file });
   assert.deepEqual(errors, []);
   compileScript(descriptor, { id: file });

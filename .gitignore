@@ -49,3 +49,5 @@ investor-mappings.local.json
 
 # Local transfer adoption reports
 transfer-history-*.json
+/.nuxt-page-organization/
+/.nuxt-app-layers/

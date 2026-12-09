@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
-import { addPickupShipments, carrierScheduleInput, requirePickupScheduleSchema } from '../server/utils/pickup-management'
+import { addPickupShipments, carrierScheduleInput, requirePickupScheduleSchema } from '../apps/storefront/server/features/order/pickup/pickup-management'
 
 function fixture(options: { missing?: boolean; status?: string; carrierId?: string; existing?: string[]; eligible?: any[] } = {}) {
   const calls: { sql: string; params: any[] }[] = []
@@ -92,11 +92,11 @@ function raiseHarness(migrationPending = false) {
     crypto: { randomUUID: () => 'new-pickup' },
     '~/server/db': { pool: { ...db, connect: async () => ({ ...db, release() {} }) } },
     '~/server/utils/shipping': { runShippingOperation: async () => { carrierCalls++; return { pickupId: '336888426', response } } },
-    '~/server/utils/pickup-shipments': { PICKUP_SHIPMENTS_SQL: 'eligible', pickupTagPath: (kind: string) => kind === 'exchange' ? '{shipping,exchange,pickupRequestId}' : '{shipping,pickupRequestId}' },
-    '~/server/utils/pickup-management': { requirePickupScheduleSchema },
+    '~/apps/storefront/server/features/order/pickup/pickup-shipments': { PICKUP_SHIPMENTS_SQL: 'eligible', pickupTagPath: (kind: string) => kind === 'exchange' ? '{shipping,exchange,pickupRequestId}' : '{shipping,pickupRequestId}' },
+    '~/apps/storefront/server/features/order/pickup/pickup-management': { requirePickupScheduleSchema },
   }
   const exports: any = {}
-  const source = readFileSync(new URL('../server/api/ecommerce-cms/pickup/raise.post.ts', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../apps/storefront/server/api/ecommerce-cms/pickup/raise.post.ts', import.meta.url), 'utf8')
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
   vm.runInNewContext(code, { exports, require: (name: string) => { assert.ok(modules[name], name); return modules[name] },
     useAuthSession: async () => ({ data: { companyId: 'company' } }) })

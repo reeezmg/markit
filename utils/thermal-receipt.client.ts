@@ -1,8 +1,8 @@
 import jsPDF from "jspdf";
 import JsBarcode from "jsbarcode";
 import { loadPrintTemplate } from './load-print-template.client';
-import { createTemplatePDF } from './print-template-renderer.client';
-import { billDocumentLines } from './invoice-flow';
+import { createTemplatePDF } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client';
+import { billDocumentLines } from '../apps/erp/features/erp/billing/shared/utils/invoice-flow';
 import { receiptSummary } from './receipt-summary';
 
 function formatCouponDiscount(coupon: any) {

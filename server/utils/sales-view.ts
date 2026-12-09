@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import { salesViews } from '../../utils/sales-view'
+import { salesViews } from '../../apps/erp/features/erp/shared/utils/sales-view'
 
 /** Expressions shared by rows, totals, sort and filters. Collections never add to sales. */
 export function salesViewSql(value: unknown, total = 'b.grand_total') {

@@ -1,4 +1,4 @@
-import { defaultCrmSettings } from '../utils/crm'
+import { defaultCrmSettings } from '../apps/crm/utils/crm'
 
 /** Isolated DML adapter. No network, database, schemas or provider sends. */
 export function crmFixture(){

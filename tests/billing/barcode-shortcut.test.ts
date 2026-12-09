@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { ref } from 'vue'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
-import { billingBarcodeShortcut } from '../../utils/billing-barcode'
+import { billingBarcodeShortcut } from '../../apps/erp/features/erp/shared/utils/billing-barcode'
 import { harness, billing, edit, row, read, script } from './harness'
 
 test('slash barcode shortcuts pad only one to six digits', () => {
@@ -31,7 +31,7 @@ function lookup(barcode: string, matches = ['12A000123']) {
       release: () => { released = true },
     }) },
   }
-  const source = script('server/api/bill/findFirstItem.get.ts').replace(/^import .*\r?\n/gm, '').replace('export default', 'globalThis.handler =')
+  const source = script('apps/erp/server/api/bill/findFirstItem.get.ts').replace(/^import .*\r?\n/gm, '').replace('export default', 'globalThis.handler =')
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText, context)
   return { run: () => context.handler({}), calls, released: () => released }
 }
@@ -73,7 +73,7 @@ for (const file of [billing, edit]) {
   test(`${file}: shortcut response replaces the typed abbreviation`, async t => {
     let h: any
     if (file === edit) h = harness(edit, ['processItemResponse'], { items: ref([row({ barcode: '/123' })]), categories: ref([]) })
-    else h = harness('composables/useBillingItems.ts', ['useBillingItems'])
+    else h = harness('apps/erp/features/erp/billing/composables/useBillingItems.ts', ['useBillingItems'])
     t.after(h.stop)
     const data = { id: 'item', barcode: '12A000123', variant: { id: 'variant', product: { categoryId: 'cat' } } }
     if (file === edit) { h.context.processItemResponse(data, 0); assert.equal(h.context.items.value[0].barcode, '12A000123') }

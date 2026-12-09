@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createInvestorFlowFixture } from './investor-flow-fixture';
-import { calculateCapital } from '../server/utils/accountant/investor-capital';
+import { calculateCapital } from '../apps/finance/server/features/accountant/shared/investor-capital';
 async function person(f:ReturnType<typeof createInvestorFlowFixture>){return f.call('/investors','POST',{requestId:randomUUID(),name:'Share investor',effectiveDate:'2026-01-01',newUser:{name:'Share investor',email:`${randomUUID()}@example.test`}});}
 const buy=(amount:number,pricePerShare:number,date='2026-01-02')=>({kind:'CAPITAL_IN',amount,pricePerShare,date,paymentStatus:'PAID'});
 const redeem=(shareQuantity:number,pricePerShare:number,date='2026-01-03')=>({kind:'CAPITAL_OUT',shareQuantity,pricePerShare,date,paymentStatus:'PAID'});

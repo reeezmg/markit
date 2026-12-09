@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createError } from 'h3';
 import type { PrismaClient, UserRole } from '@prisma/client';
-import { lockUserEmail } from './user-email';
+import { lockUserEmail } from '../../apps/payroll/server/features/users/shared/user-email';
 
 export async function addCompanyUser(db: PrismaClient, input: {
     companyId: string; email: string; name: string; role: UserRole;
