@@ -27,9 +27,9 @@ export const defaultLabelSheet: LabelSheet = {
 
 export function sheetLayout(settings: LabelSheet, label: { width: number; height: number }) {
   const [width, height] = settings.output === 'Custom' ? [settings.width, settings.height] : sheetPaper[settings.output];
-  const columns = Math.floor((width - settings.left - settings.right + settings.gapX + 1e-9) / (label.width + settings.gapX));
-  const rows = Math.floor((height - settings.top - settings.bottom + settings.gapY + 1e-9) / (label.height + settings.gapY));
-  return { width, height, label, columns, rows, capacity: Math.max(0, columns) * Math.max(0, rows) };
+  const columns = Math.max(0, Math.floor((width - settings.left - settings.right + settings.gapX + 1e-9) / (label.width + settings.gapX)));
+  const rows = Math.max(0, Math.floor((height - settings.top - settings.bottom + settings.gapY + 1e-9) / (label.height + settings.gapY)));
+  return { width, height, label, columns, rows, capacity: columns * rows };
 }
 
 export function sheetCell(settings: LabelSheet, layout: ReturnType<typeof sheetLayout>, index: number) {

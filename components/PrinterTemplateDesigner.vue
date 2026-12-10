@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { STANDARD_LABEL_ID, CLASSIC_RECEIPT_ID, NO_TAX_RECEIPT_ID, classicReceiptTemplate, noTaxReceiptTemplate, defaultTemplate, emptyPrintSettings, printSettingsSchema, type PrintSettings, type PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates'
+import { MAX_PRINT_SETTINGS_BYTES, STANDARD_LABEL_ID, CLASSIC_RECEIPT_ID, NO_TAX_RECEIPT_ID, classicReceiptTemplate, noTaxReceiptTemplate, defaultTemplate, emptyPrintSettings, printSettingsSchema, type PrintSettings, type PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates'
 import { labelSampleData, type LabelVariable } from '~/apps/erp/features/print-design/shared/utils/label-variables'
 import { useDesignerHistory } from '~/apps/erp/features/print-design/shared/utils/designer-history'
 import { usePrintDesignDraft } from '~/composables/usePrintDesignDraft'
@@ -71,7 +71,13 @@ async function load() {
   const version = ++loadVersion; loading.value = true; error.value = ''
   try {
     await scope.ready
+    const entryCompany = route.query.entryCompany
+    if (typeof entryCompany === 'string' && entryCompany && entryCompany !== scope.auth.session.value?.companyId) {
+      await scope.selectCompany(entryCompany)
+    }
+    if (version !== loadVersion) return
     ownerId.value = scope.auth.session.value?.companyId || ''
+    void loadCustomVariables()
     const fresh = printSettingsSchema.parse(await $fetch<PrintSettings>('/api/settings/print-templates'))
     if (version !== loadVersion) return
     const pending = drafts.value[companyId.value]
@@ -122,8 +128,30 @@ async function save() {
   error.value = ''; message.value = ''; busy.value = true
   try {
     const checked = printSettingsSchema.parse(settings.value)
-    for (const t of checked.templates) await renderPrintTemplate(t, t.kind === 'label' ? sampleLabel.value : { ...sampleReceipt.value, entries: sampleReceipt.value.entries })
-    settings.value = printSettingsSchema.parse(await $fetch<PrintSettings>('/api/settings/print-templates', { method: 'PUT', body: checked }))
+    const payload = JSON.stringify(checked)
+    if (new TextEncoder().encode(payload).length > MAX_PRINT_SETTINGS_BYTES) throw new Error('Print designs are too large. Use smaller logos.')
+    retain()
+    const previous = new Map((JSON.parse(saved.value) as PrintSettings).templates.map(t => [t.id, JSON.stringify(t)]))
+    for (const t of checked.templates) {
+      if (previous.get(t.id) === JSON.stringify(t)) continue
+      await renderPrintTemplate(t, t.kind === 'label' ? sampleLabel.value : sampleReceipt.value)
+    }
+    let result: PrintSettings
+    try {
+      result = await $fetch<PrintSettings>('/api/settings/print-templates', { method: 'PUT', body: checked, retry: 0 })
+    } catch (cause: any) {
+      const status = cause?.response?.status ?? cause?.statusCode
+      if (!['FetchError', 'TypeError'].includes(cause?.name) || (status && ![502, 503, 504].includes(status))) throw cause
+      // The write may have completed before the connection dropped. Confirm by
+      // reading the saved settings before asking the user to try again.
+      const confirmed = await $fetch<PrintSettings>('/api/settings/print-templates', { retry: 0, cache: 'no-store' })
+        .then(value => printSettingsSchema.parse(value)).catch(() => null)
+      if (!confirmed || JSON.stringify(confirmed) !== payload) {
+        throw new Error('Could not confirm the save. Your edits are still in the editor. Try Save design again when the connection returns.')
+      }
+      result = confirmed
+    }
+    settings.value = printSettingsSchema.parse(result)
     saved.value = JSON.stringify(settings.value); history.reset(); retain(); cachePrintSettings(companyId.value, settings.value); message.value = 'Designs saved for this company.'
   } catch (cause: any) { error.value = cause?.data?.statusMessage || cause.message || 'Could not save designs.' }
   finally { busy.value = false }
@@ -147,7 +175,7 @@ async function output(mode: 'pdf' | 'print', preset = false) {
 const presetOutput = (mode: 'pdf' | 'print') => output(mode, true)
 function discard() { if (busy.value) return; settings.value = JSON.parse(saved.value); history.reset(); selectedId.value = settings.value.templates[0]?.id || ''; error.value = ''; message.value = ''; retain() }
 function restoreHistory(direction: 'undo' | 'redo') { if (!busy.value) { history[direction](); error.value = ''; message.value = '' } }
-onMounted(() => { load(); loadCustomVariables() })
+onMounted(load)
 onBeforeUnmount(() => { loadVersion++; retain() })
 </script>
 

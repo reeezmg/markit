@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ zoom: number; fitted?: boolean; disabled?: boolean; label?: string; fitLabel?: string }>()
+withDefaults(defineProps<{ zoom: number; minZoom?: number; fitted?: boolean; disabled?: boolean; label?: string; fitLabel?: string }>(), { minZoom: 25 })
 const emit = defineEmits<{ zoom: [value: number]; fit: [] }>()
 const levels = [25, 50, 75, 100, 125, 150, 200, 300]
 </script>
@@ -8,9 +8,9 @@ const levels = [25, 50, 75, 100, 125, 150, 200, 300]
     <div class="document-canvas-info"><slot>{{ label || 'Live preview' }}</slot></div>
     <div class="document-zoom" role="group" aria-label="Canvas zoom">
       <button type="button" class="fit-button whitespace-nowrap" :disabled="disabled" :aria-pressed="fitted" @click="emit('fit')">{{ fitLabel || 'Fit width' }}</button>
-      <button type="button" aria-label="Zoom out" :disabled="disabled || zoom <= 25" @click="emit('zoom', Math.max(25, zoom - 25))">−</button>
+      <button type="button" aria-label="Zoom out" :disabled="disabled || zoom <= minZoom" @click="emit('zoom', Math.max(minZoom, zoom - (zoom <= 25 ? 5 : 25)))">−</button>
       <select aria-label="Preview zoom" :value="zoom" :disabled="disabled" @change="emit('zoom', Number(($event.target as HTMLSelectElement).value))"><option v-if="!levels.includes(zoom)" :value="zoom">{{ zoom }}%</option><option v-for="level in levels" :key="level" :value="level">{{ level }}%</option></select>
-      <button type="button" aria-label="Zoom in" :disabled="disabled || zoom >= 300" @click="emit('zoom', Math.min(300, zoom + 25))">+</button>
+      <button type="button" aria-label="Zoom in" :disabled="disabled || zoom >= 300" @click="emit('zoom', Math.min(300, zoom + (zoom < 25 ? 5 : 25)))">+</button>
     </div>
   </div>
 </template>

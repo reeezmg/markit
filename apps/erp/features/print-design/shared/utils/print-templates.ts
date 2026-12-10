@@ -8,6 +8,7 @@ import { documentTableStyleSchema } from '../../../erp/sales/shared/utils/docume
 import { barcodeFormats } from './print-codes';
 import { applyDesignerRules, priceComparisonRule, type DesignerRule } from './designer-rules';
 export const STANDARD_LABEL_ID = 'builtin:standard-product-label';
+export const MAX_PRINT_SETTINGS_BYTES = 2_000_000;
 export const NO_TAX_RECEIPT_ID = 'builtin:no-tax-receipt';
 export const CLASSIC_RECEIPT_ID = 'builtin:classic-tax-receipt';
 export const tableColumnSchema = z.object({

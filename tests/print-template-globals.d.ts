@@ -4,7 +4,7 @@ declare global {
   function useToast(): { add: (message: Record<string, any>) => void };
   const $fetch: $Fetch;
   function useNuxtApp(): { $auth: { session: { value: { role: string; companyId: string } | null } } };
-  function useCompanyScope(mode?: string): { ready: Promise<unknown>; fetch: $Fetch; auth: { session: { value: { role: string; companyId: string } | null } } };
+  function useCompanyScope(mode?: string): { ready: Promise<unknown>; selectCompany(id: string): Promise<void>; fetch: $Fetch; auth: { session: { value: { role: string; companyId: string } | null } } };
   function useState<T>(key: string, init: () => T): import('vue').Ref<T>;
   function navigateTo(to: string | { path: string; query?: Record<string, string>; hash?: string }, options?: { replace: boolean }): unknown;
   function useRuntimeConfig(): Record<string, unknown>;

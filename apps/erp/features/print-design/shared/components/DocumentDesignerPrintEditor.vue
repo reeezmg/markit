@@ -27,7 +27,7 @@ import { renderPrintTemplate } from '~/apps/erp/features/print-design/shared/uti
 
 const props = defineProps<{ settings: PrintSettings; selectedId: string; saved: string; busy: boolean; canSave: boolean; error?: string; message?: string; sampleLabel: any; sampleReceipt: any; variables: LabelVariable[]; variableError?: string }>()
 const emit = defineEmits<{ close: []; save: []; output: [mode: 'pdf' | 'print']; history: [direction: 'undo' | 'redo']; gesture: [active: boolean]; select: [id: string]; retryVariables: []; previewData: [data: any] }>()
-const previewScope = useCompanyScope('form'), productQuery = ref(''), products = ref<any[]>([]), searching = ref(false), actualProduct = ref<any>(null), productError = ref('')
+const previewScope = useCompanyScope(), productQuery = ref(''), products = ref<any[]>([]), searching = ref(false), actualProduct = ref<any>(null), productError = ref('')
 const design = computed(() => props.settings.templates.find(t => t.id === props.selectedId)!)
 const tree = computed(() => printLayerTree(design.value)), nodes = computed(() => flattenQuoteLayers(tree.value)), facade = computed(() => printCanvasDesign(design.value))
 const selectedIds = ref<string[]>([]), selected = computed(() => nodes.value.find(n => n.id === selectedIds.value[0])), item = computed(() => design.value.elements.find(e => e.id === printElementId(selectedIds.value[0] || '')))
@@ -64,10 +64,20 @@ const sizeValue = computed(() => {
   return match ? ('height' in match ? `${match.width}x${match.height}` : String(match.width)) : 'Custom'
 })
 const sheetError = computed(() => layout.value && !layout.value.capacity ? 'No label fits on the sheet. Reduce the margins or label size.' : '')
-const sheetCanvas = computed(() => showSheet.value && layout.value?.capacity ? layout.value : undefined)
-const copies = computed(() => sheetCanvas.value && sheet.value
-  ? Array.from({ length: sheetCanvas.value.capacity - 1 }, (_, index) => sheetCell(sheet.value!, sheetCanvas.value!, index + 1))
-  : [])
+const sheetCanvas = computed(() => showSheet.value ? layout.value : undefined)
+const sheetCells = computed(() => {
+  const grid = sheetCanvas.value, settings = sheet.value
+  return grid && settings ? Array.from({ length: grid.capacity }, (_, index) => sheetCell(settings, grid, index)) : []
+})
+const firstCell = computed(() => sheetCells.value[0])
+const labelSizeKey = computed(() => `${design.value.width}x${design.value.height}`)
+const renderedLabelSize = ref('')
+const previewImage = computed(() => !isLabel.value || renderedLabelSize.value === labelSizeKey.value ? bitmap.value : '')
+const minZoom = computed(() => sheetCanvas.value ? 5 : 25)
+
+function sheetPosition(cell: { x: number; y: number }) {
+  return { left: `${cell.x}mm`, top: `${cell.y}mm` }
+}
 function applySheet(preset: keyof typeof sheetPaper | 'Custom', width: number, height: number) {
   if (isLabel.value) {
     const settings = sheet.value ?? defaultLabelSheet
@@ -111,7 +121,7 @@ function changeDimension(field: 'width' | 'height', event: Event, onSheet = fals
   transaction(() => {
     if (onSheet) applySheet('Custom', width, height)
     else Object.assign(design.value, resizePrintPaper(design.value, width, height, false))
-    fit()
+    if (onSheet || !sheetCanvas.value) fit()
   })
 }
 function changeSpacing(field: keyof typeof spacingFields, event: Event) {
@@ -160,15 +170,33 @@ watch(nodes, () => { selectedIds.value = selectedIds.value.filter(id => nodes.va
 watch([design, data], () => {
   const run = ++generation; clearTimeout(timer); rendering.value = true; renderError.value = ''
   timer = setTimeout(async () => {
-    try { const result = await renderPrintTemplate(clone(design.value), clone(data.value), { mode: 'design' }); if (run !== generation) return
+    try {
+      const template = clone(design.value)
+      if (template.kind === 'label') delete template.labelSheet
+      const result = await renderPrintTemplate(template, clone(data.value), { mode: 'design' })
+      if (run !== generation) return
       bitmap.value = result.canvas.toDataURL('image/png'); previewHeight.value = result.height
+      renderedLabelSize.value = `${template.width}x${template.height}`
       bounds.value = Object.fromEntries(result.bounds.map((b: DesignerBox & { id: string }) => [b.id, b])); emptyBounds.value = Object.fromEntries((result.emptyBounds || []).map(b => [b.id, b])); revision.value++
       if (revealId) { const id = revealId; revealId = ''; nextTick(() => { Array.from(viewport.value?.querySelectorAll<HTMLElement>('[data-layer-id]') || []).find(el => printElementId(el.dataset.layerId || '') === id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }) }
     } catch (cause: any) { if (run === generation) renderError.value = cause.message }
     finally { if (run === generation) rendering.value = false }
   }, 100)
 }, { deep: true, immediate: true })
-function fit() { nextTick(() => { if (!viewport.value || !design.value) return; const width = viewport.value.clientWidth - 80, height = viewport.value.clientHeight - 80; zoom.value = Math.max(25, Math.min(300, Math.floor(Math.min(width / ((sheetCanvas.value?.width ?? design.value.width) * 96/25.4), design.value.kind === 'label' || design.value.paperSize ? height / ((sheetCanvas.value?.height ?? design.value.height) * 96/25.4) : 2) * 100))) }) }
+function fit() {
+  nextTick(() => {
+    const area = viewport.value
+    if (!area || !design.value) return
+    const padding = getComputedStyle(area)
+    const width = area.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight)
+    const height = area.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom)
+    const pixelsPerMm = 96 / 25.4
+    const page = sheetCanvas.value ?? design.value
+    const widthFit = width / (page.width * pixelsPerMm)
+    const heightFit = isLabel.value || design.value.paperSize ? height / (page.height * pixelsPerMm) : 2
+    zoom.value = Math.max(minZoom.value, Math.min(300, Math.floor(Math.min(widthFit, heightFit) * 100)))
+  })
+}
 function transaction(action: () => void) { if (unavailable.value) return; localError.value = ''; emit('gesture', true); action(); emit('gesture', false) }
 function gesture(active: boolean) { if (active) { originals = clone(design.value.elements); originalBounds = clone(bounds.value) } emit('gesture', active); if (!active) { originals = undefined; originalBounds = undefined } }
 function restore() { if (originals) design.value.elements = clone(originals) }
@@ -410,7 +438,10 @@ function changeSizePreset(event: Event) {
     return
   }
   const [width, height = design.value.height] = value.split('x').map(Number)
-  transaction(() => { Object.assign(design.value, resizePrintPaper(design.value, width, height, false)); fit() })
+  transaction(() => {
+    Object.assign(design.value, resizePrintPaper(design.value, width, height, false))
+    if (!sheetCanvas.value) fit()
+  })
 }
 function applyTemplate(name: string) {
   transaction(() => {
@@ -447,7 +478,7 @@ function keydown(event: KeyboardEvent) {
 function openContext(event: MouseEvent) { contextMenu.value = { x: Math.max(8, Math.min(event.clientX, window.innerWidth - 210)), y: Math.max(8, Math.min(event.clientY, window.innerHeight - 340)) } }
 function keyup(event: KeyboardEvent) { if (event.code === 'Space') space.value = false }
 function pan(event: PointerEvent) { if (!(tool.value === 'hand' || space.value || event.button === 1) || !viewport.value) return; event.preventDefault(); event.stopPropagation(); const el = viewport.value, x = event.clientX, y = event.clientY, left = el.scrollLeft, top = el.scrollTop; const move = (e: PointerEvent) => { el.scrollLeft = left + x - e.clientX; el.scrollTop = top + y - e.clientY }; const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); stopPan = undefined }; stopPan?.(); window.addEventListener('pointermove', move); window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop); stopPan = stop }
-function wheel(event: WheelEvent) { if (!event.ctrlKey && !event.metaKey) return; event.preventDefault(); zoom.value = Math.max(25, Math.min(300, zoom.value + (event.deltaY < 0 ? 10 : -10))) }
+function wheel(event: WheelEvent) { if (!event.ctrlKey && !event.metaKey) return; event.preventDefault(); zoom.value = Math.max(minZoom.value, Math.min(300, zoom.value + (event.deltaY < 0 ? 10 : -10))) }
 function canvasBox(id: string) { const e = raw(id)!, b = bounds.value[e.id] || emptyBounds.value[e.id]; return b || { x: e.x, y: e.y, width: e.width, height: e.height } }
 function boxStyle(id: string) { const b = canvasBox(id), angle = [...layerAncestors(nodes.value, id), nodes.value.find(n => n.id === id)!].reduce((sum, n) => sum + (n.model.rotation || 0), 0); return { left: `${b.x}mm`, top: `${b.y}mm`, width: `${b.width}mm`, height: `${b.height}mm`, transform: angle ? `rotate(${angle}deg)` : undefined } }
 const activeColumns = computed({
@@ -476,7 +507,7 @@ onBeforeUnmount(() => { productVersion++; generation++; clearTimeout(timer); sto
       <aside v-show="showLayers" class="layers-panel"><div class="layers-heading"><h3>Layers</h3><span>{{ design.elements.length }} / 40</span></div><p class="layers-hint">Double-click to select inside a frame</p><ol class="section-list" aria-label="Print design layers"><LayerTree v-for="(node, index) in tree" :key="node.id" :node="node" :index="index" :count="tree.length" :selected-ids="selectedIds" :disabled="unavailable" @select="select" @visibility="id => patch(id, { visible: raw(id)?.visible === false })" @lock="id => patch(id, { locked: !raw(id)?.locked })" @move="reorder" @drag="dragged = $event" @drop="drop" /></ol><div class="layers-footer"><span>Drag layers to reorder or nest</span><span>mm</span></div></aside>
       <div class="design-canvas-panel">
         <div class="canvas-toolbar">
-          <CanvasToolbar :zoom="zoom" :fit-label="sheet ? (sheetCanvas ? 'Fit sheet' : 'Fit label') : design.paperSize ? 'Fit sheet' : undefined" @zoom="zoom = $event" @fit="fit">
+          <CanvasToolbar :zoom="zoom" :min-zoom="minZoom" :fit-label="sheet ? (sheetCanvas ? 'Fit sheet' : 'Fit label') : design.paperSize ? 'Fit sheet' : undefined" @zoom="zoom = $event" @fit="fit">
             <div v-if="sheet" class="canvas-view-switch" role="group" aria-label="Label canvas view">
               <button type="button" :aria-pressed="showSheet" @click="showSheet = true; fit()">Sheet</button>
               <button type="button" :aria-pressed="!showSheet" @click="showSheet = false; fit()">Label</button>
@@ -485,11 +516,22 @@ onBeforeUnmount(() => { productVersion++; generation++; clearTimeout(timer); sto
           </CanvasToolbar>
         </div>
         <div ref="viewport" class="canvas-scroll" :class="{ 'panning-canvas': tool === 'hand' || space }" @pointerdown.capture="pan" @wheel="wheel"><div class="scaled-paper" :style="{ zoom: zoom / 100, '--designer-zoom': zoom / 100 }">
-          <div :class="{ 'label-sheet-canvas': sheetCanvas }" :style="sheetCanvas && sheet ? { width: sheetCanvas.width + 'mm', height: sheetCanvas.height + 'mm', paddingLeft: sheet.left + 'mm', paddingTop: sheet.top + 'mm' } : undefined">
-          <img v-for="(copy, index) in copies" v-show="bitmap" :key="index" :src="bitmap" alt="" class="sheet-copy" :style="{ left: copy.x + 'mm', top: copy.y + 'mm', width: design.width + 'mm', height: design.height + 'mm' }" />
-          <QuoteCanvas ref="canvas" :design="facade" :layer-nodes="nodes" :dimensions="dimensions" :revision="revision" :text-limit="2000" :quote="data" :company="{}" :selected-ids="selectedIds" :disabled="unavailable" :snap="snapping" :grid="grid" :tool="tool" @update:selected-ids="selectedIds = $event" @gesture="gesture" @restore="restore" @transform="transform" @patch="patch" @command="command" @context="openContext">
-          <div class="quote-paper print-paper" :style="{ width: `${dimensions.width}mm`, height: `${dimensions.height}mm` }"><img v-if="bitmap" :src="bitmap" alt="Print design preview" class="print-bitmap" draggable="false" /><div v-for="node in nodes" :key="node.id" class="print-hitbox" :class="{ 'frame-hitbox': node.kind === 'frame', 'hidden-hitbox': !node.visible, 'empty-hitbox': !!emptyBounds[printElementId(node.id)] && !selectedIds.includes(node.id) }" :data-layer-id="node.id" :data-section-id="node.section.id" :style="boxStyle(node.id)" /></div>
-        </QuoteCanvas></div></div></div><div class="canvas-status"><span>{{ rendering ? 'Updating preview…' : renderError ? 'Fix the preview issue before saving or printing' : 'Drag to move · Shift to constrain · Alt to bypass snapping' }}</span><button type="button" @click="shortcuts = !shortcuts">Shortcuts</button></div>
+          <div :class="{ 'label-sheet-canvas': sheetCanvas }" :style="sheetCanvas ? { width: sheetCanvas.width + 'mm', height: sheetCanvas.height + 'mm' } : undefined">
+          <QuoteCanvas v-show="!sheetCanvas || !!firstCell" ref="canvas" :class="{ 'sheet-first-label': firstCell }" :style="firstCell ? sheetPosition(firstCell) : undefined" :design="facade" :layer-nodes="nodes" :dimensions="dimensions" :revision="revision" :text-limit="2000" :quote="data" :company="{}" :selected-ids="selectedIds" :disabled="unavailable" :snap="snapping" :grid="grid" :tool="tool" @update:selected-ids="selectedIds = $event" @gesture="gesture" @restore="restore" @transform="transform" @patch="patch" @command="command" @context="openContext">
+          <div class="quote-paper print-paper" :style="{ width: `${dimensions.width}mm`, height: `${dimensions.height}mm` }"><img v-if="previewImage" :src="previewImage" alt="Print design preview" class="print-bitmap" draggable="false" /><div v-for="node in nodes" :key="node.id" class="print-hitbox" :class="{ 'frame-hitbox': node.kind === 'frame', 'hidden-hitbox': !node.visible, 'empty-hitbox': !!emptyBounds[printElementId(node.id)] && !selectedIds.includes(node.id) }" :data-layer-id="node.id" :data-section-id="node.section.id" :style="boxStyle(node.id)" /></div>
+          </QuoteCanvas>
+          <div v-for="(copy, index) in sheetCells.slice(1)" :key="index" class="sheet-copy"
+            :style="{ ...sheetPosition(copy), width: dimensions.width + 'mm', height: dimensions.height + 'mm' }">
+            <img v-if="previewImage" :src="previewImage" alt="" class="print-bitmap" draggable="false" />
+          </div>
+        </div></div></div>
+        <div class="canvas-status">
+          <span v-if="rendering">Updating preview…</span>
+          <span v-else-if="renderError">Fix the preview issue before saving or printing</span>
+          <span v-else-if="sheetCanvas">{{ sheetCanvas.width }} × {{ sheetCanvas.height }} mm sheet · {{ design.width }} × {{ design.height }} mm label</span>
+          <span v-else>Drag to move · Shift to constrain · Alt to bypass snapping</span>
+          <button type="button" @click="shortcuts = !shortcuts">Shortcuts</button>
+        </div>
       </div>
       <aside ref="inspector" class="design-properties"><div class="inspector-header"><div class="inspector-actions"><button type="button" class="design-button" :disabled="unavailable" @click="emit('close')">Back</button><button type="button" class="design-button save-design" :disabled="unavailable || !canSave || rendering || !!renderError || !!sheetError" @click="save">{{ busy ? 'Saving…' : 'Save design' }}</button></div><p class="inspector-save-state" role="status">{{ dirty ? 'Unsaved changes' : 'All changes saved' }}</p><div class="output-actions"><button type="button" :disabled="unavailable || rendering || !!renderError || !!sheetError" @click="emit('output', 'pdf')">Download PDF</button><button type="button" :disabled="unavailable || rendering || !!renderError || !!sheetError" @click="emit('output', 'print')">Test print</button></div><div class="inspector-mode"><button type="button" :aria-pressed="tab === 'design'" @click="tab = 'design'">Design</button><button type="button" :aria-pressed="tab === 'setup'" @click="tab = 'setup'">Page setup</button></div></div>
         <p v-if="error || localError || renderError || sheetError" class="design-error" role="alert">{{ localError || error || renderError || sheetError }}</p><p v-if="message" class="print-message" role="status">{{ message }}</p>
@@ -631,7 +673,7 @@ onBeforeUnmount(() => { productVersion++; generation++; clearTimeout(timer); sto
 .canvas-view-switch button { min-width: 48px; padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
 .canvas-view-switch button:hover { background: #e2e8f0; }
 .canvas-view-switch button[aria-pressed="true"] { background: white; box-shadow: 0 1px 2px #0f172a26; color: #0f172a; font-weight: 600; }
-.label-sheet-canvas :deep(.quote-editing-canvas) { width: max-content; }
+.label-sheet-canvas :deep(.quote-editing-canvas.sheet-first-label) { position: absolute; width: max-content; z-index: 1; }
 .label-sheet-canvas .print-paper, .sheet-copy { outline: 1px dashed #b8c3d0; box-shadow: none; }
 .sheet-copy { position: absolute; pointer-events: none; }
 .properties-fields label{display:grid;gap:5px;font-size:10px;color:#777}.properties-fields .property-check{display:flex;align-items:center;gap:6px}.properties-fields input:not([type=checkbox]),.properties-fields select{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #eee;border-radius:4px;background:#f5f5f5;color:#333;font-size:11px}.property-help{margin:0;font-size:10px;line-height:1.5;color:#888}.placement-properties{display:grid;gap:8px}.property-check{display:flex;gap:6px;align-items:center}.content-insert{padding:12px;border-bottom:1px solid #e8e8e8}.content-insert h3{margin:0 0 9px}.content-insert .quick-insert{padding:0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.content-insert .quick-insert.has-tables>.design-button:last-child{grid-column:1/-1}.content-insert .design-button{padding:8px}.table-sources{margin-top:12px;padding-top:12px;border-top:1px solid #eee}.table-source{display:flex;align-items:flex-start;gap:8px;width:100%;padding:9px 8px;border-radius:5px;text-align:left;font-size:11px}.table-source:hover,.table-source:focus-visible{background:#f1f5f9}.table-source svg{width:16px;height:16px;flex-shrink:0;color:#64748b}.table-source small{display:block;margin-top:4px;color:#888;font-size:10px;line-height:1.5}.product-preview summary{font-size:11px;cursor:pointer}.product-preview[open]{display:block}.product-preview[open]>*:not(summary){margin-top:10px}.product-result{display:block;width:100%;padding:8px;border:1px solid #eee;border-radius:4px;text-align:left;font-size:11px}.product-result small{display:block;color:#999}.print-paper{position:relative;background:white;box-shadow:0 2px 10px #0001}.print-bitmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.print-hitbox{position:absolute;box-sizing:border-box;min-height:1mm;cursor:move;z-index:2}.print-hitbox:hover{outline:1px solid #0d99ff66}.frame-hitbox{z-index:1}.hidden-hitbox{visibility:hidden}.empty-hitbox{pointer-events:none}.adapter-properties{display:grid;gap:10px;padding:14px 16px;border-top:1px solid #e8e8e8}.adapter-properties h3{margin:0}.adapter-properties p{margin:0;font-size:10px;line-height:1.5;color:#888}.save-design{background:#f97316;color:white;border-color:#f97316;font-weight:600}.output-actions{display:flex;gap:6px;margin:8px 0}.output-actions button{flex:1;font-size:10px;padding:6px;border:1px solid #eee;border-radius:4px}.print-message{padding:10px 16px;color:#15803d;font-size:11px}.canvas-toolbar>select{width:auto;max-width:130px;margin-left:8px;font-size:10px}.quote-designer{position:relative}.adapter-properties input[type=checkbox],.page-settings input[type=radio]{width:auto}

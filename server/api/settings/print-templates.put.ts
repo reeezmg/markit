@@ -2,13 +2,13 @@ import { createError, defineEventHandler, readBody } from 'h3';
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { printPreference } from '~/apps/erp/server/features/print-design/shared/printTemplateSettings';
-import { printSettingsSchema } from '~/apps/erp/features/print-design/shared/utils/print-templates';
+import { MAX_PRINT_SETTINGS_BYTES, printSettingsSchema } from '~/apps/erp/features/print-design/shared/utils/print-templates';
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);
   if (!['admin', 'manager'].includes(session.data.role)) throw createError({ statusCode: 403, statusMessage: 'Only administrators and managers can save print designs' });
   const body = await readBody(event);
-  if (JSON.stringify(body).length > 2000000) throw createError({ statusCode: 413, statusMessage: 'Print designs are too large. Use smaller logos.' });
+  if (Buffer.byteLength(JSON.stringify(body) ?? '') > MAX_PRINT_SETTINGS_BYTES) throw createError({ statusCode: 413, statusMessage: 'Print designs are too large. Use smaller logos.' });
   const parsed = printSettingsSchema.safeParse(body);
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message || 'Invalid print design' });
   const preference = printPreference(session.data.companyId);

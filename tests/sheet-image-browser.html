@@ -4,7 +4,7 @@ import {classicReceiptTemplate,defaultTemplate} from '../apps/erp/features/print
 import {resizePrintPaper} from '../apps/erp/features/print-design/shared/utils/print-paper.ts';
 import {renderPrintTemplate,renderedTemplatePDF,renderedTemplatePages,templatePrintBytes} from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
 import {receiptPhotoFixture} from './receipt-photo-fixture.ts';
-import {printSheetLabels} from '../utils/print-sheet-labels.client.ts';
+import {createLabelSheetPDF, printSheetLabels} from '../utils/print-sheet-labels.client.ts';
 import {printNormalLabels, printNormalReceipt} from '../utils/print-normal-printer.client.ts';
 import {defaultLabelSheet, sheetLayout} from '../utils/label-sheet.ts';
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -62,6 +62,27 @@ const classicRender=await renderPrintTemplate(classic,data);
     check(Math.abs(rect(0).width / mm - 50) < .1 && Math.abs(rect(0).height / mm - 38) < .1, 'Wrong sticker size');
   }
   check(sheetLayout({ ...defaultLabelSheet, output: 'B5', left: 175 }, label).capacity === 0, 'Oversized margins were accepted');
+  const fractional = resizePrintPaper(label, 46.5, 32.25);
+  const fractionalStock = { ...defaultLabelSheet, output: 'A4', fill: true, left: 7.25, top: 11.5, gapX: 3.75, gapY: 2.5 };
+  await printSheetLabels([data], { ...fractional, labelSheet: fractionalStock });
+  const mm = 96 / 25.4, near = (actual, expected) => Math.abs(actual / mm - expected) < .1;
+  const printPage = printed.querySelector('section').getBoundingClientRect();
+  check(near(printPage.width,210) && near(printPage.height,297) && printed.images.length === 32,'Custom sticker sizes changed the A4 page or count');
+  for (const [index, image] of [...printed.images].entries()) {
+    const rect = image.getBoundingClientRect();
+    check(near(rect.width,46.5) && near(rect.height,32.25),'Fractional sticker dimensions were lost');
+    check(near(rect.left - printPage.left,7.25 + (index % 4) * 50.25) &&
+      near(rect.top - printPage.top,11.5 + Math.floor(index / 4) * 34.75),'Fractional sticker position was lost');
+  }
+  fractional.elements[0].color = '#ff0000';
+  const designImage = await renderPrintTemplate(fractional, data, { mode: 'design' });
+  const landscapeStock = { ...fractionalStock, output: 'Custom', width: 220, height: 140 };
+  const landscapeLabel = { ...fractional, labelSheet: landscapeStock };
+  const sheetImage = await renderPrintTemplate(landscapeLabel, data);
+  check(sheetImage.canvas.toDataURL() === designImage.canvas.toDataURL(), 'Sheet label output differs from the preview artwork');
+  const landscapePDF = await createLabelSheetPDF(landscapeLabel, data);
+  check(Math.abs(landscapePDF.internal.pageSize.getWidth() - 220) < .1 &&
+    Math.abs(landscapePDF.internal.pageSize.getHeight() - 140) < .1, 'Custom landscape label PDF has the wrong paper dimensions');
   await printNormalLabels([data], '50x25mm', null);
   check(printed.querySelector('style').textContent.includes('size: 210mm 297mm'), 'Normal label printer did not use A4');
   check(Math.abs(printed.images[0].getBoundingClientRect().height * 25.4 / 96 - 25) < .1, 'Normal printer lost the legacy label height');

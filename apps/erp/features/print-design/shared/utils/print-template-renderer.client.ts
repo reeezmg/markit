@@ -375,7 +375,7 @@ export async function renderPrintTemplate(template: PrintTemplate, data: any, op
 
 function finish(canvas: HTMLCanvasElement, template: PrintTemplate, bounds: PrintLayerBounds[], pageBreaks: number[] = [], mode: 'design' | 'print' = 'print', emptyBounds: PrintLayerBounds[] = []) {
   const selection = emptyBounds.length ? { emptyBounds } : {};
-  if (template.paperSize || mode === 'design') return { canvas, bounds, ...selection, width: template.width, height: template.kind === 'label' ? template.height : canvas.height * 25.4 / Number(template.dpi), paperHeight: template.paperSize ? template.height : undefined, pageBreaks };
+  if (template.paperSize || template.labelSheet || mode === 'design') return { canvas, bounds, ...selection, width: template.width, height: template.kind === 'label' ? template.height : canvas.height * 25.4 / Number(template.dpi), paperHeight: template.paperSize ? template.height : undefined, pageBreaks };
   const ctx = canvas.getContext('2d')!;
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   // Thermal proof, PDF and printer output share the same monochrome pixels.
