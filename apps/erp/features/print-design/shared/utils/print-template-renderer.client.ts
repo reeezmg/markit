@@ -17,6 +17,55 @@ import { effectivePrintElement } from './print-templates';
 
 type PrintLayerBounds = { id: string; x: number; y: number; width: number; height: number };
 
+function setPrintFont(ctx: CanvasRenderingContext2D, template: PrintTemplate, element: PrintElement | undefined, font: number, bold: boolean) {
+  const weight = bold && !element?.bold ? Math.max(700, element?.fontWeight || 400) : element?.fontWeight ?? (bold ? 700 : 400);
+  const family = element?.fontFamily ? JSON.stringify(element.fontFamily) : template.fontFamily === 'thermal'
+    ? 'Consolas, "Liberation Mono", monospace'
+    : template.fontFamily && template.fontFamily !== 'sans' ? JSON.stringify(template.fontFamily) : 'Arial, sans-serif';
+  ctx.font = `${element?.italic ? 'italic ' : ''}${weight} ${font}px ${family}`;
+  ctx.letterSpacing = `${absoluteLetterSpacing(element?.letterSpacing, element?.letterSpacingUnit, font * 72 / Number(template.dpi)) * Number(template.dpi) / 72}px`;
+}
+
+function wrapPrintText(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  const lines: string[] = [];
+  for (const paragraph of text.split('\n')) {
+    let line = '';
+    for (const char of paragraph) {
+      if (line && ctx.measureText(line + char).width > max) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+export function measureLabelTextHeight(template: PrintTemplate, source: PrintElement, data: any) {
+  const element = effectivePrintElement(source, data);
+  const text = printElementValue(element, data);
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!text || !ctx) return 0;
+  const dpi = Number(template.dpi);
+  const scale = dpi / 25.4;
+  const font = element.fontSize * dpi / 72;
+  const thermal = template.fontFamily === 'thermal' && !element.fontFamily;
+  const [top, right, bottom, left] = layerPadding(element);
+  const inset = element.border ? 1 : 0;
+  const width = (element.width - left - right - 2 * inset) * scale / (thermal ? .78 : 1);
+  const measure = (value: string, bold: boolean) => {
+    setPrintFont(ctx, template, element, font, bold);
+    return wrapPrintText(ctx, value, width).length;
+  };
+  const [title, ...rest] = text.split('\n');
+  const body = rest.join('\n');
+  const lines = element.type === 'text' && element.heading
+    ? measure(title, true) + (body ? measure(body, element.bold) : 0)
+    : measure(text, element.bold);
+  return lines * font * (element.lineHeight || (thermal ? 1.12 : 1.25)) / scale + top + bottom + 2 * inset;
+}
+
 export async function renderPrintTemplate(template: PrintTemplate, data: any, options: { mode?: 'design' | 'print' } = {}) {
   template = templateSchema.parse(template);
   if (template.kind === 'receipt') data = await loadReceiptTable(data, template);
@@ -60,24 +109,8 @@ export async function renderPrintTemplate(template: PrintTemplate, data: any, op
     const text = activeElement && ['text', 'field'].includes(activeElement.type);
     return text && activeElement?.fills ? compositeFills(activeElement.fills) : { color: activeElement?.color || 'black', opacity: text ? activeElement?.fillOpacity ?? 1 : 1, visible: !text || activeElement?.fillVisible !== false };
   };
-  const setFont = (font: number, bold: boolean) => {
-    const weight = bold && !activeElement?.bold ? Math.max(700, activeElement?.fontWeight || 400) : activeElement?.fontWeight ?? (bold ? 700 : 400);
-    const family = activeElement?.fontFamily ? JSON.stringify(activeElement.fontFamily) : thermal ? 'Consolas, "Liberation Mono", monospace' : template.fontFamily && template.fontFamily !== 'sans' ? JSON.stringify(template.fontFamily) : 'Arial, sans-serif';
-    ctx.font = `${activeElement?.italic ? 'italic ' : ''}${weight} ${font}px ${family}`;
-    (ctx as any).letterSpacing = `${absoluteLetterSpacing(activeElement?.letterSpacing, activeElement?.letterSpacingUnit, font * 72 / Number(template.dpi)) * Number(template.dpi) / 72}px`;
-  };
-  const wrap = (text: string, max: number) => {
-    const lines: string[] = [];
-    for (const paragraph of text.split('\n')) {
-      let line = '';
-      for (const char of paragraph) {
-        if (line && ctx.measureText(line + char).width > max) { lines.push(line); line = ''; }
-        line += char;
-      }
-      lines.push(line);
-    }
-    return lines;
-  };
+  const setFont = (font: number, bold: boolean) => setPrintFont(ctx, template, activeElement, font, bold);
+  const wrap = (text: string, max: number) => wrapPrintText(ctx, text, max);
   function drawText(text: string, x: number, y: number, w: number, font: number, bold: boolean, align: string, inverse = false, strike = false) {
     setFont(font, bold);
     ctx.textBaseline = 'top'; ctx.textAlign = align as CanvasTextAlign;

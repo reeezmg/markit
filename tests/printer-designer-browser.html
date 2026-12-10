@@ -91,6 +91,17 @@ try{
   edit('Sheet width',190);await wait(ready);check(liveDesign().labelSheet.output==='Custom' && liveDesign().labelSheet.width===190,'Custom stock width did not reach the canvas');
   edit('Paper type','roll');await wait(ready);
   await select(liveDesign().elements[0].id);
+  phase='label font size';await select(product);
+  const initialFontBox=clone(liveDesign().elements.find(e=>e.id===product));
+  const initialFontImage=document.querySelector('.print-bitmap').src;
+  edit('Element font size',14.5);await wait(ready);
+  const largerFontBox=liveDesign().elements.find(e=>e.id===product);
+  const largerFontImage=document.querySelector('.print-bitmap').src;
+  check(largerFontBox.fontSize===14.5&&largerFontBox.height>initialFontBox.height&&largerFontImage!==initialFontImage,'Increasing the font did not grow the box and update the preview');
+  edit('Font size preset',7);await wait(ready);
+  check(liveDesign().elements.find(e=>e.id===product).fontSize===7&&document.querySelector('.print-bitmap').src!==largerFontImage,'Decreasing the font did not update the preview');
+  await history('z');await wait(ready);await history('z');await wait(ready);
+  check(JSON.stringify(liveDesign().elements.find(e=>e.id===product))===JSON.stringify(initialFontBox),'Undo did not restore both the font and box size');
   phase='linking';await select(product);check(label('Link to data').value==='productName','Existing label text has no source picker');edit('Link to data','product.customFields.fabric');await wait(ready);check(document.querySelector('.live-value').textContent==='Cotton','Custom product field preview missing');await history('z');await wait(ready);check(label('Link to data').value==='productName','Binding change did not undo');await history('y');await wait(ready);check(label('Link to data').value==='product.customFields.fabric','Binding redo failed');await history('z');await wait(ready)
   edit('Link to data','');await pause();edit('Nested layer text','<b>Label text</b>','input');await wait(ready);check(!paper().querySelector('b'),'Manual label text became HTML');edit('Link to data','product.name');await wait(ready)
   phase='text format';const unformatted=document.querySelector('.live-value').textContent;edit('Text before value','Name: ','input');edit('Text after value','!','input');await wait(ready);check(document.querySelector('.live-value').textContent==='Name: '+unformatted+'!'&&label('Text after value').closest('.data-binding'),'Affixes are not grouped with content or preview is incomplete');edit('Link to data','');await wait(ready);check(label('Nested layer text').value==='Name: '+unformatted+'!','Disconnecting linked text lost affixes');edit('Link to data','product.name');await wait(ready);edit('Text before value','Name: ','input');edit('Text after value','!','input');await wait(ready);check(!label('White text on black')&&document.querySelector('[aria-label="Background properties"]'),'Background controls did not replace inverse text');label('More typography options').click();await pause();check(label('Strikethrough text').closest('.property-section').querySelector('h3').textContent==='Typography','Strike-through is outside typography')

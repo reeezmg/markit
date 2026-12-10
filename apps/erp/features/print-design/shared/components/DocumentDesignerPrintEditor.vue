@@ -23,7 +23,7 @@ import { prepareDesignerImage } from '~/apps/erp/features/print-design/shared/ut
 import { boxUnion, roundMM, type DesignerBox } from '~/apps/erp/features/print-design/shared/utils/designer-geometry'
 import { setColumnPercentage, columnPercentage } from '~/apps/erp/features/erp/sales/shared/utils/document-table'
 import type { QuoteDesignSection } from '~/apps/erp/features/erp/quotes/shared/utils/quote-design'
-import { renderPrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client'
+import { measureLabelTextHeight, renderPrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client'
 
 const props = defineProps<{ settings: PrintSettings; selectedId: string; saved: string; busy: boolean; canSave: boolean; error?: string; message?: string; sampleLabel: any; sampleReceipt: any; variables: LabelVariable[]; variableError?: string }>()
 const emit = defineEmits<{ close: []; save: []; output: [mode: 'pdf' | 'print']; history: [direction: 'undo' | 'redo']; gesture: [active: boolean]; select: [id: string]; retryVariables: []; previewData: [data: any] }>()
@@ -226,7 +226,17 @@ function patch(id: string, values: Partial<QuoteDesignSection>) {
   const e = raw(id), node = nodes.value.find(n => n.id === id)
   if (!e || !node || unavailable.value || node.locked && Object.keys(values).some(key => key !== 'locked')) return
   const { kind, id: ignored, elements, frameWidth, frameHeight, imageHeight, ...style } = values
+  const resizeLabelText = design.value.kind === 'label' && (e.type === 'text' || e.type === 'field')
+    && style.fontSize !== undefined && style.fontSize > e.fontSize
+    && e.resizeMode !== 'auto-width' && e.resizeMode !== 'auto-height'
   patchPrintPresentation(e, style)
+  if (resizeLabelText) {
+    const parent = design.value.elements.find(layer => layer.id === e.parentId)
+    const [top, , bottom] = printElementMargins(e)
+    const availableHeight = Math.min(100, (parent?.height ?? design.value.height) - e.y - top - Math.max(0, bottom))
+    const height = Math.ceil(measureLabelTextHeight(design.value, e, data.value) * 100) / 100
+    if (height > e.height && height <= availableHeight) e.height = height
+  }
   if ('margin' in style || 'marginSides' in style) {
     delete e.gapBefore; delete e.gapAfter
     const parent = e.parentId ? design.value.elements.find(n => n.id === e.parentId) : undefined
