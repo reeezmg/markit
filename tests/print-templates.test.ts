@@ -33,6 +33,7 @@ import { upgradeReceiptToolTemplate } from '../apps/erp/features/print-design/sh
 import { upgradeLabelToolTemplate } from '../apps/erp/features/print-design/shared/utils/label-tool-template';
 import { legacyReceiptFixture } from './legacy-receipt-fixture';
 import { flattenQuoteLayers } from '../apps/erp/features/erp/quotes/shared/utils/quote-layers';
+import { defaultLabelSheet } from '../utils/label-sheet';
 
 test('print frames preserve nested data links, locks and style through saved version-one settings', () => {
   const template = defaultTemplate('label');
@@ -587,6 +588,18 @@ test('standard paper presets resize existing elements within bounds without losi
   }
   for (const preset of receiptRollSizes) assert.equal(templateSchema.safeParse(resizePrintPaper(noTaxReceiptTemplate(), preset.width)).success, true);
   assert.throws(() => resizePrintPaper(originalLabelTemplate(), 0));
+});
+
+test('saved sheet labels tolerate rounding at the label edge and reject actual overflow', () => {
+  const element = { ...newElement('field', 47), x: 44.1552, y: 21.1552, width: 2.84480000000001, height: 2.844800000000002 };
+  const template = { ...originalLabelTemplate(), width: 47, height: 24, labelSheet: defaultLabelSheet, elements: [element] };
+  const settings = { ...emptyPrintSettings(), templates: [template], labelId: template.id };
+  const stored = JSON.parse(JSON.stringify(settings));
+  assert.deepEqual(printSettingsSchema.parse(stored), stored);
+
+  for (const layer of [{ ...element, x: element.x + 0.01 }, { ...element, y: element.y + 0.01 }]) {
+    assert.equal(templateSchema.safeParse({ ...template, elements: [layer] }).success, false);
+  }
 });
 
 test('sheet receipt sizes and floating images validate without widening label limits', () => {

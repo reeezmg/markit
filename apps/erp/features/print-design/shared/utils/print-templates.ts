@@ -11,6 +11,8 @@ export const STANDARD_LABEL_ID = 'builtin:standard-product-label';
 export const MAX_PRINT_SETTINGS_BYTES = 2_000_000;
 export const NO_TAX_RECEIPT_ID = 'builtin:no-tax-receipt';
 export const CLASSIC_RECEIPT_ID = 'builtin:classic-tax-receipt';
+// Adding layer positions, sizes and margins can leave rounding residue at the paper edge.
+const paperEdgeToleranceMm = 1e-9;
 export const tableColumnSchema = z.object({
   id: z.string().min(1).max(80), header: z.string().max(200), field: z.string().min(1).max(100).refine(key =>
     key === 'rowNumber' || /^tax\.(rate|sgst|cgst|total)$/.test(key) || /^entry\.(description|qty|mrp|value|discount|discountAmount|tax|tvalue|size|unit|barcode|hsn)$/.test(key) ||
@@ -114,10 +116,12 @@ export const templateSchema = z.object({
       }
       if (parent && (left < 0 || top < 0 || right > parent.width + .01 || bottom > parent.height + .01)) ctx.addIssue({ code: 'custom', message: 'Place child layers and margins inside their frame' });
     }
-    if (e.placement === 'absolute' && t.paperSize && (top < 0 || bottom > t.height)) ctx.addIssue({ code: 'custom', message: 'Place fixed layers inside the first sheet' });
+    const outsidePaperHeight = top < -paperEdgeToleranceMm || bottom > t.height + paperEdgeToleranceMm;
+    if (e.placement === 'absolute' && t.paperSize && outsidePaperHeight) ctx.addIssue({ code: 'custom', message: 'Place fixed layers inside the first sheet' });
     if (t.kind === 'label' && (e.width > 100 || e.height > 100)) ctx.addIssue({ code: 'custom', message: 'Label boxes must be at most 100 mm' });
     for (const columns of [e.columns, e.taxColumns]) if (columns && new Set(columns.map(c => c.id)).size !== columns.length) ctx.addIssue({ code: 'custom', message: 'Table column IDs must be unique' });
-    if (!e.parentId && (left < 0 || right > t.width || (t.kind === 'label' && (top < 0 || bottom > t.height))))
+    const outsidePaperWidth = left < -paperEdgeToleranceMm || right > t.width + paperEdgeToleranceMm;
+    if (!e.parentId && (outsidePaperWidth || (t.kind === 'label' && outsidePaperHeight)))
       ctx.addIssue({ code: 'custom', message: 'Elements must fit inside the paper dimensions' });
     if (t.kind === 'label' && ['items', 'taxsummary', 'spacer'].includes(e.type)) ctx.addIssue({ code: 'custom', message: 'Tables and spacers are only available on receipts' });
   }
