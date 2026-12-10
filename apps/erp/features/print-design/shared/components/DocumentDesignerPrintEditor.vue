@@ -161,6 +161,7 @@ async function chooseProduct(product: any) {
 }
 function resetProduct() { productVersion++; actualProduct.value = null; products.value = []; searching.value = false; productError.value = '' }
 let originals: PrintElement[] | undefined, originalBounds: Record<string, DesignerBox> | undefined, clipboard: PrintElement[] = []
+const textMetricProperties = ['fontFamily', 'fontSize', 'fontWeight', 'bold', 'italic', 'lineHeight', 'letterSpacing', 'letterSpacingUnit']
 function select(id: string, event?: MouseEvent) {
   selectedIds.value = independentLayerIds(nodes.value, event?.shiftKey ? selectedIds.value.includes(id) ? selectedIds.value.filter(n => n !== id) : [...selectedIds.value, id] : [id]); tab.value = 'design'
   nextTick(() => { if (inspector.value) inspector.value.scrollTop = 0 })
@@ -227,7 +228,7 @@ function patch(id: string, values: Partial<QuoteDesignSection>) {
   if (!e || !node || unavailable.value || node.locked && Object.keys(values).some(key => key !== 'locked')) return
   const { kind, id: ignored, elements, frameWidth, frameHeight, imageHeight, ...style } = values
   const resizeLabelText = design.value.kind === 'label' && (e.type === 'text' || e.type === 'field')
-    && style.fontSize !== undefined && style.fontSize > e.fontSize
+    && textMetricProperties.some(key => Object.hasOwn(style, key))
     && e.resizeMode !== 'auto-width' && e.resizeMode !== 'auto-height'
   patchPrintPresentation(e, style)
   if (resizeLabelText) {

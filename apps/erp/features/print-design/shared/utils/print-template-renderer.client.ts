@@ -5,7 +5,7 @@ import { requireLabelBarcode } from './label-barcode';
 import { receiptFinishBytes } from '../../../../../../utils/receipt-finishing';
 import JsBarcode from 'jsbarcode';
 import { fieldValue, monochromeBytes, type PrintTemplate } from './print-templates';
-import { templateSchema, elementIsVisible, elementIsStruck, printElementValue, printElementMargins } from './print-templates';
+import { templateSchema, elementIsVisible, printElementValue, printElementMargins } from './print-templates';
 import { tableCellValue, tableColumnLines, tableColumnTotal } from './receipt-table';
 import { receiptSummary } from '../../../../../../utils/receipt-summary';
 import { loadReceiptTable } from '../../../../../../utils/load-receipt-table.client';
@@ -42,6 +42,15 @@ function wrapPrintText(ctx: CanvasRenderingContext2D, text: string, max: number)
   return lines;
 }
 
+function printTextRuns(element: PrintElement, text: string) {
+  if (element.type === 'text' && element.heading) {
+    const [title, ...rest] = text.split('\n');
+    const body = rest.join('\n');
+    return body ? [{ text: title, bold: true }, { text: body, bold: element.bold }] : [{ text: title, bold: true }];
+  }
+  return [{ text, bold: element.bold }];
+}
+
 export function measureLabelTextHeight(template: PrintTemplate, source: PrintElement, data: any) {
   const element = effectivePrintElement(source, data);
   const text = printElementValue(element, data);
@@ -58,11 +67,7 @@ export function measureLabelTextHeight(template: PrintTemplate, source: PrintEle
     setPrintFont(ctx, template, element, font, bold);
     return wrapPrintText(ctx, value, width).length;
   };
-  const [title, ...rest] = text.split('\n');
-  const body = rest.join('\n');
-  const lines = element.type === 'text' && element.heading
-    ? measure(title, true) + (body ? measure(body, element.bold) : 0)
-    : measure(text, element.bold);
+  const lines = printTextRuns(element, text).reduce((count, run) => count + measure(run.text, run.bold), 0);
   return lines * font * (element.lineHeight || (thermal ? 1.12 : 1.25)) / scale + top + bottom + 2 * inset;
 }
 
@@ -181,10 +186,19 @@ export async function renderPrintTemplate(template: PrintTemplate, data: any, op
     const [padTop, padRight, padBottom, padLeft] = paddedContent ? layerPadding(element).map(value => value * scale) : [0, 0, 0, 0];
     const radii = layerCornerRadii(element).map(value => value * scale);
     if (autoText && textValue) {
-      setFont(font, element.bold);
-      const content = printElementValue(element, data), inset = element.border ? scale : 0;
-      if (element.resizeMode === 'auto-width') w = Math.max(2 * scale, ...content.split('\n').map(line => ctx.measureText(line).width * squeeze() + inset * 2 + padLeft + padRight + .1));
-      h = Math.max(2 * scale, wrap(content, Math.max(1, w - inset * 2 - padLeft - padRight) / squeeze()).length * font * (element.lineHeight || leading()) + inset * 2 + padTop + padBottom);
+      const runs = printTextRuns(element, textValue), inset = element.border ? scale : 0;
+      if (element.resizeMode === 'auto-width') {
+        const widths = runs.flatMap(run => {
+          setFont(font, run.bold);
+          return run.text.split('\n').map(line => ctx.measureText(line).width * squeeze());
+        });
+        w = Math.max(2 * scale, Math.max(...widths) + inset * 2 + padLeft + padRight + .1);
+      }
+      const lines = runs.reduce((count, run) => {
+        setFont(font, run.bold);
+        return count + wrap(run.text, Math.max(1, w - inset * 2 - padLeft - padRight) / squeeze()).length;
+      }, 0);
+      h = Math.max(2 * scale, lines * font * (element.lineHeight || leading()) + inset * 2 + padTop + padBottom);
     }
     if (autoText && !parent && template.paperSize && element.placement === 'absolute' && y + h + Math.max(0, marginBottom) > template.height * scale + .5) throw new Error('Place auto-sized fixed text inside the first sheet.');
     if (autoText && (parent ? element.x * scale + marginLeft + w + Math.max(0, marginRight) > parent.width + .5 || element.y * scale + marginTop + h + Math.max(0, marginBottom) > parent.height + .5 : x + w + Math.max(0, marginRight) > canvas.width + .5)) throw new Error('Auto-sized text exceeds its container. Use auto height, a smaller font or a larger frame.');
@@ -200,8 +214,7 @@ export async function renderPrintTemplate(template: PrintTemplate, data: any, op
       if (textElement && textValue && template.kind === 'receipt' && element.resizeMode !== 'fixed') {
         const text = printElementValue(element, data), inset = element.border ? scale : 0, available = Math.max(1, w - padLeft - padRight - inset * 2) / squeeze();
         const measure = (value: string, bold: boolean) => { setFont(font, bold); return wrap(value, available).length * font * (element.lineHeight || leading()) };
-        const [title, ...body] = text.split('\n');
-        const textHeight = element.type === 'text' && element.heading ? measure(title, true) + (body.length ? measure(body.join('\n'), element.bold) : 0) : measure(text, element.bold);
+        const textHeight = printTextRuns(element, text).reduce((height, run) => height + measure(run.text, run.bold), 0);
         backdropHeight = Math.max(h, textHeight + padTop + padBottom + inset * 2);
       }
       ensureCanvasHeight(y + backdropHeight + 2 * scale);
@@ -236,15 +249,16 @@ export async function renderPrintTemplate(template: PrintTemplate, data: any, op
       const text = printElementValue(element, data);
       if (text) {
         const inset = element.border ? scale : 0;
-        setFont(font, element.bold);
-        const contentHeight = wrap(text, Math.max(1, w - inset * 2) / squeeze()).length * font * (element.lineHeight || leading());
+        const runs = printTextRuns(element, text);
+        const contentWidth = w - inset * 2;
+        const lines = runs.reduce((count, run) => {
+          setFont(font, run.bold);
+          return count + wrap(run.text, Math.max(1, contentWidth) / squeeze()).length;
+        }, 0);
+        const contentHeight = lines * font * (element.lineHeight || leading());
         const offset = verticalTextOffset(h - inset * 2, contentHeight, element.textVerticalAlign);
-        let height: number;
-        if (element.type === 'text' && element.heading) {
-          const [title, ...body] = text.split('\n');
-          const titleHeight = drawText(title, x + inset, y + inset + offset, w - inset * 2, font, true, element.align, element.inverse);
-          height = titleHeight + (body.length ? drawText(body.join('\n'), x + inset, y + inset + offset + titleHeight, w - inset * 2, font, element.bold, element.align, element.inverse) : 0) + inset * 2;
-        } else height = drawText(text, x + inset, y + inset + offset, w - inset * 2, font, element.bold, element.align, element.inverse, elementIsStruck(element, data)) + inset * 2;
+        const height = runs.reduce((drawn, run) => drawn + drawText(run.text, x + inset, y + inset + offset + drawn,
+          contentWidth, font, run.bold, element.align, element.inverse, element.strike), 0) + inset * 2;
         if ((template.kind === 'label' || element.resizeMode === 'fixed') && !autoText && height > h + 1) throw new Error('Text exceeds its box. Increase the height, use auto height or reduce the font size.');
         used = autoText ? Math.max(h, height) : element.resizeMode === 'fixed' ? h : Math.max(h, height);
       }
