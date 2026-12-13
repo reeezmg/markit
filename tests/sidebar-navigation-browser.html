@@ -25,8 +25,8 @@ const app=createApp(Host);app.config.errorHandler=error=>{document.querySelector
 app.component('UDashboardLayout',{setup:(_,{slots})=>()=>h('div',{id:'actual-layout'},slots.default?.())})
 app.component('UDashboardPanel',{props:['width'],setup:(p,{slots})=>()=>h('aside',{class:'border-r border-gray-200',style:{width:(p.width===64?64:panelWidth.value)+'px'}},slots.default?.())})
 app.component('UDashboardNavbar',{setup:(_,{slots})=>()=>h('div',[slots.left?.(),slots.right?.()])})
-app.component('UDashboardSidebar',{props:['ui'],setup:(p,{slots})=>()=>h('div',{class:'flex w-full flex-col gap-y-2 py-2'},[h('div',{class:'flex w-full flex-col '+(p.ui?.header||'px-4')},slots.header?.()),h('div',{class:p.ui?.body||'px-4'},slots.default?.()),h('footer',slots.footer?.())])})
-const LinkList={props:['links'],setup:p=>()=>h('div',p.links.map(link=>h('div',{'data-menu-group':link.id,'data-default-open':String(!!link.defaultOpen)},[h('a',{href:link.to},link.label),link.children?h(LinkList,{links:link.children}):null])))}
+app.component('UDashboardSidebar',{props:['ui'],setup:(p,{slots})=>()=>h('div',{class:'flex w-full flex-col gap-y-2 py-2'},[h('div',{class:'flex w-full flex-col '+(p.ui?.header||'px-4')},slots.header?.()),h('div',{'data-sidebar-body':'',class:`flex flex-col gap-y-2 ${p.ui?.body||'px-4'} ${p.ui?.body?.includes('overflow-hidden')?'':'overflow-y-auto'}`},slots.default?.()),h('footer',slots.footer?.())])})
+const LinkList={props:['links'],setup:p=>()=>h('div',p.links.map(link=>h('div',{'data-menu-group':link.children?.length?link.id:undefined,'data-default-open':String(!!link.defaultOpen)},[h('a',{href:link.to},link.label),link.children?h(LinkList,{links:link.children}):null])))}
 app.component('UDashboardSidebarLinks',LinkList)
 app.component('UButton',{props:['icon','to','variant'],setup:(p,{slots,attrs})=>()=>p.to?h('a',{...attrs,href:p.to},slots.default?.()):h('button',{...attrs,type:'button','data-variant':p.variant},slots.default?.()||p.icon)})
 app.component('UIcon',{props:['name'],setup:p=>()=>{const icon=heroicons.icons[p.name?.replace('i-heroicons-','')];return icon?h('svg',{'aria-hidden':'true',viewBox:`0 0 ${icon.width||heroicons.width} ${icon.height||heroicons.height}`,innerHTML:icon.body}):null}});app.component('UDivider',{setup:()=>()=>h('hr')});app.component('TeamsDropdown',{setup:()=>()=>null})
@@ -91,6 +91,19 @@ try{
   fail=true;toggle('Show ERP section');await save();assert(error.value==='Save rejected'&&tabs().length===0&&urls().includes('/client?from=crm'),'Rejected saves preserve sidebar');fail=false
   await click('Show all');await save();await wait(()=>tabs().length===sidebarSections.length,'Show all restores sections')
   const selected=()=>layout().querySelector('[role=tab][aria-selected=true]')?.getAttribute('aria-label')
+  const selectTab=async label=>{layout().querySelector(`[role=tab][aria-label="${label}"]`).click();await nextTick()}
+  for(const compact of [false,true]){
+    await selectTab('ERP')
+    const body=layout().querySelector('[data-sidebar-body]')
+    body.style.maxHeight='170px'
+    const menuScroller=()=>body.matches('.overflow-y-auto')?body:body.querySelector('.overflow-y-auto')
+    menuScroller().scrollTop=80
+    assert(menuScroller().scrollTop>0,'ERP links overflow in a short sidebar')
+    await selectTab('Finance')
+    assert(menuScroller().scrollTop===0,`Finance links start at the top in ${compact?'compact':'expanded'} mode`)
+    body.style.maxHeight=''
+    layout().querySelector(`button[aria-label="${compact?'Expand':'Collapse'} sidebar"]`).click();await nextTick()
+  }
   async function navigate(path,query={}){Object.assign(route,{path,query,fullPath:path});await nextTick()}
   await navigate('/crm');assert(selected()==='CRM','Direct CRM navigation selects CRM')
   for(const path of ['/crm/deals','/crm/funnel','/crm/activities','/crm/calendar','/crm/segments','/crm/reports','/crm/settings']){
@@ -146,6 +159,6 @@ try{
   assert(records.branch.sections.crm.enabled===false&&records.a.sections.crm.enabled===false,'Company settings persist separately')
   assert(!layout().querySelector('[role=tablist]'),'No empty switcher is shown when all sections are hidden')
   if(new URLSearchParams(location.search).has('preview'))document.querySelector('#app').innerHTML='<main class="p-6 bg-gray-50 min-h-screen"><h1 class="text-xl font-semibold mb-2">Sidebar sections</h1><p class="text-sm text-gray-600 mb-6">One to six enabled sections · expanded and compact</p><div class="flex flex-wrap gap-6">'+[1,2,3,4,5,6].map(count=>'<section class="w-[250px] rounded-xl border bg-white p-4"><h2 class="font-medium mb-4">'+count+' section'+(count===1?'':'s')+'</h2>'+previews.find(item=>item.count===count&&!item.compact).html+'<div class="mt-6">'+previews.find(item=>item.count===count&&item.compact).html+'</div></section>').join('')+'</div></main>'
-  document.querySelector('#result').textContent='ALL PASSED: all 63 section combinations at 200/250/300px, horizontal icon tabs, collapsed alignment, keyboard navigation, Finance peer groups and nested active routes, pages, persistence, branch isolation, rejected saves, all hidden, settings recovery and read-only staff'
+  document.querySelector('#result').textContent='ALL PASSED: all 63 section combinations at 200/250/300px, horizontal icon tabs, collapsed alignment, keyboard navigation, section scroll reset, Finance peer groups and nested active routes, pages, persistence, branch isolation, rejected saves, all hidden, settings recovery and read-only staff'
 }catch(error){document.querySelector('#result').textContent='FAILED: '+error.stack+'\nUI: '+document.querySelector('#app').textContent}
 </script></body></html>

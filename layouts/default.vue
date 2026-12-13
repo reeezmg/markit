@@ -132,7 +132,7 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
                 </template>
             </UDashboardNavbar>
 
-            <UDashboardSidebar :ui="{ header: 'px-0.5' }">
+            <UDashboardSidebar :ui="{ header: 'px-0.5', body: 'overflow-hidden' }">
                 <template v-if="availableSections.length > 1" #header>
                     <div class="flex w-full items-center justify-between" role="tablist" aria-label="Sidebar section" aria-orientation="horizontal">
                         <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)" :ui="{ wrapper: 'relative inline-flex min-w-0 flex-1 max-w-10' }">
@@ -158,7 +158,7 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
                 </template>
 
                 <p v-if="!availableSections.length" class="px-3 py-4 text-sm text-gray-500">No sidebar pages selected. Open Settings from your user menu to choose pages.</p>
-                <div class="space-y-1">
+                <div :key="sidebarSection" class="min-h-0 space-y-1 overflow-y-auto">
                   <UDashboardSidebarLinks v-for="link in expandedSidebarLinks"
                     :key="sidebarSection === 'finance' ? `${link.id}-${link.defaultOpen}` : link.id || link.label"
                     :links="[link]" />
@@ -192,7 +192,7 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
             </template>
           </UDashboardNavbar>
 
-          <UDashboardSidebar :ui="{ header: 'px-1', body: 'px-1', footer: 'px-1' }">
+          <UDashboardSidebar :ui="{ header: 'px-1', body: 'px-1 overflow-hidden', footer: 'px-1' }">
             <template v-if="availableSections.length > 1" #header>
               <div class="mx-auto flex w-12 shrink-0 flex-col items-center gap-1 p-0.5" role="tablist" aria-label="Sidebar section" aria-orientation="vertical">
                 <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)">
@@ -219,7 +219,7 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
 
             <UDivider />
 
-            <div class="flex flex-col items-center gap-2 py-2">
+            <div :key="sidebarSection" class="flex min-h-0 flex-col items-center gap-2 overflow-y-auto py-2">
               <template v-for="link in links" :key="link.id || link.label">
                 <UPopover
                   v-if="'children' in link && link.children?.length"

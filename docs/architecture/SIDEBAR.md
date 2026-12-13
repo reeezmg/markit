@@ -64,7 +64,8 @@ orange underline for the active section. Left/Right and Home/End select sections
 only the active icon is a Tab stop, with a visible keyboard focus ring.
 Collapsed sections use the same icons in a centered vertical column with an active
 left marker, Up/Down and Home/End selection. Only enabled, nonempty sections appear.
-Empty switchers are hidden.
+Empty switchers are hidden. Switching sections starts the new link list at the top
+in both sidebar modes.
 Expanded Finance uses the standard `UDashboardSidebarLinks` for each peer group;
 the group containing the current page opens automatically. Collapsed Finance gives
 each group its own icon and scrollable page popover. Active icon matching includes
