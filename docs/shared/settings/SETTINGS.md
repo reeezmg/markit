@@ -339,6 +339,8 @@ Key exported functions (all call PUT endpoints and then `useAuth().updateSession
 
 Controls which product and variant inputs sellers see, billing units and size labels, and dimension-related input switches. `/api/product-inputs` reads the dimension flags; one awaited company mutation saves all built-in fields, units, size labels and flags through nested product/variant input upserts. Missing input rows are created in the same transaction. Saved flags use the submitted snapshot, while the computed dirty state compares all current fields and toggles so changes during a save remain visible. The previous split model/session/dimension save is removed.
 
+**Collection** under Product Inputs controls the Collection selector and quick-create action on Add Product for the selected company. It defaults to visible and saves with the other input switches as the `product-inputs/collection` company preference. Existing collection assignments remain available for editing.
+
 Custom product/variant fields use `/api/product-custom-fields`. Replace requires an explicit fields array; invalid selections and duplicate IDs reject before replacement. The API locks submitted existing IDs and rejects foreign-company ownership before deleting any current definitions. Its conflict update also checks company ownership to reject concurrent foreign-ID conflicts atomically. Label edits retain the supplied stable key. These settings do not edit values stored on existing products. The migration warning remains for databases without custom-field support.
 
 The current parent `pages/settings.vue` has eight tabs: General, Store, Company & Branches, Products, Account, Printer, Numbering and Requests. Company & Branches is hidden in a branch. The historical members route is absent.

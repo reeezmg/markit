@@ -1,6 +1,8 @@
 import { appendCompanyWhere } from '~/utils/companyWhere';
 import { Prisma } from '@prisma/client';
 import { createError } from 'h3';
+import { z } from 'zod';
+import { productCollectionPreference } from '~/utils/product-collection-preference';
 import { prisma } from '~/server/prisma';
 import { prepareItemStockWrite } from './item-stock-write';
 
@@ -24,6 +26,19 @@ for (const field of ['invoiceCode','dueDate','invoicePaymentTerms','subject','no
 const denied = () => createError({ statusCode: 403, statusMessage: 'Record or related data belongs to another company' });
 const userIdentityWriteDenied = () => createError({ statusCode: 409, statusMessage: 'Use registration or the Users page to create or reuse an email account' });
 
+// The Product Inputs save may update this presentation preference atomically with the other inputs.
+const collectionPreferenceKey = z.object({
+  pageName: z.literal(productCollectionPreference.pageName),
+  key: z.literal(productCollectionPreference.key),
+});
+const collectionPreferenceMutation = z.object({
+  upsert: z.object({
+    where: z.object({ companyId_pageName_key: collectionPreferenceKey.extend({ companyId: z.string() }).strict() }).strict(),
+    create: collectionPreferenceKey.extend({ value: z.boolean() }).strict(),
+    update: z.object({ value: z.boolean(), active: z.literal(true) }).strict(),
+  }).strict(),
+}).strict();
+
 function scopeRelations(modelName: string, args: any, ids: string[]): any {
   const result = { ...args };
   for (const operation of ['include', 'select']) {
@@ -40,7 +55,7 @@ function scopeRelations(modelName: string, args: any, ids: string[]): any {
   return result;
 }
 
-async function validateData(modelName: string, data: any, ids: string[], parentCompany?: string, db: any = prisma, creating = true): Promise<void> {
+async function validateData(modelName: string, data: any, ids: string[], parentCompany?: string, db: any = prisma, creating = true, collectionCompany?: string): Promise<void> {
   if (!data) return;
   if (legacyArchives.has(modelName)) throw archiveWriteDenied();
   if (modelName === 'Payment' || modelName === 'Entry') throw sourceWriteDenied();
@@ -68,7 +83,10 @@ async function validateData(modelName: string, data: any, ids: string[], parentC
     if (['RecurringInvoice','RecurringInvoiceOccurrence','RetainerInvoice','RetainerEvent'].includes(field.type) &&
       ['create','createMany','update','updateMany','upsert','connectOrCreate','connect','disconnect','set','delete','deleteMany'].some(operation => relation[operation])) throw sourceWriteDenied();
     if (quoteSources.has(field.type) && ['create','createMany','update','updateMany','upsert','connectOrCreate','delete','deleteMany','set','disconnect'].some(operation => relation[operation])) throw quoteWriteDenied();
-    if (field.type === 'GeneralPreference' && ['update','updateMany','upsert','delete','deleteMany'].some(operation => relation[operation])) throw quoteWriteDenied();
+    if (field.type === 'GeneralPreference' && ['update','updateMany','upsert','delete','deleteMany'].some(operation => relation[operation])) {
+      const collection = collectionPreferenceMutation.safeParse(relation);
+      if (!collectionCompany || !collection.success || collection.data.upsert.where.companyId_pageName_key.companyId !== collectionCompany) throw quoteWriteDenied();
+    }
     if (modelName === 'PurchaseOrder' && field.type === 'DistributorCredit'
       && ['create','createMany','connect','connectOrCreate','set','upsert'].some(operation => relation[operation])) {
       throw createError({statusCode:409,statusMessage:'Purchase orders cannot create or link credits. Use standalone Add Credit.'});
@@ -209,7 +227,9 @@ export function scopeOrganizationModelReads<T extends object>(client: T, activeI
                   owner = record.companyId;
                 }
               }
-              await validateData(model.name, args.data ?? args.create, ids, owner ?? activeId, db, !operation.startsWith('update'));
+              const preferenceCompany = model.name === 'Company' && operation === 'update'
+                && args.data?.generalPreferences && typeof args.where?.id === 'string' ? args.where.id : undefined;
+              await validateData(model.name, args.data ?? args.create, ids, owner ?? preferenceCompany ?? activeId, db, !operation.startsWith('update'), preferenceCompany);
               if (args.update) await validateData(model.name, args.update, ids, owner ?? activeId, db, false);
             }
             const cap = isOwned ? { companyId: { in: ids } }

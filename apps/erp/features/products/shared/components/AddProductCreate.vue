@@ -24,6 +24,7 @@ const props = defineProps<{
   editCategory?: any
   editSubcategory?: any
   editCollection?: any
+  showCollection?: boolean
   editDimensionId?: string | null
   editIsServiceProduct?: boolean
   editServiceConfigurationIds?: string[]
@@ -624,7 +625,7 @@ watch(isServiceProduct, emitUpdate)
     </UFormGroup>
 
     <!-- COLLECTION -->
-    <UFormGroup label="Collection">
+    <UFormGroup v-if="props.showCollection !== false" label="Collection">
       <div ref="collectionSelectRef" @keydown.capture.enter="restoreSelectFocus" @click.capture="restoreSelectFocus">
       <USelectMenu
         v-model="collectionSelectedRow"
@@ -752,7 +753,7 @@ watch(isServiceProduct, emitUpdate)
     </UFormGroup>
   </div>
 
-  <AddProductQuickCreateCollectionModal v-model="showCollectionModal" :preset-name="pendingCollectionName" @created="value => collectionSelectedRow = value"/>
+  <AddProductQuickCreateCollectionModal v-if="props.showCollection !== false" v-model="showCollectionModal" :preset-name="pendingCollectionName" @created="value => collectionSelectedRow = value"/>
 
   <AddProductQuickCreateBrandModal
     v-model="showBrandModal"

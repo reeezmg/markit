@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import ts from 'typescript';
 import { createError, getHeader, getQuery, getRequestURL, createEvent } from 'h3';
 import { Readable } from 'node:stream';
+import { z } from 'zod';
+import { productCollectionPreference } from '../utils/product-collection-preference';
 
 function load(file: string, bindings: Record<string, any>, exports: string) {
   const source = readFileSync(file, 'utf8').replace(/^import[\s\S]*?from\s*['"][^'"]+['"];?\r?\n/gm, '')
@@ -14,11 +16,18 @@ function load(file: string, bindings: Record<string, any>, exports: string) {
 function fixture(companyId = 'head', role = 'admin') {
   const session = { data: { id: 'user', companyId, role, billPrefix: 'HEAD' } };
   const bindings = { createError, getHeader, getQuery, getRequestURL, requireAuthSession: async () => session,
-    getHeadOfficeAdmin: async (_: string, id: string) => id === 'head' && role === 'admin',
-    getAllStoreIds: async () => ['head', 'branch'],
+    findAuthorizedBranches: async (_: string, id: string, target?: string) =>
+      id === 'head' && role === 'admin' && (!target || target === 'branch') ? [{ id: 'branch' }] : [],
+    productCollectionPreference,
     normalizeBillingUnits: (v: any) => v, normalizeSizeLabels: (v: any) => v,
     loadSelectedAccounts: async (id: string) => ({ companyId: id }),
-    prisma: { company: { findUniqueOrThrow: async ({ where }: any) => ({ id: where.id, name: where.id, type: 'seller', billPrefix: 'BRANCH' }) },
+    prisma: { company: { findUniqueOrThrow: async ({ where, include }: any) => {
+      assert.deepEqual(include.generalPreferences.where, { ...productCollectionPreference, active: true });
+      return {
+        id: where.id, name: where.id, type: 'seller', billPrefix: 'BRANCH',
+        generalPreferences: where.id === 'branch' ? [{ value: false }] : [],
+      };
+    } },
       expenseCategory: { findFirst: async () => null } } };
   const scope = load('server/utils/companyRequestScope.ts', bindings, 'useCompanyRequestSession');
   const event = (target: string) => {
@@ -33,7 +42,43 @@ test('server scope loads branch settings while preserving the authenticated head
   const f = fixture(); const before = JSON.stringify(f.session);
   const scoped = await f.scope(f.event('branch'));
   assert.equal(scoped.data.companyId, 'branch'); assert.equal(scoped.data.billPrefix, 'BRANCH');
+  assert.equal(scoped.data.showProductCollection, false);
+  assert.equal((await f.scope(f.event('head'))).data.showProductCollection, true);
   assert.equal(JSON.stringify(f.session), before);
+});
+
+test('the company mutation permits the selected store’s Collection toggle and rejects other nested preference changes', async () => {
+  const writes: any[] = [];
+  const client = {
+    company: { update: async (args: any) => { writes.push(args); } },
+    generalPreference: { findUnique: async ({ where }: any) => ({ companyId: where.companyId_pageName_key.companyId }) },
+    $transaction: async (run: (db: any) => Promise<any>) => run(client),
+  };
+  const { scopeOrganizationModelReads } = load('server/utils/organizationModelScope.ts', {
+    z, createError, productCollectionPreference,
+    appendCompanyWhere: (where: any, cap: any) => ({ ...where, AND: [cap] }),
+    Prisma: { dmmf: { datamodel: { models: [
+      { name: 'Company', fields: [{ name: 'generalPreferences', kind: 'object', type: 'GeneralPreference', isList: true }] },
+      { name: 'GeneralPreference', fields: [{ name: 'companyId', kind: 'scalar' }] },
+    ] } } },
+  }, 'scopeOrganizationModelReads');
+  const scoped = scopeOrganizationModelReads(client, 'head', ['head', 'branch']);
+  const mutation = (id = 'branch', preferenceCompany = id, update = { value: false, active: true }) => ({
+    where: { id },
+    data: { generalPreferences: { upsert: {
+      where: { companyId_pageName_key: { companyId: preferenceCompany, ...productCollectionPreference } },
+      create: { ...productCollectionPreference, value: false },
+      update,
+    } } },
+  });
+  await scoped.company.update(mutation());
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].where.id, 'branch');
+  assert.equal(writes[0].data.generalPreferences.upsert.update.value, false);
+  await assert.rejects(scoped.company.update(mutation('branch', 'head')), { statusCode: 409 });
+  await assert.rejects(scoped.company.update(mutation('foreign')), { statusCode: 403 });
+  await assert.rejects(scoped.company.update(mutation('branch', 'branch', { value: false, active: true, pageName: 'quotes' } as any)), { statusCode: 409 });
+  assert.equal(writes.length, 1);
 });
 
 test('an already logged-in branch reads current settings instead of its old cookie snapshot', async () => {

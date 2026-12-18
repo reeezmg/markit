@@ -7,6 +7,7 @@ import { useUpdateCompany } from '~/lib/hooks/company';
 
 import { billingUnitOptions, billingUnitSelectOptions, normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units'
 import { normalizeSizeLabels, sizeLabelSuggestions } from '~/utils/size-labels'
+import { productCollectionPreference } from '~/utils/product-collection-preference'
 import type { ProductCustomFieldDef, ProductCustomFieldScope } from '~/apps/erp/features/products/shared/composables/useProductCustomFields'
 
 
@@ -50,6 +51,7 @@ const productDimensionFlag = ref(false)
 const sizeDimensionFlag = ref(false)
 const savedProductDimensionFlag = ref(false)
 const savedSizeDimensionFlag = ref(false)
+const showCollection = ref(useAuth().session.value?.showProductCollection !== false)
 async function loadDimensionFlags() {
   try {
     const res: any = await $fetch('/api/product-inputs')
@@ -101,6 +103,7 @@ const isInputsChanged = computed(() =>
   variantInputs.some(input => input.value !== useAuth().session.value?.variantInputs?.[input.key]) ||
   JSON.stringify(savedBillingUnits.value) !== JSON.stringify(normalizeBillingUnits(useAuth().session.value?.variantInputs?.unit)) ||
   JSON.stringify(savedSizeLabels.value) !== JSON.stringify(normalizeSizeLabels(useAuth().session.value?.variantInputs?.sizeLabels)) ||
+  showCollection.value !== (useAuth().session.value?.showProductCollection !== false) ||
   productDimensionFlag.value !== savedProductDimensionFlag.value || sizeDimensionFlag.value !== savedSizeDimensionFlag.value
 )
 
@@ -111,6 +114,10 @@ const onInputChange = async () => {
     if (!navigator.onLine) {
       throw createError({ statusCode: 0, statusMessage: 'No internet connection' })
     }
+    const session = useAuth().session.value
+    const companyId = session?.companyId
+    if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Select a company before saving product inputs' })
+    const collectionVisible = showCollection.value
     const productinputData = { ...Object.fromEntries(productInputs.map(input => [input.key, input.value])), dimension: productDimensionFlag.value }
     const variantinputData = {
       ...Object.fromEntries(variantInputs.map(input => [input.key, input.value])),
@@ -120,10 +127,17 @@ const onInputChange = async () => {
     }
 
     await UpdateCompany.mutateAsync({
-      where: { id: useAuth().session.value?.companyId },
+      where: { id: companyId },
       data: {
         productinput: { upsert: { create: productinputData, update: productinputData } },
         variantinput: { upsert: { create: variantinputData, update: variantinputData } },
+        ...(collectionVisible !== (session.showProductCollection !== false) && {
+          generalPreferences: { upsert: {
+            where: { companyId_pageName_key: { companyId, ...productCollectionPreference } },
+            create: { ...productCollectionPreference, value: collectionVisible },
+            update: { value: collectionVisible, active: true },
+          } },
+        }),
       },
     })
     await updateSession(productinputData, variantinputData)
@@ -311,6 +325,10 @@ const saveFields = async () => {
           >
             <label class="text-sm font-medium">{{ input.label }}</label>
             <UCheckbox v-model="input.value" />
+          </div>
+          <div class="flex items-center justify-between border px-3 py-2 rounded-md">
+            <label for="product-collection-input" class="text-sm font-medium">Collection</label>
+            <UCheckbox id="product-collection-input" v-model="showCollection" />
           </div>
           <div class="flex items-center justify-between border px-3 py-2 rounded-md">
             <label class="text-sm font-medium">Product Dimension</label>

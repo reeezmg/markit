@@ -3,6 +3,7 @@ import { prisma } from '~/server/prisma';
 import { findAuthorizedBranches } from './organizationAccess';
 import { normalizeBillingUnits } from '~/apps/erp/features/erp/billing/shared/utils/billing-units';
 import { normalizeSizeLabels } from '~/utils/size-labels';
+import { productCollectionPreference } from '~/utils/product-collection-preference';
 import { loadSelectedAccounts } from './selected-accounts';
 
 /** Authorization always starts from the authenticated company, never from a form selection. */
@@ -58,9 +59,12 @@ export async function requireRequestCompanyId(event: H3Event): Promise<string> {
 
 export async function companySettings(companyId: string) {
   const c = await prisma.company.findUniqueOrThrow({ where: { id: companyId },
-    include: { address: true, pipeline: true, productinput: true, variantinput: true } });
+    include: {
+      address: true, pipeline: true, productinput: true, variantinput: true,
+      generalPreferences: { where: { ...productCollectionPreference, active: true }, select: { value: true } },
+    } });
   const purchase = await prisma.expenseCategory.findFirst({ where: { companyId, name: 'Purchase' }, select: { id: true } });
-  const { id, name, type, phone, productinput, variantinput, pipeline, address, ...fields } = c;
+  const { id, name, type, phone, productinput, variantinput, pipeline, address, generalPreferences, ...fields } = c;
   // Only presentation/entry settings belong in the form context (no integration credentials).
   const keys = ['logo', 'currency', 'plan', 'isTaxIncluded', 'isCostIncluded', 'isUserTrackIncluded',
     'isAiImage', 'pointsValue', 'closingDate', 'openTime', 'closeTime', 'gstin', 'billPrefix',
@@ -74,6 +78,7 @@ export async function companySettings(companyId: string) {
     companyId: id, companyName: name, companyType: type, companyPhone: phone,
     selectedAccounts: await loadSelectedAccounts(id),
     address, pipelineId: pipeline?.id, purchaseExpenseCategoryId: purchase?.id,
+    showProductCollection: generalPreferences[0]?.value !== false,
     productInputs: productinput ? { name: productinput.name, brand: productinput.brand,
       category: productinput.category, subcategory: productinput.subcategory, description: productinput.description } : undefined,
     variantInputs: variantinput ? { name: variantinput.name, code: variantinput.code,

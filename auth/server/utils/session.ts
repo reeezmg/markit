@@ -74,6 +74,7 @@ export type AuthSession = {
     bank?: number;
     openingCashDate?: string | null;
     openingBankDate?: string | null;
+    showProductCollection?: boolean;
     productInputs?: {
         name: boolean;
         brand: boolean;

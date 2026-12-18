@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
 import { ref } from 'vue';
+import { productCollectionPreference } from '../utils/product-collection-preference';
 
 const handlers = [
   ['onNameUpdate', 'isUpdatingName'], ['onContactDetailsSave', 'isUpdatingContact'],
@@ -66,17 +67,36 @@ for(const failed of [false,true])test(`product input settings: ${failed?'rejects
   productInputs:[{key:'brand',value:false}],variantInputs:[{key:'qty',value:false}],
   savedBillingUnits:ref(['Nos','Kg']),savedSizeLabels:ref(['Size','Shade']),
   productDimensionFlag:ref(true),sizeDimensionFlag:ref(true),
+  showCollection:ref(false),productCollectionPreference,
  });t.after(current.resolve);
  const save=current.run();assert.equal(current.writes.length,1);assert.equal(current.notices.length,0);assert.equal(current.sessions.length,0);
  const data=current.writes[0].data;
  assert.deepEqual(data.productinput.upsert.create,{brand:false,dimension:true});
  assert.deepEqual(data.variantinput.upsert.create,{qty:false,unit:['Nos','Kg'],sizeLabels:['Size','Shade'],sizeDimension:true});
+ assert.deepEqual(data.generalPreferences.upsert,{
+   where:{companyId_pageName_key:{companyId:'fixture-company',pageName:'product-inputs',key:'collection'}},
+   create:{pageName:'product-inputs',key:'collection',value:false},
+   update:{value:false,active:true},
+ });
+ current.context.showCollection.value=true;
+ assert.equal(data.generalPreferences.upsert.update.value,false);
  current.context.productDimensionFlag.value=false;current.context.sizeDimensionFlag.value=false;
  current.run();assert.equal(current.writes.length,1);
  if(failed)current.reject(Object.assign(new Error('fixture rejection'),{statusMessage:'fixture rejection'}));else current.resolve();
  await save;assert.equal(current.context.isUpdatingInputs.value,false);assert.equal(current.notices.length,1);
  assert.equal(current.notices[0].color==='red',failed);assert.equal(current.sessions.length,failed?0:1);
  if(!failed){assert.equal(current.context.savedProductDimensionFlag.value,true);assert.equal(current.context.savedSizeDimensionFlag.value,true);}
+});
+
+test('default Collection visibility does not overwrite a preference during an unrelated save', async () => {
+ const current = harness('onInputChange', false, 'apps/erp/features/erp/settings/components/ErpProductsSettings.vue', {
+  productInputs:[],variantInputs:[],savedBillingUnits:ref(['Nos']),savedSizeLabels:ref(['Size']),
+  productDimensionFlag:ref(false),sizeDimensionFlag:ref(false),showCollection:ref(true),productCollectionPreference,
+ });
+ const save = current.run();
+ assert.ok(!('generalPreferences' in current.writes[0].data));
+ current.resolve();
+ await save;
 });
 
 test('account settings retry clears stale errors and merges only the edited mapping section',async()=>{

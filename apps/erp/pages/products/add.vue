@@ -1772,6 +1772,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                         :editCategory="selectedProduct?.categoryId"
                         :editSubcategory="selectedProduct?.subcategoryId"
                         :editCollection="selectedProduct?.collectionId"
+                        :show-collection="useAuth().session.value?.showProductCollection !== false"
                         :editDimensionId="selectedProduct?.dimensionId"
                         :editCustomFields="selectedProduct?.customFields"
           :editServiceConfigurationIds="selectedProduct?.serviceConfigurationIds"

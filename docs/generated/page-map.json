@@ -4,7 +4,7 @@
   "counts": {
     "pages": 203,
     "apiHandlers": 488,
-    "sourceFiles": 1300
+    "sourceFiles": 1301
   },
   "pages": [
     {
@@ -6479,6 +6479,7 @@
         "utils/load-label-variables.client.ts",
         "utils/load-print-template.client.ts",
         "utils/load-receipt-table.client.ts",
+        "utils/product-collection-preference.ts",
         "utils/receipt-finishing.ts",
         "utils/receipt-summary.ts",
         "utils/sales-workflow.ts",
@@ -6683,6 +6684,7 @@
         "server/utils/shipping/zip.ts",
         "server/utils/source-save-request.ts",
         "utils/account-defaults.ts",
+        "utils/product-collection-preference.ts",
         "utils/receipt-summary.ts",
         "utils/sales-workflow.ts",
         "utils/size-labels.ts"
@@ -7225,6 +7227,7 @@
         "server/utils/selected-accounts.ts",
         "server/utils/source-save-request.ts",
         "utils/account-defaults.ts",
+        "utils/product-collection-preference.ts",
         "utils/receipt-summary.ts",
         "utils/sales-workflow.ts",
         "utils/size-labels.ts"
@@ -36439,6 +36442,10 @@
     ],
     "utils/system-printer.ts": [
       "products/index"
+    ],
+    "utils/product-collection-preference.ts": [
+      "erp/settings",
+      "products/add"
     ]
   },
   "unresolvedImports": [],
@@ -37734,6 +37741,7 @@
     "utils/load-receipt-table.client.ts",
     "utils/model-request-fetch.ts",
     "utils/no-tax-receipt.ts",
+    "utils/product-collection-preference.ts",
     "utils/receipt-finishing.ts",
     "utils/receipt-summary.ts",
     "utils/routeHelper.ts",

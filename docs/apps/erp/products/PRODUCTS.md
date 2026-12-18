@@ -181,6 +181,8 @@ Product creation does NOT use ZenStack or Prisma — it uses raw SQL (`pg` pool)
 #### `apps/erp/pages/products/add.vue` — Add Product
 Multi-section form with purchase info at top.
 
+The **Collection** switch in [ERP Settings → Products](<../../../shared/settings/SETTINGS.md#current-product-settings-page>) controls whether Add Product shows the Collection field and its quick-create option for the selected company. The field is visible by default. Hiding it preserves collection assignments on existing products.
+
 **Sub-components used:** `AddProduct/TopBar`, `AddProduct/Create`, `AddProduct/Variants`, `AddProduct/Media`, `AddProduct/Live`, `AddProduct/linkList`, `AddProduct/Table`
 
 **Deferred "stage then batch-save" model (current):** "Add Product" does **not** write to the DB. It uploads images to S3 (uuids only) and stages a fully self-contained product object. New-product drafts persist `stagedProducts` and `existingProducts` through `useProductDraft` in `localStorage['product_drafts:' + companyId]`; existing-PO additions have separate local state. The left `AddProduct/Table` renders this list directly. Edit/delete of a not-yet-saved product are local array operations. On **Save**, one call to `POST /api/products/save-batch` writes staged products + variants + items and selected existing-product links in a single transaction (+ optional new PO), and returns created products with trigger-generated barcodes. Staged products and selections are cleared only after success; failures keep them for retry. The save uses a constant number of SQL round trips regardless of product count.
