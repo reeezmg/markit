@@ -14,6 +14,7 @@
     "../apps/erp/pages/receipt/[id].vue", "../pages/settings/printer.vue",
     "../components/PrintTemplateReceipt.vue", "../composables/usePrintBill.ts",
     "../apps/erp/features/products/shared/components/PrintTemplateLabels.vue", "../apps/erp/features/products/shared/components/BarcodeComponent.vue",
+    "../apps/erp/features/products/index/components/ProductListPrintModal.vue",
     "../composables/useWebUsbPrinter.ts",
     "../components/ThermalReceipt.vue", "../types/webusb.d.ts",
     "../server/api/settings/print-templates.get.ts", "../server/api/settings/print-templates.put.ts",

@@ -1,5 +1,9 @@
 <!doctype html><html><body><pre id="result">RUNNING</pre><script type="module">
 import {prepareDesignerImage} from '../apps/erp/features/print-design/shared/utils/designer-image.client.ts';
+import {createApp, h, nextTick} from 'vue';
+import PrintTemplateLabels from '../apps/erp/features/products/shared/components/PrintTemplateLabels.vue';
+import ProductListPrintModal from '../apps/erp/features/products/index/components/ProductListPrintModal.vue';
+import {productLabelJobs} from '../apps/erp/features/products/index/utils/product-label-jobs.ts';
 import {classicReceiptTemplate,defaultTemplate} from '../apps/erp/features/print-design/shared/utils/print-templates.ts';
 import {resizePrintPaper} from '../apps/erp/features/print-design/shared/utils/print-paper.ts';
 import {renderPrintTemplate,renderedTemplatePDF,renderedTemplatePages,templatePrintBytes} from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts';
@@ -7,6 +11,8 @@ import {receiptPhotoFixture} from './receipt-photo-fixture.ts';
 import {createLabelSheetPDF, printSheetLabels} from '../utils/print-sheet-labels.client.ts';
 import {printNormalLabels, printNormalReceipt} from '../utils/print-normal-printer.client.ts';
 import {defaultLabelSheet, sheetLayout} from '../utils/label-sheet.ts';
+import {cachePrintSettings} from '../utils/load-print-template.client.ts';
+import {saveSystemPrinters} from '../utils/system-printer.ts';
 const check=(v,m)=>{if(!v)throw Error(m)};
 const logs={push:(s)=>document.getElementById('result').textContent+='\n'+s};
 try{
@@ -90,6 +96,158 @@ const classicRender=await renderPrintTemplate(classic,data);
   check(printed.querySelector('style').textContent.includes('size:210mm 297mm'), 'Normal receipt printer did not use A4');
   logs.push('PASS normal label and receipt printing on A4');
   logs.push('PASS A4 and ISO B5 label grids, physical spacing, full sheets and overflow quantities');
+
+  const companyId = 'sheet-preview-fixture';
+  const stock = { ...defaultLabelSheet, output: 'Custom', width: 115, height: 95, top: 9, gapY: 4 };
+  const selected = { ...label, labelSheet: stock };
+  const saveLabel = design => cachePrintSettings(companyId, { version: 1, labelId: design.id, receiptId: null, templates: [design] });
+  saveLabel(selected);
+  saveSystemPrinters({ receipt: false, barcode: true });
+  const items = Array.from({ length: 5 }, (_, index) => ({ ...data, companyId, productName: 'Product ' + index }));
+  const container = document.createElement('div');
+  container.style.width = '300px';
+  document.body.append(container);
+  function mount() {
+    const app = createApp(PrintTemplateLabels, { items, size: '50x38mm' });
+    app.component('UButton', { setup: (_props, { slots }) => () => h('button', slots.default?.()) });
+    app.component('UInput', {
+      props: ['modelValue'],
+      emits: ['update:modelValue'],
+      setup: (props, { emit }) => () => h('input', {
+        value: props.modelValue,
+        onInput: event => emit('update:modelValue', Number(event.target.value)),
+      }),
+    });
+    const preview = app.mount(container);
+    return { app, preview };
+  }
+  const settle = async (preview) => {
+    for (let attempt = 0; attempt < 60 && !preview.canPrint; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    check(preview.canPrint, 'Preview did not render: ' + container.innerText);
+  };
+  const button = text => [...container.querySelectorAll('button')].find(el => el.textContent.trim() === text);
+  const slots = () => [...container.querySelectorAll('.sheet-position')];
+  const used = () => slots().map(slot => slot.getAttribute('aria-pressed') === 'true');
+  const art = () => slots().flatMap(slot => slot.querySelector('img')?.src ?? []);
+  const add = async () => { button('Skip positions').click(); await nextTick(); };
+  let mounted = mount();
+  await settle(mounted.preview);
+  check(slots().length === 4 && container.innerText.includes('115 × 95 mm'), 'Preview did not use the selected sheet');
+  const previewRect = container.querySelector('.label-sheet').getBoundingClientRect();
+  check(previewRect.width <= 300 && Math.abs(previewRect.width / previewRect.height - 115 / 95) < .01, 'Sheet aspect ratio did not fit the modal');
+  await add();
+  check(used().join() === 'true,false,false,false', 'The default skip did not start at position 1');
+  const startInput = container.querySelector('input');
+  startInput.value = 3;
+  startInput.dispatchEvent(new Event('input', { bubbles: true }));
+  await add();
+  check(used().join() === 'true,false,true,false', 'Could not skip a position in the middle');
+  const firstPageArt = art();
+  button('Next').click(); await nextTick();
+  check(used().every(value => !value), 'Page one skips leaked onto page two');
+  slots()[1].click(); await nextTick();
+  slots()[3].click(); await nextTick();
+  check(container.innerText.includes('Page 2 of 3'), 'Skipped positions should spill copies onto a new sheet');
+  const secondPageArt = art();
+  button('Next').click(); await nextTick();
+  const thirdPageArt = art();
+  await mounted.preview.printSheet();
+  const printedPages = [...printed.querySelectorAll('section')].map(section => [...section.children]);
+  check(JSON.stringify(printedPages.map(page => page.map(image => image.src))) === JSON.stringify([firstPageArt, secondPageArt, thirdPageArt]), 'The printed artwork or page order differed from the preview');
+  const coordinates = printedPages.map(page => page.map(image => [image.style.left, image.style.top]));
+  check(JSON.stringify(coordinates) === JSON.stringify([[['57mm', '9mm'], ['57mm', '51mm']], [['5mm', '9mm'], ['5mm', '51mm']], [['5mm', '9mm']]]), 'Print did not leave the same positions unprinted');
+  mounted.app.unmount();
+  mounted = mount(); await settle(mounted.preview);
+  check(used().join() === 'true,false,true,false', 'Page one skips were not restored');
+  button('Next').click(); await nextTick();
+  check(used().join() === 'false,true,false,true', 'Page two skips were not restored');
+  button('Clear page skips').click(); await nextTick();
+  check(used().every(value => !value) && container.innerText.includes('Page 2 of 2'), 'Reset did not clear and repaginate this sheet');
+  mounted.app.unmount();
+  saveLabel({ ...selected, labelSheet: { ...stock, fill: true } });
+  mounted = mount(); await settle(mounted.preview);
+  check(used().join() === 'true,false,true,false' && container.innerText.includes('Page 1 of 5'), 'Fill should preserve skips for the same sheet layout');
+  check(art().length === 2 && art()[0] === art()[1], 'Fill should repeat the same label in the available slots');
+  mounted.app.unmount();
+  saveLabel(label);
+  mounted = mount(); await settle(mounted.preview);
+  check(container.innerText.includes('A4 sheet') && used().every(value => !value), 'Normal printer did not preview its separate A4 layout');
+  mounted.app.unmount();
+  saveSystemPrinters({ receipt: false, barcode: false });
+  mounted = mount(); await settle(mounted.preview);
+  check(!slots().length && (await mounted.preview.printSheet()) === false, 'Roll preview applied sheet-only behavior');
+  mounted.app.unmount();
+  container.remove();
+  logs.push('PASS product preview, per-page skips, print coordinates, persistence and roll routing');
+
+  const catalog = [
+    { id: 'first', companyId, company: { name: 'Main store' }, name: 'First product', variants: [
+      { name: 'Blue', code: 'V1', sprice: 120, dprice: 100, sizeLabel: 'Size', items: [
+        { id: 'blue-s', size: 'S', barcode: '11111111', qty: 2 },
+        { id: 'blue-m', size: 'M', barcode: '11111112', qty: 0 },
+      ] },
+      { name: 'Green', sprice: 90, items: [{ id: 'green-s', size: 'S', barcode: '11111113', qty: 1 }] },
+    ] },
+    { id: 'second', companyId, name: 'Second product', variants: [
+      { name: 'Red', sprice: 140, items: [{ id: 'red-m', size: 'M', barcode: '22222222', qty: 1 }] },
+    ] },
+    { id: 'branch-item', companyId: 'branch-fixture', company: { name: 'Branch' }, name: 'Branch product', variants: [
+      { name: 'Jane', sprice: 140, items: [{ id: 'branch-m', barcode: '33333333', qty: 1 }] },
+    ] },
+  ];
+  check(productLabelJobs(catalog.slice(0, 1))[0].labels.map(label => label.itemId).join() === 'blue-s,blue-s,green-s', 'A row must include all stocked variants and quantities');
+  const jobs = productLabelJobs(catalog);
+  check(jobs.length === 2 && jobs[0].labels.length === 4 && jobs[1].labels.length === 1 && jobs[0].labels[0].dprice === 100,
+    'Bulk selection did not preserve copies, price, and store grouping');
+  saveLabel({ ...selected, labelSheet: { ...stock, output: 'A5' } });
+  cachePrintSettings('branch-fixture', { version: 1, receiptId: null, labelId: selected.id, templates: [{ ...selected, labelSheet: { ...stock, output: 'Letter' } }] });
+  const requestedStores = [];
+  const notices = [];
+  Object.assign(globalThis, {
+    useCompanyScope: () => ({ fetch: async (_url, { query }) => {
+      requestedStores.push(query.companyId);
+      return { printerLabelSize: '50x38mm', variantInputs: { sizeLabels: ['Size'] } };
+    } }),
+    useSizeLabel: () => ({ labelFor: item => item.sizeLabel }),
+    useToast: () => ({ add: notice => notices.push(notice.title) }),
+  });
+  const printModal = createApp(ProductListPrintModal, { modelValue: true, jobs });
+  printModal.component('UModal', { setup: (_, { slots }) => () => h('div', slots.default?.()) });
+  printModal.component('UCard', { setup: (_, { slots }) => () => h('section', [...slots.header(), ...slots.default(), ...slots.footer()]) });
+  printModal.component('UButton', { setup: (_, { slots }) => () => h('button', slots.default?.()) });
+  printModal.component('USelect', {
+    props: ['modelValue', 'options'],
+    emits: ['update:modelValue'],
+    setup: (props, { emit }) => () => h('select', {
+      value: props.modelValue, onChange: event => emit('update:modelValue', event.target.value),
+    }, props.options.map(option => h('option', { value: option.value }, option.label))),
+  });
+  const waitFor = async (condition, message) => {
+    for (let attempt = 0; attempt < 60 && !condition(); attempt++) await new Promise(resolve => setTimeout(resolve, 50));
+    check(condition(), message);
+  };
+  document.body.append(container);
+  printModal.mount(container);
+  await waitFor(() => button('Print this store') && !button('Print this store').disabled, 'Bulk print preview was unavailable');
+  check(container.innerText.includes('A5 sheet') && container.innerText.includes('4 labels'), 'Bulk modal did not load all selected rows into their store sheet');
+  slots()[0].click(); await nextTick();
+  const bulkPreview = art();
+  printed = undefined;
+  button('Print this store').click();
+  await waitFor(() => !!printed, 'Bulk preview did not send a print job');
+  check(JSON.stringify([...printed.images].map(image => image.src)) === JSON.stringify(bulkPreview) &&
+    printed.images[0].style.left === '57mm', 'Bulk output did not match the preview skips and selected rows');
+  await waitFor(() => notices.includes('Print job sent'), 'Bulk print did not finish');
+  const select = container.querySelector('select');
+  select.value = 'branch-fixture';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await waitFor(() => container.innerText.includes('Letter sheet'), 'Switching stores did not load the branch design');
+  check(container.innerText.includes('1 label') && requestedStores.join() === companyId + ',branch-fixture', 'The second store did not keep its own job and settings');
+  printModal.unmount();
+  container.remove();
+  logs.push('PASS product-row and bulk label jobs use the shared preview with store-scoped designs');
 
 document.getElementById('result').textContent+='\nALL PASSED';
 }catch(e){document.getElementById('result').textContent+='\nFAILED: '+e.stack}

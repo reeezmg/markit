@@ -4,7 +4,7 @@
   "counts": {
     "pages": 203,
     "apiHandlers": 488,
-    "sourceFiles": 1298
+    "sourceFiles": 1300
   },
   "pages": [
     {
@@ -8132,8 +8132,10 @@
         "apps/erp/pages/products.vue"
       ],
       "directDependencies": [
+        "apps/erp/features/products/index/components/ProductListPrintModal.vue",
         "apps/erp/features/products/index/components/ProductsLinkPurchaseOrderModal.vue",
         "apps/erp/features/products/index/composables/useLocalStorageRef.ts",
+        "apps/erp/features/products/index/utils/product-label-jobs.ts",
         "apps/erp/features/products/shared/components/AddProductMedia.vue",
         "apps/erp/stores/productsTableStore.ts",
         "components/CompanyFormField.vue",
@@ -8150,24 +8152,57 @@
         "lib/company-hooks/variant.ts"
       ],
       "frontendDependencies": [
+        "apps/erp/features/erp/billing/shared/utils/bill-credit.ts",
+        "apps/erp/features/erp/billing/shared/utils/invoice-flow.ts",
+        "apps/erp/features/erp/quotes/shared/utils/quote-document.ts",
+        "apps/erp/features/erp/sales/shared/utils/document-notes.ts",
+        "apps/erp/features/erp/sales/shared/utils/document-table.ts",
+        "apps/erp/features/print-design/shared/utils/designer-presentation.ts",
+        "apps/erp/features/print-design/shared/utils/designer-rules.ts",
+        "apps/erp/features/print-design/shared/utils/label-barcode.ts",
+        "apps/erp/features/print-design/shared/utils/label-variables.ts",
+        "apps/erp/features/print-design/shared/utils/print-codes.ts",
+        "apps/erp/features/print-design/shared/utils/print-paper.ts",
+        "apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts",
+        "apps/erp/features/print-design/shared/utils/print-templates.ts",
+        "apps/erp/features/print-design/shared/utils/receipt-table.ts",
+        "apps/erp/features/products/index/components/ProductListPrintModal.vue",
         "apps/erp/features/products/index/components/ProductsLinkPurchaseOrderModal.vue",
         "apps/erp/features/products/index/composables/useLocalStorageRef.ts",
+        "apps/erp/features/products/index/utils/product-label-jobs.ts",
         "apps/erp/features/products/shared/components/AddProductMedia.vue",
+        "apps/erp/features/products/shared/components/BarcodeComponent.vue",
+        "apps/erp/features/products/shared/components/PrintTemplateLabels.vue",
         "apps/erp/stores/productsTableStore.ts",
         "components/CompanyControlPlacement.vue",
         "components/CompanyFormField.vue",
         "components/CompanyTableFilter.vue",
         "composables/aws.ts",
         "composables/prepareFileForApiUpload.ts",
+        "composables/printCommands.ts",
         "composables/useCompanyScope.ts",
         "composables/useModelCache.ts",
         "composables/useOrganizationActions.ts",
+        "composables/usePrintBill.ts",
+        "composables/useReceiptPrinter.ts",
+        "composables/useSizeLabel.ts",
+        "composables/useWebUsbPrinter.ts",
         "lib/company-hooks/category.ts",
         "lib/company-hooks/item.ts",
         "lib/company-hooks/product.ts",
         "lib/company-hooks/subcategory.ts",
         "lib/company-hooks/variant.ts",
-        "utils/companyWhere.ts"
+        "utils/companyWhere.ts",
+        "utils/label-sheet.ts",
+        "utils/load-label-variables.client.ts",
+        "utils/load-print-template.client.ts",
+        "utils/load-receipt-table.client.ts",
+        "utils/print-normal-printer.client.ts",
+        "utils/print-sheet-labels.client.ts",
+        "utils/receipt-finishing.ts",
+        "utils/receipt-summary.ts",
+        "utils/size-labels.ts",
+        "utils/system-printer.ts"
       ],
       "apiReferences": [
         "/api/auth/accessible-companies",
@@ -8178,7 +8213,9 @@
         "/api/purchaseorder/options",
         "/api/r2/delete",
         "/api/r2/signed-url",
-        "/api/r2/upload"
+        "/api/r2/upload",
+        "/api/settings/label-variables",
+        "/api/settings/print-templates"
       ],
       "apiHandlers": [
         "apps/erp/server/api/discount/apply.post.ts",
@@ -8191,7 +8228,11 @@
         "server/api/organization/transfer.post.ts",
         "server/api/r2/delete.post.ts",
         "server/api/r2/signed-url.post.ts",
-        "server/api/r2/upload.post.ts"
+        "server/api/r2/upload.post.ts",
+        "server/api/settings/label-variables.get.ts",
+        "server/api/settings/label-variables.post.ts",
+        "server/api/settings/print-templates.get.ts",
+        "server/api/settings/print-templates.put.ts"
       ],
       "serverDependencies": [
         "apps/connect/features/connect/shell/utils/connect-access.ts",
@@ -8201,12 +8242,21 @@
         "apps/erp/features/after-sales/shared/utils/customer-product-numbering.ts",
         "apps/erp/features/erp/billing/shared/utils/bill-credit.ts",
         "apps/erp/features/erp/billing/shared/utils/billing-units.ts",
+        "apps/erp/features/erp/sales/shared/utils/document-table.ts",
+        "apps/erp/features/print-design/shared/utils/designer-presentation.ts",
+        "apps/erp/features/print-design/shared/utils/designer-rules.ts",
+        "apps/erp/features/print-design/shared/utils/label-barcode.ts",
+        "apps/erp/features/print-design/shared/utils/label-variables.ts",
+        "apps/erp/features/print-design/shared/utils/print-codes.ts",
+        "apps/erp/features/print-design/shared/utils/print-templates.ts",
         "apps/erp/server/features/after-sales/shared/after-sales-lifecycle.ts",
         "apps/erp/server/features/after-sales/shared/customer-product-numbering.ts",
         "apps/erp/server/features/distributor/shared/purchase-accounting-update.ts",
         "apps/erp/server/features/distributor/shared/purchase-order-source.ts",
         "apps/erp/server/features/distributor/shared/purchase-order-totals.ts",
         "apps/erp/server/features/erp/billing/bill-receipts.ts",
+        "apps/erp/server/features/print-design/shared/labelVariables.ts",
+        "apps/erp/server/features/print-design/shared/printTemplateSettings.ts",
         "apps/finance/server/features/accountant/shared/context.ts",
         "apps/finance/server/features/accountant/shared/router.ts",
         "apps/payroll/server/features/users/shared/user-ledger.ts",
@@ -8225,6 +8275,8 @@
         "server/utils/sales-workflow.ts",
         "server/utils/selected-accounts.ts",
         "server/utils/source-save-request.ts",
+        "utils/label-sheet.ts",
+        "utils/receipt-summary.ts",
         "utils/sales-workflow.ts",
         "utils/size-labels.ts"
       ]
@@ -29252,6 +29304,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "quote/[token]",
       "receipt/[id]",
@@ -29378,6 +29431,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "quote/[token]",
       "receipt/[id]",
@@ -29504,6 +29558,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "quote/[token]",
       "receipt/[id]",
@@ -29540,6 +29595,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29694,6 +29750,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29731,6 +29788,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29798,6 +29856,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29835,6 +29894,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29872,6 +29932,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -29909,6 +29970,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -30508,6 +30570,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "products/stocks/index",
       "quote/[token]",
@@ -31622,6 +31685,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]"
     ],
@@ -32753,6 +32817,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -32768,6 +32833,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -32803,6 +32869,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "reports/daily"
     ],
@@ -32816,6 +32883,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "reports/daily"
     ],
@@ -32829,6 +32897,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "reports/daily"
     ],
@@ -32847,6 +32916,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "reports/daily"
     ],
@@ -32866,6 +32936,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -32881,6 +32952,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -32896,6 +32968,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -32911,6 +32984,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33027,6 +33101,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33042,6 +33117,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33065,6 +33141,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33080,6 +33157,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33102,6 +33180,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33117,6 +33196,7 @@
       "print-design/[kind]/[id]",
       "products/add",
       "products/edit/[id]",
+      "products/index",
       "products/purchase",
       "receipt/[id]",
       "reports/daily"
@@ -33838,7 +33918,8 @@
     ],
     "apps/erp/features/print-design/shared/utils/print-paper.ts": [
       "erp/settings",
-      "print-design/[kind]/[id]"
+      "print-design/[kind]/[id]",
+      "products/index"
     ],
     "apps/erp/features/print-design/shared/utils/receipt-tool-template.ts": [
       "erp/settings",
@@ -34541,10 +34622,12 @@
     ],
     "apps/erp/features/products/shared/components/BarcodeComponent.vue": [
       "products/add",
+      "products/index",
       "products/purchase"
     ],
     "apps/erp/features/products/shared/components/PrintTemplateLabels.vue": [
       "products/add",
+      "products/index",
       "products/purchase"
     ],
     "lib/company-hooks/brand.ts": [
@@ -36338,6 +36421,24 @@
     ],
     "pages/terms.vue": [
       "terms/index"
+    ],
+    "apps/erp/features/products/index/components/ProductListPrintModal.vue": [
+      "products/index"
+    ],
+    "apps/erp/features/products/index/utils/product-label-jobs.ts": [
+      "products/index"
+    ],
+    "utils/label-sheet.ts": [
+      "products/index"
+    ],
+    "utils/print-normal-printer.client.ts": [
+      "products/index"
+    ],
+    "utils/print-sheet-labels.client.ts": [
+      "products/index"
+    ],
+    "utils/system-printer.ts": [
+      "products/index"
     ]
   },
   "unresolvedImports": [],
@@ -36578,8 +36679,10 @@
     "apps/erp/features/products/add/composables/useProductDraft.ts",
     "apps/erp/features/products/categories/shared/components/AddCategoryLive.vue",
     "apps/erp/features/products/categories/shared/components/AddCategorySubcategory.vue",
+    "apps/erp/features/products/index/components/ProductListPrintModal.vue",
     "apps/erp/features/products/index/components/ProductsLinkPurchaseOrderModal.vue",
     "apps/erp/features/products/index/composables/useLocalStorageRef.ts",
+    "apps/erp/features/products/index/utils/product-label-jobs.ts",
     "apps/erp/features/products/shared/components/AddCategoryCreate.vue",
     "apps/erp/features/products/shared/components/AddProductCreate.vue",
     "apps/erp/features/products/shared/components/AddProductLinkList.vue",

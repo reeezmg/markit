@@ -1,5 +1,5 @@
 <template>
-    <PrintTemplateLabels v-if="!originalLabels" :items="barcodes" @original="originalLabels = true" />
+    <PrintTemplateLabels v-if="!originalLabels" ref="preview" :items="barcodes" :size="size" @original="originalLabels = true" />
     <div v-else class="barcode-container">
       <div v-for="item in barcodes" :key="item.barcode" class="barcode-item">
         <svg :ref="el => setBarcode(el, item.barcode)"></svg>
@@ -16,8 +16,9 @@
   </template>
   
   <script setup lang="ts">
-  import { onMounted, watch, ref } from "vue";
+  import { computed, onMounted, watch, ref } from "vue";
   import JsBarcode from "jsbarcode";
+  import PrintTemplateLabels from "./PrintTemplateLabels.vue";
   
   // Define the TypeScript interface
   interface BarcodeItem {
@@ -34,9 +35,12 @@
   }
 
   // Define props
-  const props = defineProps<{ barcodes: BarcodeItem[] }>();
+  const props = withDefaults(defineProps<{ barcodes: BarcodeItem[]; size?: string }>(), { size: '' });
+  const preview = ref<InstanceType<typeof PrintTemplateLabels>>();
   const originalLabels = ref(false);
-  watch(() => props.barcodes, () => { originalLabels.value = false; }, { deep: true });
+  watch(() => [props.barcodes, props.size], () => { originalLabels.value = false; }, { deep: true });
+  const canPrint = computed(() => props.barcodes.length > 0 && (originalLabels.value || !!preview.value?.canPrint));
+  defineExpose({ canPrint, printSheet: () => preview.value?.printSheet() });
 
   const { labelFor } = useSizeLabel();
   

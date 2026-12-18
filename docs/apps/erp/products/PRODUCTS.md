@@ -173,6 +173,7 @@ Product creation does NOT use ZenStack or Prisma — it uses raw SQL (`pg` pool)
 - Image carousel via Swiper
 - Quick image upload: upload photo directly from list → updates product images via `AwsService`
 - **Bulk actions:** delete many, deactivate many via `useUpdateManyProduct`
+- **Print labels:** Choose **Print** in a product's row menu or check rows and choose **Print selected**. The preview includes every variant and size with stock, using one copy per unit currently in stock. The selection applies to the current page. When selected rows span stores, use the Store selector in the preview and print each store's labels with its own design and printer settings.
 - Purchase order section: inline PO creation from product list view (for restocking)
 
 ---
@@ -333,9 +334,15 @@ snapshot inside the same transaction. Existing same-supplier purchase edits upda
 the linked journal in place before commit; deferred triggers handle first postings
 and other source transitions. See [ARCH-pages-distributor.md](<../distributor/DISTRIBUTOR.md>) for import and reconciliation.
 
+### Product label print preview
+
+The label preview on All Products, Add Product and Purchase shows each page using the selected sheet design’s paper size, margins, and gaps. A Normal printer uses A4 when the label design has no sheet layout. Use **Start position** and **Number to skip** to leave a range blank on the current page. Start position defaults to the first available slot, with slots numbered left to right and top to bottom. Select any slot to skip or restore it, or clear all skips for the current page. Copies keep their order and continue onto the next page when needed. With **Fill one sheet per distinct label**, each label fills the available slots on its own page.
+
+Preview and printing use the same artwork and positions. The browser remembers skips by company, design, and sheet layout on that device. Roll printing through a thermal printer has no sheet skip controls.
+
 ### Related variables on product labels
 
-Product add, purchase and edit label payloads carry the saved item ID and the form company ID. `utils/load-label-variables.client.ts` batches distinct identities by company before custom preview/printing, reuses each result for quantity copies, and rejects missing/ambiguous items. Canvas preview, WebUSB and native Bluetooth printing share this enrichment. Product add, edit and purchase actions call `usePrint().printLabel`, which resolves the company default design and its paper dimensions at print time. The USB device (web), selected Bluetooth printer (native) and TSPL/CPCL language are configured in Settings > Printer; no print action opens a device chooser or browser print dialog. CPCL has no fixed-command fallback. Related fields require an online lookup unless the supplied label data is already enriched; legacy flat-field labels keep their existing offline behavior. Company, product relations and supplier values come from the authorized label-variable API, not a global session company or arbitrary table traversal.
+Product list, add, purchase and edit label payloads carry the saved item ID and its company ID. `utils/load-label-variables.client.ts` batches distinct identities by company before custom preview/printing, reuses each result for quantity copies, and rejects missing/ambiguous items. Canvas preview, WebUSB and native Bluetooth printing share this enrichment. The preview and `usePrint().printLabel` resolve the owning company's default design. Thermal output uses the assigned USB device or native Bluetooth printer and the saved TSPL/CPCL language. Sheet output opens the system print dialog. CPCL requires a saved design. Related fields require an online lookup unless the supplied label data is already enriched; legacy flat-field labels keep their existing offline behavior. The authorized label-variable API supplies company, product relations and supplier values.
 
 Printer Settings' full-page label editor can search an existing item through the company-scoped bill search endpoint and preview its authorized label-variable payload. This is a read-only preview: the template stores field links, while the selected product and simulated discount modes affect only preview/PDF/test-print data. See [SETTINGS.md](<../../../shared/settings/SETTINGS.md>), Printer.
 

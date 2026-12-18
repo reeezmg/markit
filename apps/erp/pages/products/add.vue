@@ -236,6 +236,7 @@ const idCounter = ref(1);
 const isLoad = ref(false)
 const isSave = ref(false)
 const isPrint = ref(false)
+const barcodePreview = ref<InstanceType<typeof BarcodeComponent>>()
 
 
 const isOpen = ref(false)
@@ -1237,9 +1238,12 @@ const resetTopBar = () => {
 }
 
 const printBarcodes = async() => {
+  if (isPrint.value || !barcodePreview.value?.canPrint) return
   isPrint.value = true
   try{
-    const response = await printLabel(barcodes.value,useAuth().session.value?.printerLabelSize);
+    if (!(await barcodePreview.value.printSheet())) {
+      await printLabel(barcodes.value, useAuth().session.value?.printerLabelSize);
+    }
     toast.add({
         title: 'Printing success!',
         color: 'green',
@@ -1867,14 +1871,14 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
             }
           }">
     
-        <BarcodeComponent :barcodes="barcodes" />
+        <BarcodeComponent ref="barcodePreview" :barcodes="barcodes" :size="useAuth().session.value?.printerLabelSize" />
 
       
           <template #header>
           <div class="flex items-end justify-between">
           <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark-20-solid" class="-my-1" @click="isOpen = false" />
           <div class="flex items-end justify-end">
-          <UButton type="submit"  class="me-3 px-5" @click="printBarcodes" :disabled="!barcodes.length" :loading="isPrint">
+          <UButton type="submit"  class="me-3 px-5" @click="printBarcodes" :disabled="!barcodePreview?.canPrint" :loading="isPrint">
                 Print
                 </UButton>
                  <UButton color="green" type="submit"  class="me-3 px-5" @click="handleAddNew" :loading=isAdd>
@@ -1888,7 +1892,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
         </template>
         <template #footer>
           <div class="flex items-end justify-end">
-             <UButton type="submit"  class="me-3 px-5" @click="printBarcodes" :disabled="!barcodes.length" :loading="isPrint">
+             <UButton type="submit"  class="me-3 px-5" @click="printBarcodes" :disabled="!barcodePreview?.canPrint" :loading="isPrint">
                 Print
                 </UButton>
                  <UButton color="green" type="submit"  class="me-3 px-5" @click="handleAddNew" :loading=isAdd>

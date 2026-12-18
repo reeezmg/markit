@@ -18,6 +18,8 @@ import { Pagination } from 'swiper/modules'
 import 'swiper/css'
 import 'swiper/css/pagination'
 import { useLocalStorageRef } from '~/apps/erp/features/products/index/composables/useLocalStorageRef'
+import ProductListPrintModal from '~/apps/erp/features/products/index/components/ProductListPrintModal.vue';
+import { productLabelJobs, productLabelRowKey, type ProductLabelJob, type ProductLabelRow } from '~/apps/erp/features/products/index/utils/product-label-jobs';
 
 
 interface ImageData {
@@ -328,10 +330,25 @@ const displayColumns = computed(() => useAuth().session.value?.allStores
   : selectedColumns.value);
 
 // Selected Rows
-const selectedRows = ref([]);
+const selectedRows = ref<ProductLabelRow[]>([]);
+const isLabelPrintOpen = ref(false);
+const labelPrintJobs = shallowRef<ProductLabelJob[]>([]);
 const itemBarcode = ref('');
 const isPhotoSaving = ref(false);
 
+function sameProduct(a: ProductLabelRow, b: ProductLabelRow) {
+    return productLabelRowKey(a) === productLabelRowKey(b);
+}
+
+function openLabelPrint(rows: ProductLabelRow[]) {
+    const jobs = productLabelJobs(rows);
+    if (!jobs.length) {
+        toast.add({ title: 'No stock labels to print', description: 'The selected products have no items in stock.', color: 'orange' });
+        return;
+    }
+    labelPrintJobs.value = jobs;
+    isLabelPrintOpen.value = true;
+}
 
 // Actions
 const active = (selectedRows) => [
@@ -374,7 +391,13 @@ const active = (selectedRows) => [
 
 const purchaseLinkProduct = ref<any>(null)
 const isPurchaseLinkOpen = ref(false)
-const action = (row) => [
+const action = (row) => [[
+    {
+        label: 'Print',
+        icon: 'i-heroicons-printer',
+        click: () => openLabelPrint([row]),
+    },
+], ...forOwner([
     ...(row.purchaseorderId ? [] : [[
         {
             label: 'Add purchase order',
@@ -414,7 +437,7 @@ const action = (row) => [
                 }
         },
     ],
-];
+], row.companyId)];
 
 // Filters
 const todoStatus = [
@@ -565,6 +588,7 @@ if (filters.status !== "" && filters.status !== null && filters.status !== undef
     include: {
       company: { select: { name: true } },
       variants: { include: { items: true }},
+      brand: { select: { name: true } },
       category: true,
       subcategory: true,
     },
@@ -598,7 +622,12 @@ const pageTo = computed(() =>
     Math.min(page.value * parseInt(pageCount.value), pageTotal.value),
 );
 
+watch([queryArgs, companyScope.readIds], () => { selectedRows.value = []; });
 watch(products, (newProducts) => {
+   if (selectedRows.value.length) {
+       const selected = new Set(selectedRows.value.map(productLabelRowKey));
+       selectedRows.value = (newProducts ?? []).filter(row => selected.has(productLabelRowKey(row)));
+   }
    if(page.value > pageTotal.value) {
        page.value = 1;
    }
@@ -948,6 +977,7 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
 <template>
     <UDashboardPanelContent class="pb-24">
       <ProductsLinkPurchaseOrderModal v-model="isPurchaseLinkOpen" :product="purchaseLinkProduct" />
+      <ProductListPrintModal v-if="isLabelPrintOpen" v-model="isLabelPrintOpen" :jobs="labelPrintJobs" />
         <UCard
             class="w-full"
             :ui="{
@@ -1036,7 +1066,7 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
 
 
             <!-- Header and Action buttons -->
-            <div class="flex justify-between items-center w-full px-4 py-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 w-full px-4 py-3">
                 <div class="flex items-center gap-1.5">
                     <span class="text-sm leading-5 hidden sm:block">Rows per page:</span>
                     <USelect
@@ -1047,7 +1077,17 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
                     />
                 </div>
 
-                <div class="flex gap-1.5 items-center z-10">
+                <div class="flex flex-wrap gap-1.5 items-center z-10">
+                    <UButton
+                        v-if="selectedRows.length"
+                        type="button"
+                        icon="i-heroicons-printer"
+                        color="gray"
+                        size="xs"
+                        @click="openLabelPrint(selectedRows)"
+                    >
+                        Print selected ({{ selectedRows.length }})
+                    </UButton>
                     <UDropdown
                         v-if="selectedRows.length > 1"
                         :items="active(selectedRows)"
@@ -1092,6 +1132,7 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
             <!-- Table -->
             <UTable
                 v-model="selectedRows"
+                :by="sameProduct"
                 v-model:sort="sort"
                 v-model:expand="expand"
                 :rows="products"
@@ -1105,11 +1146,12 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
                 }"
             >
                 <template #actions-data="{ row }">
-                    <UDropdown :items="forOwner(action(row), row.companyId)">
+                    <UDropdown :items="action(row)">
                         <UButton
                             color="gray"
                             variant="ghost"
                             icon="i-heroicons-ellipsis-horizontal-20-solid"
+                            :aria-label="`Actions for ${row.name}`"
                         />
                     </UDropdown>
                 </template>

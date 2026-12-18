@@ -38,3 +38,31 @@ export function sheetCell(settings: LabelSheet, layout: ReturnType<typeof sheetL
     y: settings.top + Math.floor(index / layout.columns) * (layout.label.height + settings.gapY),
   };
 }
+
+export type LabelSheetSkips = Record<number, number[]>;
+export type LabelSheetPage = { position: number; image: string }[];
+
+export function validSheetSkips(value: unknown, capacity: number): number[] {
+  if (!Array.isArray(value)) return [];
+  const positions = value.filter(position => Number.isInteger(position) && position >= 0 && position < capacity);
+  return [...new Set<number>(positions)].sort((a, b) => a - b).slice(0, Math.max(0, capacity - 1));
+}
+
+/** Positions are zero-based and restart at the top-left of each sheet. */
+export function labelSheetPages(images: string[], capacity: number, fill: boolean, skips: LabelSheetSkips = {}): LabelSheetPage[] {
+  if (capacity < 1) return [];
+  const pages: LabelSheetPage[] = [];
+  let next = 0;
+  while (next < images.length) {
+    const skipped = new Set(validSheetSkips(skips[pages.length], capacity));
+    const page: LabelSheetPage = [];
+    for (let position = 0; position < capacity && next < images.length; position++) {
+      if (skipped.has(position)) continue;
+      page.push({ position, image: images[next] });
+      if (!fill) next++;
+    }
+    if (fill) next++;
+    pages.push(page);
+  }
+  return pages;
+}
