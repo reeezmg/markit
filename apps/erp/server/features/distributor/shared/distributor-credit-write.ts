@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { randomUUID } from 'node:crypto';
 import { createError, getRouterParam, readBody, type H3Event } from 'h3';
 import { pool } from '../../../../../../server/db';
@@ -10,6 +11,7 @@ import { distributorCreditKind, creditAccountSelection } from '../../../../featu
 export async function writeDistributorCredit(event:H3Event) {
   const session=await useCompanyRequestSession(event);
   const companyId=session.data.companyId;
+  await requireSalesAction(event, companyId, 'viewDistributors', 'manageDistributorCredits');
   const id=getRouterParam(event,'id') || randomUUID();
   const body=event.method==='DELETE'?{}:await readBody(event);
   if (body.purchaseOrderId || body.purchaseOrder) throw createError({statusCode:409,statusMessage:'Add Credit is standalone. Record purchases through their purchase order.'});

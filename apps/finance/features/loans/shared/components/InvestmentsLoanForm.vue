@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canManageDefaults = await useStaffPermission('finance')
 import { computeLoanSchedule, validateLoanSchedule, importLoanSchedule, loanMonth, type LoanScheduleRow, type LoanTerms } from '~/apps/finance/features/loans/shared/utils/loan-schedule';
 import { investmentToday, investmentMoney } from '~/apps/finance/utils/investments';
 const props = defineProps<{ loan?: any; investorId?: string }>();
@@ -25,9 +26,11 @@ function accountsFor(field: any) {
 }
 onMounted(async () => {
     try {
-        const settings = await api.post('/account-settings/investment-defaults', {});
+        const settings = canManageDefaults('finance.loans.settings')
+            ? await api.post('/account-settings/investment-defaults', {})
+            : await api.get('/account-settings/defaults');
         options.value = await api.get('/loans/options');
-        options.value.defaults = settings.defaults.loans;
+        options.value.defaults = settings.defaults.loans || {};
         if (props.loan) {
             form.name = props.loan.name; form.investorId = props.loan.investor_id; form.note = props.loan.terms.note || '';
             Object.assign(form.terms, props.loan.terms); Object.assign(form.accounts, props.loan.accounts);

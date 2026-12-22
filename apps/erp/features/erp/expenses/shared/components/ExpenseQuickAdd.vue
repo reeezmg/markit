@@ -24,6 +24,8 @@ const $fetch = companyScope.fetch;
  * deselect it; User remains a plain single select.
  */
 const props = defineProps({
+  canSettle: { type: Boolean, default: true },
+  canManageCategories: { type: Boolean, default: true },
   companyId: { type: String, default: '' },
   defaultParty: { type: Object, default: null },
   loading: {
@@ -69,11 +71,12 @@ const makeDefaultForm = () => ({
   taxAmount: 0,
   recoverableTaxAmount: null as number | null,
   paymentMode: [paymentModeOptions[0]] as any[],
-  status: [statusOptions[0]] as any[],
+  status: [statusOptions[props.canSettle ? 0 : 1]] as any[],
   note: '',
 });
 
 const form = ref(makeDefaultForm());
+watch(() => props.canSettle, permitted => { if (!permitted) form.value.status = [statusOptions[1]]; });
 
 onMounted(() => {
   loadCategories();
@@ -126,6 +129,7 @@ const handleStatusChange = (selected: any) => {
 const handlePartyChange = () => { advanceFromSelect(userSelectRef); };
 
 const removeCategory = async (category: any) => {
+  if (!props.canManageCategories) return;
   const ok = await deleteCategory(category.id);
   if (ok && form.value.category?.[0]?.id === category.id) {
     form.value.category = [];
@@ -147,7 +151,7 @@ const submit = () => {
     nextTick(() => (paymentSelectRef.value?.querySelector('button') as HTMLElement | null)?.focus());
     return;
   }
-  const status = form.value.status?.[0];
+  const status = props.canSettle ? form.value.status?.[0] : statusOptions[1];
   if (!status?.value) {
     toast.add({ title: 'Please select a status!', color: 'red' });
     nextTick(() => (statusSelectRef.value?.querySelector('button') as HTMLElement | null)?.focus());
@@ -409,7 +413,7 @@ watch(() => props.companyId, id => { if (id) void companyScope.selectOwner(id); 
             track-by="id"
             multiple
             searchable
-            creatable
+            :creatable="canManageCategories"
             show-create-option-when="always"
             searchable-placeholder="Search a Category..."
             placeholder="Select / create"
@@ -477,7 +481,7 @@ watch(() => props.companyId, id => { if (id) void companyScope.selectOwner(id); 
           <USelectMenu
             v-model="form.status"
             size="sm"
-            :options="statusOptions"
+            :options="canSettle ? statusOptions : [statusOptions[1]]"
             option-attribute="label"
             option-key="value"
             track-by="value"

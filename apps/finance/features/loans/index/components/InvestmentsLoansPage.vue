@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { investmentMoney } from '~/apps/finance/utils/investments';
 const api = useAccountantApi(), route = useRoute();
 const loans = ref<any[]>([]), currency = ref('INR'), ready = ref(false), loading = ref(true), error = ref(''), showForm = ref(false);
@@ -16,7 +17,7 @@ async function load() {
 onMounted(async () => { if (typeof route.query.loan === 'string') { await navigateTo(location(route.query.loan), { replace: true }); return; } await load(); });
 </script>
 <template><div class="space-y-5">
-    <div class="flex flex-wrap justify-between items-center gap-3"><h1 class="text-xl font-semibold">Loans</h1><div class="flex gap-2"><UButton :to="{path: '/loans/history', query: {...route.query, entryCompany: api.companyId.value, loan: undefined, repay: undefined}}" variant="ghost">Earlier loan history</UButton><UButton :disabled="loading || !ready" @click="showForm = true">New loan</UButton></div></div>
+    <div class="flex flex-wrap justify-between items-center gap-3"><h1 class="text-xl font-semibold">Loans</h1><div class="flex gap-2"><UButton :to="{path: '/loans/history', query: {...route.query, entryCompany: api.companyId.value, loan: undefined, repay: undefined}}" variant="ghost">Earlier loan history</UButton><UButton v-if="canFinance('finance.loans.edit')" :disabled="loading || !ready" @click="showForm = true">New loan</UButton></div></div>
     <UAlert v-if="error" color="red" :title="error" />
     <UAlert v-if="!loading && !ready" color="orange" title="Loan management installation pending" description="The loan database update must be installed before loans can be saved." />
     <UCard v-if="ready || loading"><UTable :rows="visibleLoans" :columns="columns" :loading="loading" @select="open">
@@ -25,7 +26,7 @@ onMounted(async () => { if (typeof route.query.loan === 'string') { await naviga
         <template #principal-data="{ row }">{{ ['DRAFT', 'CANCELLED'].includes(row.status) ? '?' : investmentMoney(row.position.principal, currency) }}</template>
         <template #interest-data="{ row }">{{ ['DRAFT', 'CANCELLED'].includes(row.status) ? '?' : investmentMoney(row.position.interestDue, currency) }}</template>
         <template #nextDue-data="{ row }">{{ row.status === 'OPEN' ? row.position.nextDue || '?' : '?' }}</template>
-        <template #actions-data="{ row }"><div class="flex gap-2" @click.stop><UButton size="xs" variant="ghost" :to="location(row.id)">Open</UButton><UButton v-if="row.status === 'OPEN'" size="xs" :aria-label="`Repay ${row.name}`" :to="location(row.id, true)">Repay loan</UButton></div></template>
+        <template #actions-data="{ row }"><div class="flex gap-2" @click.stop><UButton size="xs" variant="ghost" :to="location(row.id)">Open</UButton><UButton v-if="row.status === 'OPEN' && canFinance('finance.loans.repay')" size="xs" :aria-label="`Repay ${row.name}`" :to="location(row.id, true)">Repay loan</UButton></div></template>
     </UTable></UCard>
     <InvestmentsLoanForm v-if="showForm" :investor-id="investorId" @close="showForm = false" @saved="saved" />
 </div></template>

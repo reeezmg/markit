@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope)
+const canExport = computed(() => companyScope.readIds.value.some(id => allows('viewOnlineSales', id) && allows('exportErpReports', id)))
 const $fetch = companyScope.fetch;
 
 
@@ -127,6 +130,8 @@ const reportTotals = ref<{
 } | null>(null)
 
 const fetchTotals = async () => {
+  reportTotals.value = null
+  if (!companyScope.readIds.value.some(id => allows('viewOnlineReport', id))) return
   try {
     reportTotals.value = await $fetch('/api/report/online', {
       method: 'GET',
@@ -360,6 +365,7 @@ const fetchFilteredSalesForExport = async () => {
         startDate: startOfDay(selectedDate.value?.start).toISOString(),
         endDate: endOfDay(selectedDate.value?.end).toISOString(),
         page: exportPage,
+        exportRows: true,
         pageCount: 500,
         sortColumn: sort.value.column,
         sortDirection: sort.value.direction,
@@ -434,10 +440,13 @@ function selectRange(duration: Duration) {
 }
 
 const handleUpdate = async (id: string) => {
+  const row = sales.value.find(row => row.id === id)
+  if (!row || !allows('editBill', row.companyId)) return
   try {
     await $fetch('/api/billSale/updateBillNotes', {
       method: 'POST',
-      body: { billId: id, companyId: useAuth().session.value?.companyId, notes: notes.value[id] },
+      headers: { 'x-company-id': row.companyId },
+      body: { billId: id, companyId: row.companyId, notes: notes.value[id] },
     })
     await fetchSales()
     toast.add({ title: 'Notes updated successfully', color: 'green' })
@@ -509,7 +518,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
   <UDashboardPanelContent class="pb-24">
 
     <!-- KPI Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+    <div v-if="reportTotals" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
       <div
         v-for="card in kpiCards"
         :key="card.label"
@@ -585,7 +594,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
           <USelectMenu v-model="selectedColumns" :options="columns" multiple>
             <UButton icon="i-heroicons-view-columns" color="gray" size="xs">Columns</UButton>
           </USelectMenu>
-          <UButton icon="i-heroicons-arrow-down-tray" color="gray" size="xs" @click="handleDownloadExcel">Download</UButton>
+          <UButton v-if="canExport" icon="i-heroicons-arrow-down-tray" color="gray" size="xs" @click="handleDownloadExcel">Download</UButton>
           <UButton icon="i-heroicons-funnel" color="gray" size="xs" @click="openFilterModal">Filters</UButton>
           <UButton icon="i-heroicons-arrow-path" color="gray" size="xs" @click="resetFilters">Reset</UButton>
         </div>
@@ -643,7 +652,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
                 <UButton
                   trailingIcon="i-heroicons-cloud-arrow-up"
                   size="sm" color="green" variant="solid"
-                  label="Update" :trailing="false" class="mt-3"
+                  v-if="allows('editBill', row.companyId)" label="Update" :trailing="false" class="mt-3"
                   @click="handleUpdate(row.id)"
                 />
               </div>

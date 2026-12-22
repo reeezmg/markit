@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { invoiceCents, invoiceDay, invoiceText, invoiceToday, retainerBalances, retainerInput } from '../../../../features/erp/shared/utils/invoice-programs'
 import { billCreditCents, moneyCents, receiptStatus, reversedReceiptStatus } from '../../../../features/erp/billing/shared/utils/bill-credit'
 import { programCompany, programCustomer, programError, programInput } from '../billing/invoice-programs'
-import { dateUnlocked, receiptBill } from '../billing/bill-receipts'
+import { dateUnlocked, receiptBill, withdrawReceiptJournal } from '../billing/bill-receipts'
 import { saveSourceRequest } from '../../../../../../server/utils/source-save-request'
 
 const columns = `r.*,r.client_id AS "clientId",r.liability_account_id AS "liabilityAccountId",r.terms_and_conditions AS "termsAndConditions",
@@ -62,10 +62,10 @@ export async function saveRetainer(db: any, context: any, body: any, id?: string
 
 async function retainerJournal(db: any, input: any) {
   const id = randomUUID()
-  await db.query(`INSERT INTO accountant_v2_manual_journals(id,company_id,entry_number,journal_date,reference_number,notes,currency,total,status,published_at,is_system_generated,source_type,source_id,reversed_from_id,created_by_id,updated_at)
-    VALUES($1,$2,$3,$4::date,$5,$6,$7,$8,'PUBLISHED',now(),true,$9,$10,$11,$12,now())`,
+  await db.query(`INSERT INTO accountant_v2_manual_journals(id,company_id,entry_number,journal_date,reference_number,notes,currency,total,status,published_at,is_system_generated,source_type,source_id,created_by_id,updated_at)
+    VALUES($1,$2,$3,$4::date,$5,$6,$7,$8,'PUBLISHED',now(),true,$9,$10,$11,now())`,
   [id, input.companyId, 'RET-' + id, input.date, input.reference, 'Retainer ' + input.kind.toLowerCase(), input.currency, input.amount,
-    input.sourceType, input.sourceId, input.reversedFrom || null, input.userId])
+    input.sourceType, input.sourceId, input.userId])
   for (const [accountId, side] of [[input.debit, 'DEBIT'], [input.credit, 'CREDIT']]) {
     await db.query(`INSERT INTO accountant_v2_manual_journal_lines(id,company_id,journal_id,account_id,side,amount,description,source_parties,updated_at)
       VALUES($1,$2,$3,$4,$5::"AccountantJournalEntrySide",$6,$7,$8::jsonb,now())`,
@@ -74,7 +74,7 @@ async function retainerJournal(db: any, input: any) {
   return id
 }
 
-/** Caller owns transaction. Company -> retainer -> invoice -> accountant lock. Never mutate the original journal. */
+/** Caller owns transaction. Company -> retainer -> invoice -> accountant lock. */
 export async function retainerAction(db: any, context: any, id: string, body: any) {
   const { companyId, userId } = context, company = await programCompany(db, companyId)
   return saveSourceRequest(db, companyId, userId, 'retainer-action:' + id, body.requestId, body, async () => {
@@ -89,10 +89,11 @@ export async function retainerAction(db: any, context: any, id: string, body: an
     const date = programInput(() => invoiceDay(body.date)), reference = programInput(() => invoiceText(body.reference, 'Reference', 200)) || 'RET-' + row.number
     if (date > invoiceToday() || date < row.retainerDate || row.events.some((e: any) => e.eventDate > date)) throw programError('Use a date on or after the retainer and its latest transaction, up to today.')
     if (row.currency !== company.currency) throw programError('The company currency changed. Review this retainer with your accountant.')
-    await programCustomer(db, companyId, row.clientId)
+    const customer = await programCustomer(db, companyId, row.clientId)
+    const clientParty = { client: { id: customer.id, name: customer.name || customer.id } }
     const eventId = randomUUID(), kind = ({ collect: 'COLLECTION', apply: 'APPLY', refund: 'REFUND', unapply: 'UNAPPLY' } as any)[body.action]
     let amount = 0, debit = '', credit = '', billId: string | null = null, paymentId: string | null = null, reverses: any = null,
-      sourceType = 'RETAINER_' + kind, sourceId: string = eventId, parties: any = {}, reversedFrom: string | null = null
+      sourceType = 'RETAINER_' + kind, sourceId: string = eventId, parties = clientParty
     if (body.action === 'unapply') {
       reverses = row.events.find((e: any) => e.id === body.eventId && e.kind === 'APPLY' && !e.reversalId)
       if (!reverses) throw programError('Application is missing or already removed.')
@@ -130,23 +131,22 @@ export async function retainerAction(db: any, context: any, id: string, body: an
         AND a.account_type='ACCOUNTS_RECEIVABLE' HAVING count(*)>0`, [companyId, source.journal_id, source.accounts?.receivable])).rows[0]
       if (!obligation || moneyCents(obligation.amount) !== billCreditCents(invoiceState.bill)) throw programError('The posted invoice receivable needs accounting review.')
       await activeAccount(db, companyId, source.accounts.receivable, ['ACCOUNTS_RECEIVABLE'], row.currency)
-      debit = row.liabilityAccountId; credit = source.accounts.receivable; parties = obligation.source_parties || {}
+      debit = row.liabilityAccountId; credit = source.accounts.receivable; parties = { ...obligation.source_parties, ...clientParty }
       paymentId = randomUUID(); sourceType = 'ERP_CREDIT_RECEIPT'; sourceId = paymentId
       await db.query(`INSERT INTO payments(id,company_id,bill_id,client_id,payment_date,payment_mode,payment_reference,amount,currency,status,updated_at)
         VALUES($1,$2,$3,$4,$5::date,'Retainer',$6,$7,$8,$9,now())`, [paymentId, companyId, billId, row.clientId, date, reference, amount, row.currency, receiptStatus])
     } else {
       const payment = invoiceState.payments.find((p: any) => p.id === reverses.payment_id && p.status === receiptStatus && !p.deleted && p.payment_mode === 'Retainer')
       if (!payment || moneyCents(payment.amount) !== moneyCents(amount)) throw programError('The applied payment needs accounting review.')
-      const journal = (await db.query(`SELECT id,status,deleted_at FROM accountant_v2_manual_journals WHERE id=$1 AND company_id=$2`, [reverses.journal_id, companyId])).rows[0]
       const lines = (await db.query(`SELECT account_id,side,amount,source_parties FROM accountant_v2_manual_journal_lines WHERE journal_id=$1 AND company_id=$2 AND deleted_at IS NULL`, [reverses.journal_id, companyId])).rows
-      if (journal?.status !== 'PUBLISHED' || journal.deleted_at || lines.length !== 2 || lines.some((l: any) => moneyCents(l.amount) !== moneyCents(amount))) throw programError('The application journal needs accounting review.')
+      if (lines.length !== 2 || lines.some((l: any) => moneyCents(l.amount) !== moneyCents(amount))) throw programError('The application journal needs accounting review.')
       debit = lines.find((l: any) => l.side === 'CREDIT')?.account_id; credit = lines.find((l: any) => l.side === 'DEBIT')?.account_id
       if (!debit || credit !== row.liabilityAccountId) throw programError('The application journal needs accounting review.')
       await activeAccount(db, companyId, debit, ['ACCOUNTS_RECEIVABLE'], row.currency)
-      parties = lines[0].source_parties || {}; sourceType = 'ERP_CREDIT_RECEIPT_REVERSAL'; sourceId = reverses.payment_id; reversedFrom = reverses.journal_id
+      await withdrawReceiptJournal(db, companyId, reverses.journal_id, reverses.payment_id)
       await db.query('UPDATE payments SET status=$3,updated_at=now() WHERE id=$1 AND company_id=$2', [reverses.payment_id, companyId, reversedReceiptStatus])
     }
-    const journalId = await retainerJournal(db, { companyId, userId, currency: row.currency, kind, date, reference, amount, debit, credit, sourceType, sourceId, parties, reversedFrom })
+    const journalId = reverses ? null : await retainerJournal(db, { companyId, userId, currency: row.currency, kind, date, reference, amount, debit, credit, sourceType, sourceId, parties })
     await db.query(`INSERT INTO retainer_events(id,company_id,retainer_id,kind,amount,event_date,reference,payment_method,account_id,bill_id,payment_id,journal_id,reverses_id,created_by)
       VALUES($1,$2,$3,$4,$5,$6::date,$7,$8,$9,$10,$11,$12,$13,$14)`, [eventId, companyId, id, kind, amount, date, reference,
       ['collect','refund'].includes(body.action) ? body.paymentMethod : null, ['collect','refund'].includes(body.action) ? body.accountId : null,

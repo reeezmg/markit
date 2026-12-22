@@ -1,4 +1,7 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
 import { applyBillStock } from '~/apps/erp/server/features/erp/billing/bill-stock'
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
 import { creditAmountFromBill, upsertUserLedgerEntry } from '~/apps/payroll/server/features/users/shared/user-ledger'
@@ -14,6 +17,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const owner = await getReadCompanyId(event, companyId)
+  const { grant } = await requireSalesBill(event, [owner], billId, 'deleteBill')
   const client = await pool.connect()
 
   try {
@@ -40,6 +45,8 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    await setStockMovementContext(client, { kind: 'sale_restore', id: billId, actorId: grant.userId,
+      reference: billRes.rows[0].invoice_number != null ? `Bill ${billRes.rows[0].invoice_number}` : undefined })
     await applyBillStock(client, billId, companyId, true)
 
     // Re-apply client points contribution

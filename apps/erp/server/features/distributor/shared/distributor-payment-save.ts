@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { readBody, createError } from 'h3';
 import crypto from 'node:crypto';
 import { pool } from '../../../../../../server/db';
@@ -30,6 +31,7 @@ export async function saveDistributorPayment(event: any, existingId?: string) {
   const session = await useCompanyRequestSession(event);
   const companyId = session.data?.companyId;
   if (!companyId) throw fail('Unauthorized', 401);
+  await requireSalesAction(event, companyId, 'viewDistributorPayments', 'recordDistributorPayments');
   const body = await readBody<any>(event);
   const parts = paymentParts(body);
   const mode = body.paymentType || 'CASH';
@@ -56,10 +58,23 @@ export async function saveDistributorPayment(event: any, existingId?: string) {
       const orders = await db.query('SELECT id,total_amount,payment_type,due_cleared FROM purchase_orders WHERE company_id=$1 AND distributor_id=$2 AND id=ANY($3::text[]) ORDER BY id FOR UPDATE', [companyId, distributorId, ids]);
       if (orders.rowCount !== ids.length) throw fail('Purchase orders must belong to this distributor and company');
       if (body.allocations !== undefined) {
-        const paid = await db.query(`SELECT purchase_order_id,sum(amount) amount FROM (SELECT purchase_order_id,amount FROM distributor_payments WHERE company_id=$1 AND purchase_order_id=ANY($2::text[]) AND ($3::text IS NULL OR id<>$3) UNION ALL SELECT a.purchase_order_id,a.amount FROM distributor_payment_allocations a JOIN distributor_payments p ON p.id=a.payment_id AND p.company_id=a.company_id WHERE a.company_id=$1 AND a.purchase_order_id=ANY($2::text[]) AND ($3::text IS NULL OR p.id<>$3)) paid GROUP BY purchase_order_id`, [companyId, ids, existingId || null]);
+        const settlements = await db.query(`SELECT purchase_order_id, SUM(ROUND(amount::numeric * 100)) AS cents
+          FROM (
+            SELECT purchase_order_id, amount FROM distributor_payments
+            WHERE company_id=$1 AND purchase_order_id=ANY($2::text[]) AND ($3::text IS NULL OR id<>$3)
+              AND purchase_return_id IS NULL
+            UNION ALL
+            SELECT a.purchase_order_id, a.amount FROM distributor_payment_allocations a
+            JOIN distributor_payments p ON p.id=a.payment_id AND p.company_id=a.company_id
+            WHERE a.company_id=$1 AND a.purchase_order_id=ANY($2::text[]) AND ($3::text IS NULL OR p.id<>$3)
+              AND p.purchase_return_id IS NULL
+            UNION ALL
+            SELECT purchase_order_id, total_amount FROM purchase_returns
+            WHERE company_id=$1 AND distributor_id=$4 AND purchase_order_id=ANY($2::text[])
+          ) settlements GROUP BY purchase_order_id`, [companyId, ids, existingId || null, distributorId]);
         for (const part of parts) {
           const po = orders.rows.find((r: any) => r.id === part.purchaseOrderId);
-          const due = Math.round(Number(po.total_amount) * 100) - Math.round(Number(paid.rows.find((r: any) => r.purchase_order_id === po.id)?.amount || 0) * 100);
+          const due = Math.round(Number(po.total_amount) * 100) - Number(settlements.rows.find((r: any) => r.purchase_order_id === po.id)?.cents || 0);
           if (po.due_cleared || Math.round(part.amount * 100) > due) throw fail('An allocation exceeds the current due or its purchase order is already cleared. Reload the orders.');
         }
       }

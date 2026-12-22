@@ -1,3 +1,4 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { z } from 'zod'
 import { prisma } from '~/server/prisma';
 import { getReadCompanyIds } from '~/server/utils/organizationReadScope';
@@ -17,7 +18,7 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const { filters, groupBy } = bodySchema.parse(await readBody(event))
-  const companyIds = await getReadCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getReadCompanyIds(event), 'viewStock')
 
   const where = {
     companyId: { in: companyIds },

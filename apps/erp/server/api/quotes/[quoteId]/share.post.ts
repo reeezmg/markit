@@ -1,10 +1,10 @@
 import { createError, defineEventHandler, getRouterParam, setHeader } from 'h3'
 import { pool } from '../../../../../../server/db'
-import { quoteCompany, readQuote } from '../../../features/erp/quotes/erp-quotes'
+import { salesDocumentActor, readQuote } from '../../../features/erp/quotes/erp-quotes'
 import { createQuoteShare } from '../../../features/erp/quotes/quote-share'
 import { enqueueQuoteNotification } from '../../../../../connect/server/features/connect/whatsapp/whatsapp-notifications'
 export default defineEventHandler(async event => {
-  const { companyId } = await quoteCompany(event, true)
+  const { companyId } = await salesDocumentActor(event, 'viewQuotes', 'shareQuotes')
   const id = getRouterParam(event, 'quoteId')
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Select a quote.' })
   const db = await pool.connect()

@@ -1,7 +1,7 @@
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { prisma } from '~/server/prisma'
 import { calculateNetSalesByKey } from '~/apps/payroll/server/features/users/shared/user-sales'
-import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { reportCompany } from '~/apps/erp/server/features/reports/shared/report-access'
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event)
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const cleanup = (session.data as any).cleanup ?? false
-  const companyId = await getReadCompanyId(event)
+  const companyId = await reportCompany(event, 'viewStaffReport')
   const query = getQuery(event)
 
 const startDate = query.startDate ? new Date(query.startDate as string) : undefined

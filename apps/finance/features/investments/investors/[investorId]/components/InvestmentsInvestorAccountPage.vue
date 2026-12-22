@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { investmentMoney, investmentToday } from '~/apps/finance/utils/investments';
 const props = defineProps<{ investorId: string }>(), api = useAccountantApi();
 const detail = ref<any>(null), summary = ref<any>(null), currency = ref('INR');
@@ -37,12 +38,12 @@ const balances = [
         <div class="flex flex-wrap justify-between items-center gap-3">
             <div class="min-w-0"><h1 class="text-xl font-semibold break-words">{{ detail.investor.name }}</h1>
                 <p class="text-sm text-gray-500">Investor profile - {{ detail.investor.profile.status }}</p></div>
-            <UButton variant="outline" @click="edit = true">Edit profile</UButton>
+            <UButton v-if="canFinance('finance.investments.edit')" variant="outline" @click="edit = true">Edit profile</UButton>
         </div>
         <div class="flex flex-wrap gap-2">
-            <UButton @click="settlementTradeId = ''; initialKind = 'CAPITAL_IN'; movement = 'capital'">{{ includeShares ? 'Buy shares' : 'Record capital movement' }}</UButton>
-            <UButton v-if="includeShares" variant="outline" @click="settlementTradeId = ''; initialKind = 'CAPITAL_OUT'; movement = 'capital'">Redeem shares</UButton>
-            <UButton variant="outline" @click="movement = 'payouts'">Pay profit</UButton>
+            <UButton v-if="canFinance('finance.investments.capital')" @click="settlementTradeId = ''; initialKind = 'CAPITAL_IN'; movement = 'capital'">{{ includeShares ? 'Buy shares' : 'Record capital movement' }}</UButton>
+            <UButton v-if="canFinance('finance.investments.capital') && (includeShares)" variant="outline" @click="settlementTradeId = ''; initialKind = 'CAPITAL_OUT'; movement = 'capital'">Redeem shares</UButton>
+            <UButton v-if="canFinance('finance.investments.payout')" variant="outline" @click="movement = 'payouts'">Pay profit</UButton>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <UCard v-for="[key, title] in balances" :key="key">
@@ -57,7 +58,7 @@ const balances = [
             <UTable :rows="shareTrades" :columns="[{key:'date',label:'Date'},{key:'kind',label:'Share transaction'},{key:'total',label:'Value'},{key:'paid',label:'Paid'},{key:'due',label:'Due'},{key:'status',label:'Status'},{key:'actions',label:''}]">
                 <template #kind-data="{row}"><p>{{ row.kind==='SHARE_BUY'?'Purchase':'Redemption' }}</p><p class="text-xs text-gray-500">{{ row.shareQuantity }} shares at {{ row.pricePerShare }}</p></template>
                 <template v-for="key in ['total','paid','due']" :key="key" #[`${key}-data`]="{row}">{{ investmentMoney(row[key],currency) }}</template>
-                <template #actions-data="{row}"><UButton v-if="row.due>0&&!row.cancelled" variant="outline" @click="initialKind = row.capitalKind; settlementTradeId = row.id; movement = 'capital'">{{ row.kind==='SHARE_BUY'?'Receive payment':'Pay redemption due' }}</UButton></template>
+                <template #actions-data="{row}"><UButton v-if="canFinance('finance.investments.capital') && (row.due>0&&!row.cancelled)" variant="outline" @click="initialKind = row.capitalKind; settlementTradeId = row.id; movement = 'capital'">{{ row.kind==='SHARE_BUY'?'Receive payment':'Pay redemption due' }}</UButton></template>
             </UTable>
         </UCard>
         <p class="text-xs text-gray-500">Profit due is approved profit allocated to this investor, less payments already made.</p>

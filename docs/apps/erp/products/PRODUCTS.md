@@ -2,6 +2,34 @@ Storetools internal app documentation. Source paths in backticks are relative to
 
 ### Products (`/products`)
 
+The ERP access form has branch grants for product viewing, editing and deletion,
+along with separate viewing and maintenance grants for categories, brands,
+collections and package dimensions. Stock levels, stock adjustments and branch
+transfers have their own grants. Changing existing initial quantities requires
+stock-adjustment access. Posting a branch transfer also requires the transfer
+grant for both stores and existing head-office authority.
+
+#### Stock Adjustment (`/products/stock-adjustment`)
+
+1. Open **Products → Stock Adjustment** with the branch's adjustment history grant. Posting requires the separate stock adjustment grant. Administrators receive both by default.
+2. Search by product name or barcode, then select the exact variant and size.
+3. Choose **Increase** or **Decrease**, enter a positive whole quantity, and give a reason such as damaged stock or a physical count correction.
+4. Review **Available now** and **After adjustment**, then select **Save adjustment**. A decrease can bring available stock down to zero. If stock changes before you save, the page shows the latest quantity for review.
+
+**Total Qty in All Products** is the sum of available units across the product's variants and sizes. A saved adjustment changes the selected item's available quantity by the signed amount, so the product total changes by that same amount. [All Products table](<../../../../apps/erp/pages/products/index.vue#L1188>)
+
+| Action | Small | Medium | Total Qty |
+|---|---:|---:|---:|
+| Starting stock | 12 | 8 | 20 |
+| Decrease Medium by 3 for damaged stock | 12 | 5 | 17 |
+| Increase Small by 2 after a physical count | 14 | 5 | 19 |
+
+The adjustment updates available stock and the net manual adjustment quantity. The purchase baseline and sales history are preserved. Product edits and stock reconciliation retain the net adjustment. Enabled stock-control accounts follow the existing item valuation trigger.
+
+The API verifies the displayed stock under a row lock and commits the quantity change and its history entry together. An identical retry with the same request key returns the original receipt. **Recent adjustments** shows up to 50 entries for the selected company, including the item snapshot, reason and before/after quantities. Saved history survives catalog item deletion. [Save API](<../../../../apps/erp/server/api/stock-adjustments/index.post.ts>) · [History API](<../../../../apps/erp/server/api/stock-adjustments/index.get.ts>)
+
+Saving requires the prepared migration to be applied separately. [Stock adjustments migration](<../../../../prisma/migrations/20261213140000_stock_adjustments/migration.sql>)
+
 #### Branch stock transfers (`/products/transfers`)
 
 Head-office admins have **Products → Stock transfers** in ERP navigation. The route
@@ -137,7 +165,7 @@ Selected saved products are read-only in the purchase draft. Removing them only 
 
 #### Stock quantity invariant
 
-Available quantity is `initial_qty - sold_qty - supplier returns + transferred_in_qty - transferred_out_qty` (transfer counters default to zero after the prepared migration; compatible readers treat absent columns as zero before installation). Generated item creates (including nested and bulk creates) seed initial quantity from the submitted initial/current quantity and start sold quantity at zero. Generated writes reject transfer counters; generated updates cannot change available/initial/sold counters. Initial-quantity edits must use the product API so saved sales, returns and transfers are preserved. The legacy `POST /api/item` creates stock only for company-owned variants without existing items, in a serializable transaction. It refuses to replace existing items, barcodes or sales history.
+Available quantity is `initial_qty - sold_qty - supplier returns + transferred_in_qty - transferred_out_qty + adjusted_qty`. The transfer and adjustment counters default to zero. Compatible product edits and reconciliation treat absent counters as zero before installation. Generated item creates (including nested and bulk creates) seed initial quantity from the submitted initial/current quantity and start sold quantity at zero. Generated writes reject transfer and adjustment counters, and generated updates cannot change available/initial/sold counters. Initial-quantity edits use the product API to preserve sales, returns, transfers and adjustments. The legacy `POST /api/item` creates stock only for company-owned variants without existing items, in a serializable transaction. It refuses to replace existing items, barcodes or sales history.
 
 Product upserts lock existing item rows before the statement that sums supplier returns, so a concurrent committed return is visible. Offline returns, ecommerce cancellation and received ecommerce returns move available and sold counters equally in opposite directions; sold quantity may become negative for net returns and is never clamped independently.
 
@@ -179,6 +207,9 @@ Product creation does NOT use ZenStack or Prisma — it uses raw SQL (`pg` pool)
 ---
 
 #### `apps/erp/pages/products/add.vue` — Add Product
+
+Catalog items and physical rental pieces share the company's barcode counter.
+Rentals reserves its piece labels within the product save transaction. [Rental barcode allocation](../../rentals/ARCHITECTURE.md)
 Multi-section form with purchase info at top.
 
 The **Collection** switch in [ERP Settings → Products](<../../../shared/settings/SETTINGS.md#current-product-settings-page>) controls whether Add Product shows the Collection field and its quick-create option for the selected company. The field is visible by default. Hiding it preserves collection assignments on existing products.
@@ -219,7 +250,7 @@ The **Collection** switch in [ERP Settings → Products](<../../../shared/settin
 
 #### `apps/erp/pages/products/edit/[id].vue` — Edit Product
 - **Converted off ZenStack to raw-SQL endpoints** (no `~/lib/hooks`): reads via `GET /api/products/[id]`, tax recalc via `GET /api/products/category-tax`, save via `POST /api/products/update`.
-- **`add.vue` uses the raw-SQL API flow:** new staged products are committed through `/api/products/save-batch`; existing product edits use `/api/products/update`; PO edits use `/api/purchaseorder/update` and PO reads use `/api/purchaseorder/[id]`. It does not directly create each staged product through `/api/products/create`. `initial_qty` is seeded on item INSERT. Product and purchase edit inputs are labelled "Initial quantity" and load `item.initialQty`, never current stock. Existing item edits change only initial quantity (`updateInitialQty: true` on the item, or the legacy request-level purchase flag). All edit screens send the item flag only when the initial-quantity input differs from its loaded value, so an unchanged save preserves the latest stored initial quantity. Current `qty = initial_qty - sold_qty - supplier-return quantity` is derived using the latest stored counters; incoming current/sold counters and `updateStockQty` cannot overwrite them. Supplier-return quantity is summed from company-scoped `purchase_return_items`/`purchase_returns`. Normal product metadata saves leave initial quantity unchanged; changing its initial-quantity input sends the explicit item flag. Product and purchase edits recalculate PO totals. Negative remaining stock is retained for oversold items.
+- **`add.vue` uses the raw-SQL API flow:** new staged products are committed through `/api/products/save-batch`; existing product edits use `/api/products/update`; PO edits use `/api/purchaseorder/update` and PO reads use `/api/purchaseorder/[id]`. It does not directly create each staged product through `/api/products/create`. `initial_qty` is seeded on item INSERT. Product and purchase edit inputs are labelled "Initial quantity" and load `item.initialQty`, never current stock. Existing item edits change only initial quantity (`updateInitialQty: true` on the item, or the legacy request-level purchase flag). All edit screens send the item flag only when the initial-quantity input differs from its loaded value, so an unchanged save preserves the latest stored initial quantity. Current quantity follows the stock quantity invariant above and uses the latest stored counters; incoming current/sold counters and `updateStockQty` cannot overwrite them. Supplier-return quantity is summed from company-scoped `purchase_return_items`/`purchase_returns`. Normal product metadata saves leave initial quantity unchanged; changing its initial-quantity input sends the explicit item flag. Product and purchase edits recalculate PO totals. Negative remaining stock is retained for oversold items.
 - Save sends the variant/item buffer to `/api/products/update`, which prunes removed variants/items and upserts the rest in one transaction
 - The edit form renders `AddProductVariants` from that same save buffer. Its per-variant size-label picker uses the company-configured options (for example `Size`, `Shade`, or another label), and edits persist to `variants.size_label` through `/api/products/update`.
 - `deleteMany` semantics preserved server-side (variants/items not in the current list are deleted)
@@ -294,6 +325,16 @@ Uses `useCategoryStore` for local cache update after creation.
 **Note:** `products/categories/edit/[id].vue` is the full edit page (documented under the Products section) — handles name, HSN, taxType, fixedTax, threshold amounts, margin, targetAudience, subcategories.
 
 ---
+
+### Product details and history
+
+Click a product row or its name on [All Products](<../../../../apps/erp/pages/products/index.vue>) to open its Product and History tabs. Checkboxes, expand buttons, status switches and row menus keep their own actions. History follows the Sales presentation with newest-first snapshots, expandable saved details and 20 records per page. Product versions show the saved name, status, description, category, brand, variant prices, barcodes and quantities.
+
+History loads from the selected product's company through the [history API](<../../../../apps/erp/server/api/erp/record-history.get.ts>). Once the snapshot migration is installed, creating or editing a product, its variants or its item setup records one revision per product per transaction. Sales and other stock-counter updates alone leave the revision count unchanged. Existing products begin accruing history on their next catalog change.
+
+**Stock history** lists posted changes to available quantity. Open it from the product tabs, a variant's **Variant stock history** button, or an item's clock button. Filter the product view by linked branch, variant name, exact barcode, movement type, or date. Each entry shows the branch, variant, barcode or size, and signed change with before and after quantities for that item. Source references, staff names, and allowed adjustment or transfer notes appear when recorded. Users need both product and stock access in each listed branch. Linked branch copies use the existing stock-transfer lineage.
+
+The [stock history API](<../../../../apps/erp/server/api/erp/stock-history.get.ts>) reads the prepared item movement ledger. Purchases, opening stock, supplier returns, sales, customer returns, cancellations, restorations, transfers, adjustments, and corrections can change available quantity. An older write path without source details still records the observed quantity change and uses the available counters to classify it. Inventory history starts after the migration is installed. Existing quantity snapshots remain available in **History**.
 
 ### `apps/erp/pages/products/edit/[id].vue` — Edit Product
 The edit page loads the product from `GET /api/products/{id}`, looks up category tax through `/api/products/category-tax`, and saves through `POST /api/products/update`. It pre-fills product and variant fields, supports media editing and barcode-label printing, and observes configured variant inputs. This is a raw-SQL API flow, not the old `useFindUniqueProduct`/`useUpdateProduct` ZenStack flow.

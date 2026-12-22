@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
+
 import { format } from 'date-fns';
 
 definePageMeta({ auth: true });
 
 const toast = useToast();
+const allows = await useErpAccess(useCompanyScope())
 const requests = ref<any[]>([]);
 const loading = ref(true);
 const statusFilter = ref('All');
@@ -12,7 +15,7 @@ const statusOptions = ['All', 'PENDING', 'APPROVED', 'REJECTED'];
 async function load() {
   loading.value = true;
   try {
-    const res: any = await $fetch('/api/ecommerce-cms/returns');
+    const res: any = await $fetch('/api/ecommerce-cms/returns', { query: { type: 'return' } });
     // Exchanges have their own page (/order/exchange) — this one is returns only.
     requests.value = (res.requests || []).filter((r: any) => r.type === 'return');
     await refreshReverseStatuses();
@@ -153,7 +156,7 @@ async function submitNdr(r: any) {
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <UButton icon="i-heroicons-plus" @click="newRequestOpen = true">New return</UButton>
+        <UButton v-if="allows('manageOrderReturns')" icon="i-heroicons-plus" @click="newRequestOpen = true">New return</UButton>
         <USelect v-model="statusFilter" :options="statusOptions" class="w-36" />
         <UButton icon="i-heroicons-arrow-path" color="gray" variant="soft" :loading="loading" @click="load">Refresh</UButton>
       </div>
@@ -191,7 +194,7 @@ async function submitNdr(r: any) {
               >
                 {{ reverseLive(r)?.status || reverseLive(r)?.rawStatus }}
               </UBadge>
-              <UBadge v-if="ndr(r)" color="amber" variant="subtle" size="xs" :title="ndr(r)!.reason">
+              <UBadge v-if="allows('viewDeliveryExceptions') && allows('resolveDeliveryExceptions') && ndr(r)" color="amber" variant="subtle" size="xs" :title="ndr(r)!.reason">
                 {{ ndr(r)!.label }} · {{ ndr(r)!.nsl || 'exception' }} · {{ ndr(r)!.attempts }} attempt(s)
               </UBadge>
             </div>
@@ -205,7 +208,7 @@ async function submitNdr(r: any) {
           </div>
 
           <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <template v-if="r.status === 'PENDING'">
+            <template v-if="allows('manageOrderReturns') && r.status === 'PENDING'">
               <UButton
                 icon="i-heroicons-check"
                 color="green"
@@ -223,14 +226,14 @@ async function submitNdr(r: any) {
             </template>
 
             <UButton
-              v-if="r.status === 'APPROVED' && !reverseAwb(r)"
+              v-if="allows('manageOrderReturns') && r.status === 'APPROVED' && !reverseAwb(r)"
               icon="i-heroicons-truck"
               :loading="busyId === r.id"
               @click="createReverse(r)"
             >Create reverse pickup</UButton>
 
             <UButton
-              v-if="ndr(r)"
+              v-if="allows('viewDeliveryExceptions') && allows('resolveDeliveryExceptions') && ndr(r)"
               icon="i-heroicons-arrow-path"
               color="amber"
               variant="soft"

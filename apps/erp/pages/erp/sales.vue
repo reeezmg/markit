@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
 const $fetch = companyScope.fetch;
+const allows = await useErpAccess(companyScope)
+const canExport = computed(() => companyScope.readIds.value.some(id => allows.sales(id) !== 'none' && allows('exportErpReports', id)))
 
 
 import type { Prisma } from '@prisma/client'
 import { sub, format, isSameDay, type Duration } from 'date-fns'
 import { startOfDay, endOfDay } from 'date-fns'
 import { useQueryClient } from '@tanstack/vue-query'
-import { invoiceBalance } from '~/apps/erp/features/erp/billing/shared/utils/invoice-flow'
+import { invoiceBalance as calculateInvoiceBalance } from '~/apps/erp/features/erp/billing/shared/utils/invoice-flow'
 import { salesViews, salesView as readSalesView, salesInvoiceView, salesExportColumns } from '~/apps/erp/features/erp/shared/utils/sales-view'
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error'
 import { receiptStatus } from '~/apps/erp/features/erp/billing/shared/utils/bill-credit'
@@ -15,7 +18,6 @@ import BillingPreferences from '~/apps/erp/features/erp/shared/components/Billin
 import SalesDetailPanel from '~/apps/erp/features/erp/sales/components/SalesDetailPanel.vue'
 import { emptyBillingPreferences } from '~/apps/erp/features/erp/shared/utils/billing-preferences'
 import { getQueryKey } from '@zenstackhq/tanstack-query/runtime-v5'
-const paymentOptions = ['Cash', 'UPI', 'Card']
 const allPaymentOptions = ['Cash', 'UPI', 'Card', 'Credit', 'Split']
 const paymentOptionsInsplit = ['Cash', 'UPI', 'Card', 'Credit']
 const queryClient = useQueryClient()
@@ -58,12 +60,17 @@ const canUseCleanupToggle = computed(() => useAuth().session.value?.cleanup === 
 const showCleanedValues = ref(false)
 const canSeeCleanupRealValues = computed(() => canUseCleanupToggle.value && !showCleanedValues.value)
 const isMobile = ref(false);
-const isOpen = ref(false);
 const creditReceiptOpen = ref(false);
 const creditReceiptBill = ref<any>(null);
 const creditReceiptMode = ref<'collect' | 'reverse'>('collect');
-const canCollectPayment = (bill: any) => bill.paymentStatus !== 'PAID' && Number(bill.balanceDue ?? invoiceBalance(bill).balanceDue) > 0;
-const hasReversiblePayments = (bill: any) => bill.payments?.some((payment: any) => payment.status === receiptStatus && !payment.deleted) === true;
+function invoiceBalance(bill: any) {
+  if (bill.balanceDue == null || bill.amountReceived == null) return calculateInvoiceBalance(bill)
+  const balanceDue = Number(bill.balanceDue)
+  const amountReceived = Number(bill.amountReceived)
+  return { balanceDue, amountReceived, invoicePaymentStatus: balanceDue <= 0 ? 'Paid' : amountReceived > 0 ? 'Partially paid' : 'Unpaid' }
+}
+const canCollectPayment = (bill: any) => bill.canCollectPayment === true && bill.paymentStatus !== 'PAID' && Number(bill.balanceDue ?? invoiceBalance(bill).balanceDue) > 0;
+const hasReversiblePayments = (bill: any) => bill.canReversePayment === true && bill.payments?.some((payment: any) => payment.status === receiptStatus && !payment.deleted) === true;
 const openCreditCollection = (bill: any, mode: 'collect' | 'reverse' = 'collect') => {
   creditReceiptBill.value = { ...bill };
   creditReceiptMode.value = mode;
@@ -73,7 +80,7 @@ const showRequiredReversal = (row: any) => {
   isDeleteModalOpen.value = false;
   isChangePaymentMethodOpen.value = false;
   isSplitModalOpen.value = false;
-  toast.add({title:'Reverse collected payments first',description:'You need to reverse all collected payments first, then retry Delete or Change method.',color:'orange'});
+  toast.add({title:'Remove collected payments first',description:'Remove all collected payments first, then retry Delete or Change method.',color:'orange'});
   openCreditCollection({...row,companyId:row.companyId || useAuth().session.value?.companyId}, 'reverse');
 };
 const requireReceiptReversal = (row: any, error?: any) => {
@@ -89,8 +96,6 @@ const openDeleteBill = (row: any) => {
 };
 const isDeleteModalOpen = ref(false)
 const deletingRowIdentity = ref<any>({})
-const paymentMethod = ref('Cash');
-const activeBillInfo = ref<any>({});
 const isChangePaymentMethodOpen = ref(false)
 const changePaymentMethodDraft = ref('Cash')
 const changePaymentMethodBill = ref<any | null>(null)
@@ -273,12 +278,12 @@ const action = (row: any) => {
     ],
   ]
   if (row.invoiceCode) items[0].push(
-    { label: row.sendStatus === 'Not sent' ? 'Send invoice' : 'Resend invoice', icon:'i-heroicons-paper-airplane', click:()=>sendSale(row) },
+    { label: row.sendStatus === 'Not sent' ? 'Send invoice' : 'Resend invoice', icon:'i-heroicons-paper-airplane', disabled: !allows('shareSalesReceipts', row.companyId), click:()=>sendSale(row) },
     { label:'Download PDF',icon:'i-heroicons-arrow-down-tray',click:()=>downloadSale(row) },
   )
   if (row.paymentMethod === 'Credit' || row.splitPayments?.some((part: any) => part.method === 'Credit')) items.push([
-    {label:'Record payment',icon:'i-heroicons-banknotes',disabled:Number(row.balanceDue ?? invoiceBalance(row).balanceDue)<=0,click:()=>openCreditCollection(row)},
-    {label:'Payment history',icon:'i-heroicons-clock',click:()=>openCreditCollection(row,'reverse')},
+    {label:'Record payment',icon:'i-heroicons-banknotes',disabled:!canCollectPayment(row),click:()=>openCreditCollection(row)},
+    {label:'Payment history',icon:'i-heroicons-clock',disabled:!row.canViewPayments,click:()=>openCreditCollection(row,'reverse')},
   ])
   else if (row.payments?.length) items.push([
     {label:'Payment history',icon:'i-heroicons-clock',click:()=>openCreditCollection(row,'reverse')},
@@ -288,7 +293,7 @@ const action = (row: any) => {
     items.push([
       {
         label: 'Change method',
-        disabled: row.canEditBill === false,
+        disabled: !row.canCorrectPayment,
         icon: 'i-heroicons-credit-card',
         click: () => openChangePaymentMethod(row),
       },
@@ -314,6 +319,7 @@ const action = (row: any) => {
     [
       {
         label: 'Delete',
+        disabled: !row.canDeleteBill,
         icon: 'i-heroicons-trash-20-solid',
         click: () => openDeleteBill(row),
       },
@@ -518,7 +524,7 @@ const fetchSales = async () => {
 await companyScope.ready;
 const initialSales = await useAsyncData('erp-sales:' + companyScope.readIds.value.join(',') + ':' + salesView.value + ':' + search.value, async () => {
   await fetchSales();
-  return { rows: sales.value, total: pageTotal.value, totals: salesTotals.value, collections: collectionsTotal.value, collectionsByMethod: collectionsByMethod.value };
+  return { rows: sales.value, total: pageTotal.value, totals: salesTotals.value, collections: collectionsTotal.value, collectionsByMethod: collectionsByMethod.value, error: loadError.value };
 });
 if (initialSales.data.value) {
   sales.value = initialSales.data.value.rows;
@@ -526,6 +532,7 @@ if (initialSales.data.value) {
   salesTotals.value = initialSales.data.value.totals;
   collectionsTotal.value = initialSales.data.value.collections;
   collectionsByMethod.value = initialSales.data.value.collectionsByMethod;
+  loadError.value = initialSales.data.value.error;
 }
 
 const styledSales = computed(() =>
@@ -693,6 +700,7 @@ const fetchFilteredSalesForExport = async () => {
       headers,
       body: {
         ...filters,
+        exportRows: true,
         page: exportPage,
         pageCount: exportPageCount,
       },
@@ -1216,60 +1224,6 @@ const onSplitConfirmed = async (confirmedPayments: Array<{ method: string; amoun
   }
 }
 
-const onPaymentStatusChange = async (
-  id,
-  status,
-  billNo,
-  companyId = useAuth().session.value?.companyId
-) => {
-  try {
-    await $fetch('/api/billSale/updatePaymentStatus', {
-      method: 'POST',
-      headers: { 'x-company-id': companyId },
-      body: {
-        billId: id,
-        companyId,
-        status,
-        paymentMethod: paymentMethod.value,
-      },
-    })
-
-    toast.add({
-      title: `Bill ${billNo} payment status changed to ${status}`,
-      color: 'green',
-    })
-
-    // 🔁 Refresh list
-    await fetchSales()
-  } catch (err: any) {
-    toast.add({
-      title: 'Error while changing the bill status',
-      description: err?.message || 'Something went wrong',
-      color: 'red',
-    })
-  }
-}
-
-
-
-const handleEnterPayment = (id:string, status:string, billNo:string, companyId:string) => {
-    if(status === 'PENDING'){
-        onPaymentStatusChange(id, status, billNo, companyId)
-    }else{
-        const bill = sales.value.find((b:any)=>b.id===id);
-        if (bill && (bill.paymentMethod === 'Credit' || bill.splitPayments?.some(p=>p.method==='Credit'))) {
-          openCreditCollection({...bill,companyId}, 'collect');return;
-        }
-        isOpen.value = true
-        activeBillInfo.value = {id,billNo,companyId}
-    }
-};
-const handlePaid = () => {
-    onPaymentStatusChange(activeBillInfo.value.id, 'PAID', activeBillInfo.value.billNo, activeBillInfo.value.companyId)
-     isOpen.value = false
-};
-
-
 const print = async (id) => {
   const sale = sales.value.find(s => s.id === id)
   if (!sale) {
@@ -1581,7 +1535,7 @@ watch(sales, rows => {
                         </UButton>
                     </USelectMenu>
 
-                    <UDropdown :items="downloadItems" :ui="{ width: 'w-32' }">
+                    <UDropdown v-if="canExport" :items="downloadItems" :ui="{ width: 'w-32' }">
                         <UButton
                             icon="i-heroicons-arrow-down-tray"
                             color="gray"
@@ -1693,20 +1647,12 @@ watch(sales, rows => {
                     <div v-if="row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')" class="space-y-1">
                       <div v-if="canCollectPayment(row) || hasReversiblePayments(row)" class="inline-flex items-center gap-1 rounded-md border border-gray-200 p-0.5 dark:border-gray-700">
                         <UButton v-if="canCollectPayment(row)" label="Collect" size="xs" variant="ghost" @click="openCreditCollection(row, 'collect')" />
-                        <UButton v-if="hasReversiblePayments(row)" label="Reverse" size="xs" color="red" variant="ghost" @click="openCreditCollection(row, 'reverse')" />
+                        <UButton v-if="hasReversiblePayments(row)" label="Remove payment" size="xs" color="red" variant="ghost" @click="openCreditCollection(row, 'reverse')" />
                       </div>
                       <div class="text-xs text-gray-500">{{ row.invoiceCode ? invoiceBalance(row).invoicePaymentStatus : row.paymentStatus }}</div>
                       <div v-if="row.invoiceCode" class="text-xs text-gray-500">Received {{ formatCurrency(invoiceBalance(row).amountReceived) }} · Due {{ formatCurrency(invoiceBalance(row).balanceDue) }}</div>
                     </div>
-                    <USelect
-                        v-else
-                        v-model="row.paymentStatus"
-                                    :disabled="row.canEditBill === false"
-                        :options="['PAID', 'PENDING']"
-                        @update:model-value="status => handleEnterPayment(row.id, status,row.invoiceNumber,row.companyId)"
-                        size="xs"
-                        class="w-28"
-                    />
+                    <span v-else class="text-xs text-gray-500">{{ row.paymentStatus }}</span>
                     </template>
 
 
@@ -1884,30 +1830,6 @@ watch(sales, rows => {
 
       
   <BillingCreditReceiptModal v-model="creditReceiptOpen" :bill="creditReceiptBill" :mode="creditReceiptMode" @saved="fetchSales()" />
-  <UModal v-model="isOpen">
-    <UCard :ui="{ ring: '', divide: 'divide-y divide-gray-100 dark:divide-gray-800' }">
-    <template #header>
-      Payment method
-    </template>
-
-    <!-- default slot = body -->
-    <div class="space-y-4">
-      <USelect
-        ref="paymentref"
-        v-model="paymentMethod"
-        :options="paymentOptions"
-        class="w-full"
-        placeholder="Choose payment method"
-      />
-    </div>
-
-    <template #footer>
-      <div class="flex gap-2 w-full">
-        <UButton @click="handlePaid" >Submit</UButton>
-      </div>
-    </template>
-    </UCard>
-  </UModal>
 
   <UModal v-model="isPrintOpen">
     <UCard :ui="{ ring: '', divide: 'divide-y divide-gray-100 dark:divide-gray-800' }">
@@ -1941,7 +1863,7 @@ watch(sales, rows => {
           placeholder="Choose payment method"
         />
         <p v-if="changePaymentMethodBill?.paymentMethod === 'Credit'" class="text-sm text-gray-500">
-          Correct the original payment method. Choosing UPI or another paid method marks this bill paid. For money received later, use Collect with the payment date.
+          Use Collect to record a dated payment for this bill.
         </p>
       </div>
 

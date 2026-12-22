@@ -33,7 +33,7 @@ function fixture() {
     if(sql==='COMMIT'){if(state.failCommit)throw Error('deferred posting failed');backup=null;return result()}
     if(sql.startsWith('SET LOCAL') || sql.includes('set_config(') || sql.includes('pg_advisory_xact_lock'))return result()
     if(sql.startsWith('SELECT "after"'))return result(state.audits.has(args[0])?[{after:state.audits.get(args[0])}]:[])
-    if(sql.startsWith('INSERT INTO accountant_v2_accountant_audit')){state.audits.set(args[0],JSON.parse(args[5]));return result()}
+    if(sql.startsWith('INSERT INTO accountant_v2_accountant_audit')){state.audits.set(args[0],sql.includes("'bill-issued'")?{}:JSON.parse(args[5]));return result()}
     if(sql.startsWith('SELECT id,currency,name FROM companies'))return result(args[0]==='company'?[{id:'company',currency:state.currency}]:[])
     if(sql.includes('FROM clients c JOIN company_clients'))return result(args[0]==='customer' && args[1]==='company' && state.customer?[{id:'customer',name:'Customer'}]:[])
     if(sql.startsWith('SELECT id,account_type FROM accountant_v2_accounting_accounts'))return result(args[1]==='company' && args[3]===state.currency && args[2].includes(state.accounts[args[0]])?[{id:args[0],account_type:state.accounts[args[0]]}]:[])
@@ -52,6 +52,7 @@ function fixture() {
       state.events.push({id,company_id,retainer_id,kind,amount,event_date,reference,payment_method,account_id,bill_id,payment_id,journal_id,reverses_id,created_by});return result()
     }
     if(sql.startsWith('SELECT reason FROM accountant_v2_transaction_locks'))return result(state.locked?[{reason:'Closed'}]:[])
+    if(sql.startsWith('SELECT preference_value FROM general_preferences'))return result()
     if(sql.startsWith('SELECT * FROM bills'))return result(args[0]==='invoice' && args[1]==='company'?[{...state.bill}]:[])
     if(sql.startsWith('SELECT p.*, j.id'))return result(state.payments.filter((p:any)=>p.company_id===args[0] && p.bill_id===args[1]).map((p:any)=>({...p,journal_id:state.journals.find((j:any)=>j.source_type==='ERP_CREDIT_RECEIPT' && j.source_id===p.id)?.id})))
     if(sql.startsWith('SELECT id FROM payments'))return result(state.payments.filter((p:any)=>p.company_id===args[0] && p.bill_id===args[1] && args[2].includes(p.status) && !p.deleted).slice(0,1))
@@ -68,8 +69,9 @@ function fixture() {
       if(state.failPosting)throw Error('Journal failed')
       const [id,company_id,journal_id,account_id,side,amount,description,parties]=args;state.lines.push({id,company_id,journal_id,account_id,side,amount,description,source_parties:JSON.parse(parties)});return result()
     }
-    if(sql.startsWith('SELECT id,status,deleted_at FROM accountant_v2_manual_journals'))return result(state.journals.filter((j:any)=>j.id===args[0] && j.company_id===args[1]))
+    if(sql.startsWith('SELECT *,journal_date::text'))return result(state.journals.filter((j:any)=>j.id===args[0] && j.company_id===args[1]).map((j:any)=>({...j,original_date:j.journal_date})))
     if(sql.startsWith('SELECT account_id,side,amount,source_parties'))return result(state.lines.filter((l:any)=>l.journal_id===args[0] && l.company_id===args[1]))
+    if(sql.startsWith('UPDATE accountant_v2_manual_journals SET deleted_at')){state.journals.find((j:any)=>j.id===args[0] && j.company_id===args[1]).deleted_at=new Date();return result()}
     if(sql.startsWith('INSERT INTO recurring_invoices')){
       const [id,company_id,client_id,name,currency,frequency,interval,start_date,end_date,next_date,status,generation_mode,due_days,rawTemplate,revision,created_by]=args
       const old=state.profiles.find((p:any)=>p.id===id), row={id,company_id,client_id,name,currency,frequency,interval,start_date,end_date,next_date,status,generation_mode,due_days,template:JSON.parse(rawTemplate),revision,created_by}
@@ -180,7 +182,7 @@ test('retainer requests post nothing; collections, applications, removals and re
   const apply={action:'apply',billId:'invoice',amount:400,date:today,requestId:'apply'}
   await retainerAction(f.db,context,r.id,apply);await retainerAction(f.db,context,r.id,apply)
   assert.equal((await receiptBill(f.db,'company','invoice')).outstanding,600)
-  await assert.rejects(assertNoBillReceipts(f.db,'company','invoice'),/Reverse/)
+  await assert.rejects(assertNoBillReceipts(f.db,'company','invoice'),/remove/i)
   const applied=f.state.events.find((e:any)=>e.kind==='APPLY')
   await assert.rejects(reverseBillReceipt(f.db,'company','user',{billId:'invoice',receiptId:applied.payment_id,paymentDate:today,requestId:'wrong-reverse'}),/Retainer invoices/)
   await retainerAction(f.db,context,r.id,{action:'refund',amount:600,date:today,paymentMethod:'Bank',accountId:'bank',requestId:'refund'})
@@ -192,9 +194,11 @@ test('retainer requests post nothing; collections, applications, removals and re
   await assert.rejects(retainerAction(f.db,context,r.id,{...remove,requestId:'remove-again'}),/already removed/)
   assert.deepEqual(f.state.lines.map((l:any)=>[l.account_id,l.side,l.amount]),[
     ['bank','DEBIT',1000],['advance','CREDIT',1000],['advance','DEBIT',400],['ar','CREDIT',400],
-    ['advance','DEBIT',600],['bank','CREDIT',600],['ar','DEBIT',400],['advance','CREDIT',400],
+    ['advance','DEBIT',600],['bank','CREDIT',600],
   ])
-  assert.equal(f.state.journals[3].reversed_from_id,f.state.journals[1].id)
+  assert.equal(f.state.journals.length,3)
+  assert.ok(f.state.journals[1].deleted_at)
+  assert.equal(f.state.events.find((e:any)=>e.kind==='UNAPPLY').journal_id,null)
   assert.ok(f.state.lines.slice(2,4).every((l:any)=>l.source_parties.creditAccount.id==='customer'))
 })
 test('multiple advances settle one invoice without double collection',async()=>{

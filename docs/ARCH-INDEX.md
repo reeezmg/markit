@@ -6,6 +6,7 @@ An **app** means an internal Nuxt module under `storetools/apps/`, not a mobile 
 
 ## Choose a reading path
 
+- Building or changing an internal app: follow the [Storetools App Builder Guide](apps/APP-BUILDER.md) for skills, implementation, branch setup and completion checks.
 - Business feature: app/group below → one detailed topic → actual page, feature and selected handler.
 - Shared login, identity, company or settings: choose a shared topic below.
 - Known URL or source filename: use the owning app's `PAGES.md` or [shared routes](shared/PAGES.md).
@@ -18,6 +19,7 @@ An **app** means an internal Nuxt module under `storetools/apps/`, not a mobile 
 | App | Responsibility | Local contents |
 |---|---|---|
 | ERP | Operational sales, POS, expenses, products/stock, purchasing, after-sales and business reports | [ERP](apps/erp/README.md) |
+| Rentals | Dress barcodes, checkouts and returns, deposits, and profitability | [Rentals](apps/rentals/README.md) |
 | Finance | Native accounting, money/journals, controls, assets, investments, loans and statements | [Finance](apps/finance/README.md) |
 | Payroll | Staff, salary, credit/ledgers, attendance, holidays and shifts | [Payroll](apps/payroll/README.md) |
 | CRM | Existing clients/leads, opportunities, pipelines, activities and follow-ups | [CRM](apps/crm/README.md) |
@@ -36,11 +38,11 @@ An **app** means an internal Nuxt module under `storetools/apps/`, not a mobile 
 | [Expense](<apps/erp/expense/README.md>) | Daily expense, recurring expense, expense sources |
 | [After-sales](<apps/erp/after-sales/README.md>) | Service workspace, service items, maintenance, warranty, guarantee |
 | [Reports](<apps/erp/reports/README.md>) | Daily, summary, profit, accounts, GST, online and staff reports |
-| [Products](<apps/erp/products/README.md>) | Product catalog, variants, categories, brands, collections, boxes, stock, stock transfers, bulk discounts |
+| [Products](<apps/erp/products/README.md>) | Product catalog, variants, categories, brands, collections, boxes, stock, [Stock Adjustment](<apps/erp/products/PRODUCTS.md#stock-adjustment-productsstock-adjustment>), stock transfers, bulk discounts |
 | [Distributor](<apps/erp/distributor/README.md>) | Suppliers, purchase orders, purchase returns, supplier payments |
 | [Coupons](<apps/erp/coupons/README.md>) | Coupon configuration, eligibility and use at billing |
 
-Other plan-specific workflows: [Offline stock adjustment](<apps/erp/offline/README.md>), [Online sales](<apps/erp/online/README.md>). Flattened menu shortcuts reuse their owning group's guide.
+Other plan-specific workflows: [Offline billing](<apps/erp/offline/README.md>), [Online sales](<apps/erp/online/README.md>). Flattened menu shortcuts reuse their owning group's guide.
 
 ### Finance
 
@@ -49,6 +51,7 @@ Other plan-specific workflows: [Offline stock adjustment](<apps/erp/offline/READ
 | Chapter | Find these topics here |
 |---|---|
 | [Accounts](<apps/finance/accounts/README.md>) | Chart of accounts, account details, sub-accounts, receive/pay money, transactions, transfers, opening balances, ecommerce accounting |
+| [Party accounts](<apps/finance/party-accounts/README.md>) | Party statements |
 | [Journals](<apps/finance/journals/README.md>) | Manual, template, recurring and reversing journals, journal credits, year-end adjustments, posting controls |
 | [Planning and controls](<apps/finance/planning-and-controls/README.md>) | Year-end closing, budgets, actuals, transaction locks, currency adjustments |
 | [Fixed assets](<apps/finance/fixed-assets/README.md>) | Asset categories, depreciation, disposal |
@@ -119,6 +122,7 @@ Other workflows: [Bank statement upload/classification/execution](<apps/finance/
 | Chart, money, journals in `/accountant/*` | [Finance](<apps/finance/README.md>) |
 | POS receipts versus ecommerce shipments | [ERP Sales](<apps/erp/sales/README.md>) for receipts; [Storefront Orders](<apps/storefront/orders/README.md>) for ecommerce fulfilment |
 | Company staff reports versus CRM reports | [ERP Reports](<apps/erp/reports/README.md>) versus [CRM Reports](<apps/crm/reports/README.md>) |
+| Dress rentals, due dates, refunds and rental revenue | [Rentals workflow](apps/rentals/workflow/RENTALS.md) |
 | Whole-company Builder agent versus storefront editor agent | [Builder architecture](<../../builder/docs/ARCHITECTURE.md>) versus [Storefront Editor](<apps/storefront/storefront-editor/README.md>) |
 | Database models or posting-function changes | [Schema guide](<database/SCHEMA.md>); schema authority and separate application authorization still apply |
 
@@ -174,6 +178,7 @@ There is no second global page list. Each route is listed under its source owner
 |---|---|
 | Shared host and authentication | [Shared pages/API handlers](shared/PAGES.md) |
 | ERP | [ERP pages/API handlers](apps/erp/PAGES.md) |
+| Rentals | [Rentals pages/API handlers](apps/rentals/PAGES.md) |
 | Finance | [Finance pages/API handlers](apps/finance/PAGES.md) |
 | Payroll | [Payroll pages/API handlers](apps/payroll/PAGES.md) |
 | CRM | [CRM pages/API handlers](apps/crm/PAGES.md) |

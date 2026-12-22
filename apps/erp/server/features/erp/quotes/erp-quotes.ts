@@ -5,6 +5,8 @@ import { saveSourceRequest } from '../../../../../../server/utils/source-save-re
 import { normalizeQuote, quoteLineAmount, quoteTotals } from '../../../../features/erp/quotes/shared/utils/erp-quote'
 import { readQuotePreferences } from './quote-preferences'
 import { convertAcceptedQuote } from './quote-workflow'
+import { assertSalesActions, requireSalesAction, type SalesGrant } from '../billing/sales-access'
+import type { SalesAction } from '../../../../features/erp/shared/utils/sales-access'
 
 export async function quoteCompany(event: H3Event, write = false, resource = 'quotes') {
   const session = await requireAuthSession(event)
@@ -15,6 +17,12 @@ export async function quoteCompany(event: H3Event, write = false, resource = 'qu
   if (typeof companyId !== 'string') throw createError({ statusCode: 400, statusMessage: 'Select a company.' })
   await assertCompanyAccess(event, companyId)
   return { companyId, userId: session.data.id }
+}
+
+export async function salesDocumentActor(event: H3Event, view: 'viewQuotes' | 'viewSalesOrders', ...actions: SalesAction[]) {
+  const { companyId } = await quoteCompany(event)
+  const grant = await requireSalesAction(event, companyId, view, ...actions)
+  return { companyId, userId: grant.userId, grant }
 }
 
 export const quoteColumns = `q.id, q.quote_number AS "quoteNumber", q.reference_number AS "referenceNumber",
@@ -47,7 +55,7 @@ export async function readQuote(db: any, companyId: string, id: string) {
 }
 
 /** Source-only DML: quotes never invoke bill writers, stock adjustments, loyalty or financial posting. */
-export async function writeQuote(db: any, context: { companyId: string; userId: string }, body: any, id?: string) {
+export async function writeQuote(db: any, context: { companyId: string; userId: string; grant?: SalesGrant }, body: any, id?: string) {
   let input
   try { input = normalizeQuote(body) }
   catch (error: any) { throw createError({ statusCode: 400, statusMessage: error.message }) }
@@ -58,17 +66,20 @@ export async function writeQuote(db: any, context: { companyId: string; userId: 
     if (!company) throw createError({ statusCode: 404, statusMessage: 'Company not found.' })
     const preferences = await readQuotePreferences(db, companyId)
     let oldMetadata: any = {}
+    let oldStatus = 'DRAFT'
     if (id) {
       const existing = (await db.query(`SELECT q.id, f.field_values->'_erpQuote'->>'revision' AS revision,q.status,f.field_values->'_erpQuote' AS metadata
         FROM quotes q LEFT JOIN quote_custom_field_values f ON f.quote_id=q.id AND f.company_id=q.company_id
         WHERE q.id=$1 AND q.company_id=$2 AND q.deleted=false FOR UPDATE OF q`, [id, companyId])).rows[0]
       if (!existing) throw createError({ statusCode: 404, statusMessage: 'Quote not found.' })
       if (existing.status === 'ACCEPTED' && !preferences.allowAcceptedEdits) throw createError({ statusCode: 409, statusMessage: 'Accepted quotes are locked by quote preferences.' })
+      oldStatus = existing.status
       oldMetadata = existing.metadata || {}
       if ((existing.revision || '') !== body.revision) {
         throw createError({ statusCode: 409, statusMessage: 'This quote changed in another session. Reload it before saving.' })
       }
     }
+    if (context.grant && input.status !== oldStatus) assertSalesActions(context.grant, 'changeQuoteStatus')
     const customer = (await db.query(`SELECT c.name, c.phone FROM clients c JOIN company_clients cc ON cc.client_id=c.id
       WHERE c.id=$1 AND cc.company_id=$2 AND c.deleted=false FOR SHARE OF c, cc`, [input.clientId, companyId])).rows[0]
     if (!customer) throw createError({ statusCode: 400, statusMessage: 'Select a customer linked to this company.' })
@@ -122,7 +133,7 @@ export async function writeQuote(db: any, context: { companyId: string; userId: 
     [randomUUID(), id, companyId, JSON.stringify({ _erpQuote: metadata })])
     if (metadataResult.rowCount !== 1) throw createError({ statusCode: 409, statusMessage: 'Quote details could not be saved for this company. Reload and try again.' })
     const saved = (await db.query('SELECT quote_number AS "quoteNumber" FROM quotes WHERE id=$1 AND company_id=$2', [id, companyId])).rows[0]
-    const workflow = input.status === 'ACCEPTED' ? await convertAcceptedQuote(db, companyId, id!, userId) : metadata.workflow
+    const workflow = input.status === 'ACCEPTED' ? await convertAcceptedQuote(db, companyId, id!, userId, false, context.grant) : metadata.workflow
     return { id, quoteNumber: saved.quoteNumber, revision: metadata.revision, workflow }
   })
 }

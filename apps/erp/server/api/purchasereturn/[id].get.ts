@@ -1,9 +1,10 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { getAuthorizedCompanyIds } from '~/server/utils/organizationReadScope'
 
 export default defineEventHandler(async (event) => {
-  const companyIds = await getAuthorizedCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getAuthorizedCompanyIds(event), 'viewPurchaseReturns')
 
   const id = event.context.params?.id as string
   if (!id) throw createError({ statusCode: 400, statusMessage: 'id required' })

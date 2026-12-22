@@ -6,6 +6,33 @@ This topic retains the existing detailed contracts. Dated deployment, migration 
 
 ## `apps/erp/pages/erp/billing.vue` — POS Billing
 
+### Offline cash till
+
+**Prepare offline till** downloads active items with a barcode and positive stock
+for the selected company or branch. The till keeps the catalog and pending sales
+in browser IndexedDB under the company and cashier. A prepared catalog refreshes
+every 15 minutes while Billing is open and online and after a reconnect. Reloading
+Billing reads the saved catalog. An incomplete download leaves the previous
+catalog available.
+
+Online barcode scans check the prepared catalog first and use the normal item
+endpoint on a miss. Save checks cached prices against current prices before the
+bill posts. The cashier can rescan a line if its price changed.
+
+**Open offline till** opens a basic cash checkout with barcode lookup, quantities,
+configured prices and tax, and a pending bills list. The service worker also
+serves this screen if `/erp/billing` cannot reach the server. The offline till has
+its own cart. Customer accounts, points, coupons, and invoice mode are available
+in online Billing. Pending bills use the original request ID, bill time, and
+amount charged. They sync when the connection returns or when the cashier selects
+**Sync now**. The original cashier must have a valid session and access to the
+branch. Sync errors retain the local bill. Server confirmation assigns the final
+invoice number and removes the pending copy.
+
+The catalog endpoint is `apps/erp/server/api/bill/offline-catalog.get.ts` and uses
+existing company scope. `public/billing-offline/` owns the cached till and storage.
+The existing `POST /api/bill/create` handler posts synced sales.
+
 **Pay now / Invoice:** A single billing mode selector appears at the far right of
 the ERP navbar on desktop and mobile, after the company selector. The billing page
 owns it and teleports it into `ErpPageNavbar.vue`'s `page-navbar-actions` target
@@ -119,8 +146,8 @@ pages remain separate workflows.
 Payments received lists date, invoice, customer, amount, method, receiving account,
 reference and Received/Reversed status. Its picker searches outstanding customer
 credit invoices, including legacy Credit/Split bills; staff debt stays in Staff
-Accounting. Payment history reuses dated reversals. Collections/reversals do not
-repeat sale/stock effects. Outstanding derives from active `POS_CREDIT_RECEIPT`
+Accounting. Payment history allows removing a payment and its original posting.
+Collections and removals leave the original sale/stock events intact. Outstanding derives from active `POS_CREDIT_RECEIPT`
 rows and original tender, never the legacy `balance_due` cache.
 
 Quotes and Payments received use `apps/erp/features/erp/shared/components/ErpDocumentTable.vue` for

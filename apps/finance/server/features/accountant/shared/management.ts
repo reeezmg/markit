@@ -1,10 +1,14 @@
 import { baseAmount, baseCurrencyTotals } from './reporting';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { Router, asyncHandler, badRequest, notFound, requireAuth, rbac } from './router';
 import { accountantPrisma as prisma, logActivity, context } from './context';
 import { assertAccountingDateUnlocked, replaceSystemJournal, voidSystemJournal, validatePosting, assertJournalApproval, cents } from './posting';
 import { financialYearStates, yearEndLockPrefix } from './financial-years';
 import { ensureDefaults, syncOpeningBalance } from './accounts';
+import { journalDateRange } from './date-range';
+import { ledgerTypeLabel } from './account-ledger';
+import { findCompanyParties, partyKindSchema, searchCompanyParties, type PartyKind } from './party-directory';
 
 export const accountantManagementRouter = Router();
 accountantManagementRouter.use(requireAuth, rbac("ACCOUNT", "READ"));
@@ -180,18 +184,77 @@ accountantManagementRouter.get(
     res.json({ data });
   }),
 );
+const transactionQuery = z.object({
+  page: z.coerce.number().int().positive().safe().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  accountId: z.string().cuid().optional(),
+  partyKind: partyKindSchema.optional(),
+  partyId: z.string().trim().min(1).max(100).optional(),
+  side: z.enum(['DEBIT', 'CREDIT']).optional(),
+  search: z.string().trim().max(200).default(''),
+  from: z.string().optional(),
+  to: z.string().optional(),
+  order: z.enum(['asc', 'desc']).default('desc'),
+}).refine(query => Boolean(query.partyKind) === Boolean(query.partyId), {
+  message: 'Select a party type and party together', path: ['partyId'],
+});
+
+async function linkedPartyLines(companyId: string, kind: PartyKind, id: string) {
+  const snapshot = (key: string) => ({ sourceParties: { path: [key, 'id'], equals: id } });
+  const matches: Prisma.AccountantManualJournalLineWhereInput[] = kind === 'contact' ? [{ partyId: id }] : [snapshot(kind)];
+  if (kind === 'distributor') {
+    matches.push({ distributorId: id });
+    const settings = await context().db.accountantDistributorSettings.findUnique({
+      where: { companyId_distributorId: { companyId, distributorId: id } }, select: { contactId: true },
+    });
+    if (settings?.contactId) matches.push({ partyId: settings.contactId });
+  }
+  if (kind === 'user') matches.push(snapshot('creditUser'));
+  return { companyId, deletedAt: null, OR: matches };
+}
+
+accountantManagementRouter.get('/account-transactions/accounts', asyncHandler(async (req, res) => {
+  const data = await prisma.accountingAccount.findMany({
+    where: { companyId: req.user!.companyId! },
+    select: { id: true, name: true, code: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  });
+  res.json({ data });
+}));
+
+accountantManagementRouter.get('/account-transactions/parties', asyncHandler(async (req, res) => {
+  res.json(await searchCompanyParties(req.query));
+}));
+
 accountantManagementRouter.get(
   "/account-transactions",
   asyncHandler(async (req, res) => {
-    const accountId = z.string().cuid().optional().parse(req.query.accountId),
-      companyId = req.user!.companyId!;
-    const data = await prisma.manualJournalLine.findMany({
-      where: {
-        companyId,
-        deletedAt: null,
-        ...(accountId ? { accountId } : {}),
-        journal: { status: "PUBLISHED", deletedAt: null },
+    const query = transactionQuery.parse(req.query);
+    const companyId = req.user!.companyId!;
+    const date = journalDateRange(query.from, query.to);
+    const text = { contains: query.search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' };
+    const party = query.partyKind && query.partyId ? { kind: query.partyKind, id: query.partyId } : null;
+    if (party && !(await findCompanyParties({ ...party, limit: 1 })).length) throw badRequest('Select a party belonging to this company');
+    const partyLines = party ? await linkedPartyLines(companyId, party.kind, party.id) : null;
+    const where = {
+      companyId,
+      deletedAt: null,
+      ...(query.accountId ? { accountId: query.accountId } : {}),
+      ...(query.side ? { side: query.side } : {}),
+      journal: {
+        companyId, status: 'PUBLISHED', deletedAt: null,
+        ...(date ? { journalDate: date } : {}),
+        ...(partyLines ? { lines: { some: partyLines } } : {}),
       },
+      ...(query.search ? { OR: [
+        { description: text }, { account: { name: text } }, { account: { code: text } },
+        { journal: { entryNumber: text } }, { journal: { referenceNumber: text } }, { journal: { notes: text } },
+      ] } : {}),
+    };
+    const total = await prisma.manualJournalLine.count({ where });
+    const page = Math.min(query.page, Math.max(1, Math.ceil(total / query.pageSize)));
+    const data = total ? await prisma.manualJournalLine.findMany({
+      where,
       include: {
         account: { select: { name: true, code: true } },
         journal: {
@@ -204,10 +267,13 @@ accountantManagementRouter.get(
           },
         },
       },
-      orderBy: { journal: { journalDate: "desc" } },
-
-    });
-    res.json({ data: data.map((line: any) => ({ ...line, amount: baseAmount(line) })) });
+      orderBy: [{ journal: { journalDate: query.order } }, { createdAt: query.order }, { id: query.order }],
+      skip: (page - 1) * query.pageSize,
+      take: query.pageSize,
+    }) : [];
+    const { currency } = await prisma.company.findUnique();
+    res.json({ data: data.map((line: any) => ({ ...line, amount: baseAmount(line),
+      type: ledgerTypeLabel(line.journal.sourceType || 'MANUAL') })), total, page, pageSize: query.pageSize, currency });
   }),
 );
 accountantManagementRouter.get(

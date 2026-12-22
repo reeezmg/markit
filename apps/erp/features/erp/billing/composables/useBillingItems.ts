@@ -27,7 +27,8 @@ export function useBillingItems(
     id: ReturnType<typeof ref>
     name: ReturnType<typeof ref>
   },
-  focusBarcodeAt: (index: number) => void
+  focusBarcodeAt: (index: number) => void,
+  cachedItem?: (barcode: string) => unknown,
 ) {
   const companyScope = useCompanyScope();
   const $fetch = companyScope.fetch;
@@ -138,6 +139,8 @@ export function useBillingItems(
   const fetchItemFromServer = async (barcode: string) => {
     try {
       if (!barcode) return null
+      const cached = cachedItem?.(barcode)
+      if (cached) return cached
       const data = await $fetch('/api/bill/findFirstItem', { query: { barcode } })
       return data ?? null
     } catch (error) {
@@ -151,6 +154,7 @@ export function useBillingItems(
 
     const categoryId = itemData.variant.product.categoryId
 
+    items.value[index]._catalogPrice = itemData.catalogPrice
     items.value[index].id = itemData.id ?? ''
     items.value[index].barcode = itemData.barcode ?? items.value[index].barcode
     items.value[index].size = itemData.size ?? ''

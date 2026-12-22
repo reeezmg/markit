@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import crypto from 'crypto'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
@@ -37,6 +38,7 @@ export default defineEventHandler(async (event) => {
   const companyId = session.data?.companyId as string | undefined
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
 
+  await requireSalesAction(event, companyId, 'manageProductSettings')
   const body = await readBody<{ fields?: IncomingField[] }>(event)
   if (!Array.isArray(body?.fields)) throw createError({ statusCode: 400, statusMessage: 'Provide the custom fields array' })
   const incoming = body.fields

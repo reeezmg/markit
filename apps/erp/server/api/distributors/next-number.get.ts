@@ -1,10 +1,13 @@
 import { prisma } from '~/server/prisma';
+import { getReadCompanyId } from '~/server/utils/organizationReadScope';
+import { filterErpCompanies } from '../../features/erp/billing/sales-access';
 
 export default defineEventHandler(async (event) => {
-  const session = await requireAuthSession(event);
+  const companyId = await getReadCompanyId(event);
+  await filterErpCompanies(event, [companyId], 'viewDistributors', 'viewDistributorPayments', 'viewPurchaseOrders');
 
   const company = await prisma.company.findUnique({
-    where: { id: session.data.companyId },
+    where: { id: companyId },
     select: {
       distributorCounter: true, distributorPrefix: true,
       distributorPaymentCounter: true, distributorPaymentPrefix: true,

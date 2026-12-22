@@ -1,9 +1,11 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { createError, defineEventHandler, getRouterParam, readBody } from 'h3';
 import { pool } from '~/server/db';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);
+  await requireSalesAction(event, session.data.companyId, 'viewRecurringExpenses', 'toggleRecurringExpenses');
   const body = await readBody(event);
   if (typeof body?.active !== 'boolean') throw createError({ statusCode: 400, statusMessage: 'Invalid schedule status' });
   const result = await pool.query(`UPDATE recurring_expenses SET active=$3,updated_at=now()

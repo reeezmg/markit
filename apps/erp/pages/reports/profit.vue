@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { ref, onMounted, watch, computed } from 'vue'
 import { format, startOfDay, endOfDay, isSameDay, endOfMonth, sub, type Duration } from 'date-fns'
 import CategoryRevenuePie from '@/apps/erp/features/reports/shared/components/DashboardCategoryRevenuePie.vue'
@@ -7,6 +8,12 @@ import CategoryRevenuePie from '@/apps/erp/features/reports/shared/components/Da
 ------------------------------ */
 const toast = useToast()
 const companyScope=useCompanyScope('table')
+const reportAllows = await useErpAccess(companyScope)
+const canExport = computed(() => {
+  const visible = companyScope.readIds.value.filter(id => reportAllows('viewProfitReport', id))
+  return visible.length > 0 && visible.every(id => reportAllows('exportErpReports', id))
+})
+
 const $fetch=companyScope.fetch
 const loading = ref(true)
 const report = ref<any>(null)
@@ -215,7 +222,7 @@ const formatCurrency = (v: number) =>
         </UPopover>
 
          <!-- Export -->
-                      <UDropdown :items="actions()">
+                      <UDropdown v-if="canExport" :items="actions()">
                         <UButton
                           label="Export / Print"
                           icon="i-heroicons-chevron-down"

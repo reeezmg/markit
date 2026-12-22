@@ -16,7 +16,8 @@ const props = defineProps<{
   cards?: { label: string; value: string; icon: string; filter?: string }[]
   filterOptions: { label: string; value: string }[]
   filterKey: 'state' | 'status'
-  loadRows: (query: DocumentListState) => Promise<{ rows: any[]; total: number }>
+  loadRows: (query: DocumentListState, forExport?: boolean) => Promise<{ rows: any[]; total: number }>
+  canExport: boolean
   exportValue: (row: any, key: string) => string | number
 }>()
 const emit = defineEmits<{
@@ -101,13 +102,13 @@ function reset() {
 }
 const exporting = ref(false)
 async function download(kind: 'pdf' | 'excel') {
-  if (exporting.value) return
+  if (!props.canExport || exporting.value) return
   exporting.value = true
   const filters = { ...props.modelValue }
   const exportColumns = columns.value.filter(column => column.key !== 'actions')
   const selection = [...selectedRows.value]
   try {
-    const rows = selection.length ? selection : await documentExportRows(props.loadRows, filters)
+    const rows = selection.length ? selection : await documentExportRows(query => props.loadRows(query, true), filters)
     const { exportDocumentTable } = await import('~/apps/erp/features/erp/shared/utils/erp-document-export.client')
     await exportDocumentTable(kind, props.title, exportColumns, rows, props.exportValue)
   } catch (error) { toast.add({ title: 'Could not export records', description: billingErrorMessage(error), color: 'red' }) }
@@ -157,7 +158,7 @@ const downloadItems = computed(() => [[
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <USelectMenu v-model="selectedColumns" :options="availableColumns" multiple><UButton icon="i-heroicons-view-columns" color="gray" size="xs">Columns</UButton></USelectMenu>
-          <UDropdown :items="downloadItems"><UButton icon="i-heroicons-arrow-down-tray" color="gray" size="xs" trailing :loading="exporting" :disabled="exporting">Download</UButton></UDropdown>
+          <UDropdown v-if="canExport" :items="downloadItems"><UButton icon="i-heroicons-arrow-down-tray" color="gray" size="xs" trailing :loading="exporting" :disabled="exporting">Download</UButton></UDropdown>
           <UButton icon="i-heroicons-funnel" :color="activeFilters ? 'primary' : 'gray'" size="xs" @click="openFilters">Filters</UButton>
           <UButton icon="i-heroicons-arrow-path" color="gray" size="xs" @click="reset">Reset</UButton>
         </div>

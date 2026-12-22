@@ -282,8 +282,12 @@ test('Settings preserve stages in use and internal due alerts deduplicate',async
 })
 test('Real CRM handlers enforce tenant, live staff role, CSRF, manager reports and pending setup',async()=>{
   const db=crmFixture(),originalQuery=pool.query,originalConnect=pool.connect,auth=(globalThis as any).requireAuthSession
+  let policy:any
   let user='manager';(globalThis as any).requireAuthSession=async()=>({data:{id:user,companyId:'a',role:user==='manager'?'manager':'user'}})
-  ;(pool as any).query=db.query;(pool as any).connect=async()=>db
+  ;(pool as any).query=async(sql:string,args:any[])=>sql.includes('p.preference_value AS policy')
+    ? {rows:user==='revoked'?[]:args[1].map((id:string)=>({id,role:user==='manager'?'manager':'user',policy}))}
+    : db.query(sql,args)
+  ;(pool as any).connect=async()=>db
   function event(path:string,method='GET',body?:any,company='a',origin='https://markit.test'){
     const text=body===undefined?'':JSON.stringify(body),req:any=Readable.from(text?[Buffer.from(text)]:[]);req.url='/api/crm/'+path;req.method=method;req.headers={host:'markit.test','x-forwarded-proto':'https','x-company-id':company,origin,'content-type':'application/json','content-length':String(Buffer.byteLength(text))}
     const e=createEvent(req,{setHeader(){}} as any);e.context.authorizedCompanyIds=Promise.resolve(['a']);return e
@@ -295,7 +299,18 @@ test('Real CRM handlers enforce tenant, live staff role, CSRF, manager reports a
     await assert.rejects(handler(event('clients','GET',undefined,'b')),{statusCode:403})
     await assert.rejects(handler(event('clients','POST',contact,'a','https://evil.test')),{statusCode:403})
     assert.equal((await handler(event('sales-rules/run','POST',{})) as any).updated,0)
-    user='sales';await assert.rejects(handler(event('sales-rules/run','POST',{})),{statusCode:403});await assert.rejects(handler(event('reports')),{statusCode:403});user='revoked';await assert.rejects(handler(event('bootstrap')),{statusCode:403})
+    user='sales';await assert.rejects(handler(event('sales-rules/run','POST',{})),{statusCode:403});await assert.rejects(handler(event('reports')),{statusCode:403})
+    policy={assignments:{sales:{sales:'own',actions:[]}}}
+    assert.equal((await handler(event('clients')) as any).total,1,'Existing ERP-only assignments preserve CRM role access')
+    policy.assignments.sales={sales:'own',apps:['crm'],actions:['viewCrmClients','viewCrmCalendar']}
+    assert.equal((await handler(event('clients')) as any).total,1)
+    for(const url of ['clients/export','deals','activities','summary','reports','settings','segments'])await assert.rejects(handler(event(url)),{statusCode:403})
+    await assert.rejects(handler(event('clients/'+clientId,'PUT',{...contact,version:1})),{statusCode:403})
+    policy.assignments.sales.actions.push('viewCrmSegments','manageCrmSegments')
+    await handler(event('segments','PUT',{version:0,segments:[{key:'open',name:'Open leads',filters:{lifecycle:'LEAD'}}]}))
+    assert.equal(db.state.settings.segments[0].name,'Open leads')
+    await assert.rejects(handler(event('settings','PUT',{version:1,settings:defaultCrmSettings()})),{statusCode:403})
+    user='revoked';await assert.rejects(handler(event('bootstrap')),{statusCode:403})
     user='manager';db.state.ready=false;const bootstrap:any=await handler(event('bootstrap'));assert.equal(bootstrap.ready,false);await assert.rejects(handler(event('clients')),{statusCode:503})
     await assert.rejects(cron(event('anything')),{statusCode:401})
   }finally{(pool as any).query=originalQuery;(pool as any).connect=originalConnect;(globalThis as any).requireAuthSession=auth}

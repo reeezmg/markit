@@ -231,6 +231,7 @@ const saveSettings = async () => {
     isSaving.value = false;
   }
 };
+const canStorefront = await useStaffPermission('storefront')
 </script>
 
 <template>
@@ -243,7 +244,7 @@ const saveSettings = async () => {
           Configure when customers can cancel, return, or exchange ecommerce orders, and how refunds are settled.
         </p>
       </div>
-      <UButton
+      <UButton v-if="canStorefront('storefront.settings.edit')"
         icon="i-heroicons-check"
         :loading="isSaving"
         @click="saveSettings"
@@ -374,7 +375,7 @@ const saveSettings = async () => {
               class="flex items-center gap-2"
             >
               <UInput v-model="settings[section.key].reasonOptions[i]" class="flex-1" />
-              <UButton
+              <UButton v-if="canStorefront('storefront.settings.edit')"
                 color="red"
                 variant="ghost"
                 icon="i-heroicons-trash"
@@ -389,7 +390,7 @@ const saveSettings = async () => {
                 class="flex-1"
                 @keyup.enter="addReason(section.key)"
               />
-              <UButton icon="i-heroicons-plus" @click="addReason(section.key)">Add</UButton>
+              <UButton v-if="canStorefront('storefront.settings.edit')" icon="i-heroicons-plus" @click="addReason(section.key)">Add</UButton>
             </div>
           </div>
         </div>

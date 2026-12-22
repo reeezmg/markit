@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 const api = useAccountantApi(),
     toast = useToast(),
     totalShares = ref(0),
@@ -38,7 +39,7 @@ async function saveShares() {
             <p class="text-sm text-gray-500 mt-2 mb-5"
                 >Set the total once for all investors. Purchases and redemptions calculate ownership from shares held.</p
             >
-            <form class="space-y-4" @submit.prevent="saveShares">
+            <form v-if="canFinance('finance.investments.settings')" class="space-y-4" @submit.prevent="saveShares">
                 <UCheckbox v-model="includeShares" label="Include shares" :disabled="sharesBusy || !sharesReady" /><p class="text-sm text-gray-500">When enabled, ownership and profit share follow shares held. When disabled, enter percentages directly. Each share transaction has its own price.</p>
                 <UFormGroup v-if="includeShares" label="Total company shares" required>
                     <UInput

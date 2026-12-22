@@ -1,10 +1,10 @@
 import {defineEventHandler,getQuery,setHeader} from 'h3';
 import {pool} from '~/server/db';
-import {getReadCompanyIds} from '~/server/utils/organizationReadScope';
+import {reportCompanies} from '~/apps/erp/server/features/reports/shared/report-access';
 import {accountingReport,reportWindow} from '~/apps/erp/server/features/reports/shared/report-accounting';
 import {jsPDF} from 'jspdf';
 export default defineEventHandler(async event=>{
- const ids=await getReadCompanyIds(event),{from,to}=reportWindow(getQuery(event));
+ const ids=await reportCompanies(event, 'viewProfitReport', true),{from,to}=reportWindow(getQuery(event));
  const report=await accountingReport(pool,ids,from,to),p=report.pnl;
  const doc=new jsPDF();doc.setFontSize(18);doc.text('Profit and Loss',20,22);doc.setFontSize(10);
  doc.text(`Posted accounting | ${report.currency} | ${from.toISOString().slice(0,10)} to ${to.toISOString().slice(0,10)}`,20,32);

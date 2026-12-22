@@ -3,6 +3,8 @@ import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { pool } from '~/server/db'
 import { readBody, defineEventHandler, createError, sendError } from 'h3'
 import { saveSourceRequest } from '~/server/utils/source-save-request'
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -15,6 +17,7 @@ export default defineEventHandler(async (event) => {
   } = body
 
   if (companyId !== session.data.companyId) throw createError({statusCode:403,statusMessage:'Company access denied'})
+  await requireSalesAction(event, companyId, 'viewOfflineSales', 'recordOfflineSales')
   for (const item of [...items,...returnedItems]) {
     if (!item?.id || !Number.isSafeInteger(Number(item.qty)) || Number(item.qty)<=0) throw createError({statusCode:400,statusMessage:'Select an item and a positive whole quantity'})
   }
@@ -30,6 +33,7 @@ export default defineEventHandler(async (event) => {
     /* -------------------------------------------------
        1. SOLD ITEMS → decrement qty, increment soldQty
     -------------------------------------------------- */
+    if (items.length) await setStockMovementContext(client, { kind: 'sale', id: body.requestId, actorId: session.data.id })
     for (const item of items) {
       if (!item?.id || !item?.qty || item.return) continue
 
@@ -50,6 +54,7 @@ export default defineEventHandler(async (event) => {
     /* -------------------------------------------------
        2. RETURNED ITEMS → increment qty, decrement soldQty
     -------------------------------------------------- */
+    if (returnedItems.length) await setStockMovementContext(client, { kind: 'customer_return', id: body.requestId, actorId: session.data.id })
     for (const item of returnedItems) {
       if (!item?.id || !item?.qty) continue
 

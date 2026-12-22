@@ -2,6 +2,15 @@
 import { billOutstanding } from "~/apps/erp/features/erp/billing/shared/utils/bill-credit";
 const companyScope = useCompanyScope('table');
 const $fetch = companyScope.fetch;
+const { data: creditAccess } = await useAsyncData(
+  `erp-credit-access:${companyScope.companyId.value}`,
+  () => $fetch<{ companies: { id: string; actions: string[] }[] }>('/api/erp-sales-access', { query: { selection: '1' } }),
+  { watch: [companyScope.readIds] },
+);
+const allowsCreditAction = (companyId: string, action: string) =>
+  creditAccess.value?.companies.some(company => company.id === companyId && company.actions.includes(action)) === true;
+const canAddCreditAccount = computed(() => allowsCreditAction(companyScope.companyId.value, 'editCredit') &&
+  allowsCreditAction(companyScope.companyId.value, 'viewCredit'));
 
 import { Switch } from '@headlessui/vue';
 import { useFindManyAccount, useCreateAccount, useUpdateAccount, useDeleteAccount, useCountAccount } from '~/lib/company-hooks/account';
@@ -104,6 +113,7 @@ const action = (row:any) => [
         {
             label: 'Edit',
             icon: 'i-heroicons-pencil-square-20-solid',
+            disabled: !allowsCreditAction(row.companyId, 'editBill'),
             click: () => router.push(`./edit/${row.id}`),
         },
        
@@ -112,6 +122,7 @@ const action = (row:any) => [
         {
             label: 'Delete',
             icon: 'i-heroicons-trash-20-solid',
+            disabled: !allowsCreditAction(row.companyId, 'deleteBill'),
              click: () => {
                 isDeleteBillModalOpen.value = true
                 deletingBillRowIdentity.value = {name:row.invoiceNumber,id:row.id,companyId:row.companyId}
@@ -121,6 +132,7 @@ const action = (row:any) => [
     [
          {
             label: 'Send Reminder',
+            disabled: !allowsCreditAction(row.companyId, 'remindCredit'),
             icon: 'i-simple-icons-whatsapp',
             click: () => sendPendingWhatsappApi(row),
         },
@@ -131,6 +143,7 @@ const actionAccount = (row:any) => [
         {
             label: 'Edit',
             icon: 'i-heroicons-pencil-square-20-solid',
+            disabled: !allowsCreditAction(row.companyId, 'editCredit'),
             click: () => openEditModal(row),
         },
     ],
@@ -138,6 +151,7 @@ const actionAccount = (row:any) => [
         {
             label: 'Delete',
             icon: 'i-heroicons-trash-20-solid',
+            disabled: !allowsCreditAction(row.companyId, 'deleteCredit'),
             click: () => {
                 isDeleteAccountModalOpen.value = true
                 deletingAccountRowIdentity.value = {name:row.name,id:row.id}
@@ -416,26 +430,6 @@ const handleChange = (value:string, row:any) => {
     notes.value[row.id] = value;
 };
 
-const onPaymentStatusChange = async (id:string, status:string, billNo, paymentMethod?: 'Cash' | 'UPI' | 'Card') => {
-    try{
-    const row = accounts.value?.find((a:any)=>a.bill?.some((b:any)=>b.id===id));
-    const companyId = row?.companyId || companyScope.readIds.value[0];
-    await $fetch('/api/billSale/updatePaymentStatus', {method:'POST', headers:{'x-company-id':companyId}, body:{billId:id,companyId,status,paymentMethod}});
-    await refetch();
-     toast.add({
-          title: `Bill ${billNo} status changed to ${status}`,
-          color: 'green',
-        });
-    return true;
-    }catch(err:any){
-         toast.add({
-          title: 'Error while changing the bill status',
-          description: err.data?.statusMessage || err.message,
-          color: 'red',
-        });
-    return false;
-    }
-}
 
 const getReceiptLink = (billId: string) => {
   if (!process.client) return ''
@@ -488,15 +482,10 @@ const sendPendingWhatsappApi = async (row: any) => {
   }
 }
 
-const handlePaymentStatusSelect = (row: any, status: string) => {
-  if (status === 'PAID') {
-    const owner = accounts.value?.find((a:any)=>a.bill?.some((b:any)=>b.id===row.id));
-    receiptBillRow.value={...row,companyId:owner?.companyId || row.companyId};
-    isPaymentMethodModalOpen.value=true;
-    return;
-  }
-
-  onPaymentStatusChange(row.id, status, row.invoiceNumber)
+const openBillPayments = (row: any) => {
+  const owner = accounts.value?.find((account: any) => account.bill?.some((bill: any) => bill.id === row.id));
+  receiptBillRow.value = { ...row, companyId: owner?.companyId || row.companyId };
+  isPaymentMethodModalOpen.value = true;
 }
 
 const openEditModal = async (row:any) => {
@@ -640,7 +629,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
                   <UInput v-model="search" icon="i-heroicons-magnifying-glass-20-solid"
                     placeholder="Search..." size="sm" class="w-full sm:w-48" />
                 </div>
-                <UButton icon="i-heroicons-plus" size="sm" color="primary" label="Add Account" @click="async () => { await companyScope.beginForm(); account = { name: '', phone: '', street: '', locality: '', city: '', state: '', pincode: '' }; isOpen = true; }" />
+                <UButton v-if="canAddCreditAccount" icon="i-heroicons-plus" size="sm" color="primary" label="Add Account" @click="async () => { await companyScope.beginForm(); account = { name: '', phone: '', street: '', locality: '', city: '', state: '', pincode: '' }; isOpen = true; }" />
             </div>
         </template>
 
@@ -715,7 +704,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
             </template>
 
                 <template #expand="{ row: accountRow }">
-                    <AccountantCustomerLedger :company-id="accountRow.companyId" :account-id="accountRow.id" :refresh-key="receiptRefreshKey" />
+                    <AccountantCustomerLedger v-if="allowsCreditAction(accountRow.companyId, 'viewCreditLedger')" :company-id="accountRow.companyId" :account-id="accountRow.id" :refresh-key="receiptRefreshKey" />
                     <UTable 
                         :rows="accountRow.bill" 
                         :columns="billColumns"
@@ -760,14 +749,9 @@ watch(companyScope.readIds, () => { page.value = 1; });
                         </template>
 
                         <template #paymentStatus-data="{ row }">
-                            <UButton v-if="row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')" label="Payments" size="xs" variant="ghost" @click="handlePaymentStatusSelect(row,'PAID')" />
-                            <USelect
-                                :model-value="row.paymentStatus"
-                                :options="['PAID', 'PENDING']"
-                                @update:model-value="status => handlePaymentStatusSelect(row, status)"
-                                size="xs"
-                                class="w-28"
-                            />
+                            <UButton v-if="(row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')) &&
+                                ['viewPayments', 'collectPayment', 'reversePayment'].some(permission => allowsCreditAction(accountRow.companyId, permission))" label="Payments" size="xs" variant="ghost" @click="openBillPayments(row)" />
+                            <span class="block text-xs text-gray-500">{{ row.paymentStatus }}</span>
                         </template>
 
                         <template #notes-data="{ row }">

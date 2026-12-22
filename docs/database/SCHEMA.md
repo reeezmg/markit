@@ -371,6 +371,12 @@ end of `schema.zmodel`; generated definitions live in `prisma/schema.prisma`.
 | `AccountantProject` | `accountant_v2_accountant_project`: independent journal project directory |
 | `AccountantAudit` | `accountant_v2_accountant_audit`: API actor, action, resource and metadata; append-only financial-year workflow events use resource `financial-year`, YYYY-MM key and revision/state/checklist/approval/statement snapshots in existing JSON |
 
+The prepared `20261213120000_source_correction_event_links` migration allows
+`RetainerEvent.journalId` to be null for a removal event and `AccountantLoanEvent.journalId`
+to be null for an instalment event without a ledger movement. PostgreSQL checks
+retain the journal requirement on other event kinds. Existing event and journal
+links are preserved. See [Source Corrections](../apps/finance/reference/source-corrections.md).
+
 See [ARCH-pages-accounts.md](<../apps/finance/reference/WORKFLOWS.md>) for posting invariants, rollout boundaries and the
 targeted additive migration command. Scalar account/contact/project references in
 management records are validated by the scoped API; they are not all schema relations.
@@ -488,13 +494,28 @@ Sellable variant of a product (e.g. Red/XL).
 - `writeId`: used for offline sync
 - **Used in:** storetools (billing, inventory), server (cart, orders)
 
+#### Dress rental records
+
+`RentalUnit` identifies an individual barcode and captures the linked company
+catalog item, purchase cost and rental defaults. `rentalFee` is the current
+default for the next checkout. The nullable `feeDepreciation` rule defines the
+percentage or fixed decrease and minimum fee for that piece. The checkout
+transaction advances the default and keeps the charged fee on `RentalLine`.
+`RentalOrder` records the Pay Now tenders, discounts, signed rental fee adjustment,
+loyalty points, customer notes and receipt terms in `checkoutDetails`. It also captures
+the customer snapshot, date due, currency and checkout accounts. `RentalLine`
+stores per-piece amounts and return/refund state. A partial unique index permits
+one open checkout per piece. `RentalCost` records a paid cleaning or repair cost.
+The source writer posts journals in the same transaction as each financial
+action. [Rental posting contract](../apps/rentals/ARCHITECTURE.md)
+
 #### `items` (Item)
 
 Prepared branch-stock migration `20261207120000_branch_stock_transfers` adds
 non-negative `transferredInQty`/`transferredOutQty` counters. Available quantity is
 purchase initial quantity minus sold quantity and supplier returns, plus transferred
-in minus transferred out. Product edits and current stock-row reconciliation retain
-these counters; generic model writes cannot set them. The API moves stock atomically
+in minus transferred out, plus net manual adjustments. Product edits and current
+stock-row reconciliation retain these counters. The transfer API moves stock atomically
 with immutable `StockTransfer` snapshots and organization-scoped
 `StockTransferCatalogLink` lineage. The latter maps kind/family/company to catalog
 row IDs, supporting repeat, onward and reverse movement without changing labels or
@@ -510,7 +531,14 @@ The original barcode registry remains globally unique; the prepared barcode func
 preserves labels under the trusted transaction-local transfer flag and otherwise
 reuses company-local same-size item labels before consulting the registry.
 
-Both new models are denied through generic CRUD. History snapshots intentionally
+Prepared migration `20261213140000_stock_adjustments` adds signed `Item.adjustedQty`
+with a zero default and the API-owned `StockAdjustment` table. A correction applies
+the same delta to available and net adjusted quantity in one transaction with its
+reason, actor, item snapshot and before/after quantity. Company and request key are
+unique for retries. History has no item foreign key so catalog deletion preserves
+the snapshot. Generic item writes cannot set the movement counters.
+
+Both transfer models are denied through generic CRUD. History snapshots intentionally
 have no catalog/document foreign keys so removing catalog rows cannot erase the
 movement audit. The transfer document's `companyId` is the authorizing head office;
 source/destination ownership is explicit. This migration is **not applied** and
@@ -624,10 +652,19 @@ Custom storefront order and payment state linked one-to-one to the generated bil
 - **Used in:** ecommerce-api and `hijabcart/client` checkout/payment/order flows
 
 #### `bill_history` (BillHistory)
+
 Audit log for bill changes.
 - Fields: `billId`, `data` (JSON snapshot), `operation`, `changedAt`, `precedence` (Boolean? default false)
 - `precedence`: mirrors `Bill.precedence` — set to `true` when the parent bill is soft-deleted by cleanup
 - **Used in:** storetools (bill edit tracking)
+
+#### `erp_record_snapshots` (ErpRecordSnapshot)
+
+The prepared [ERP snapshot migration](<../../prisma/migrations/20261213130000_erp_record_snapshots/migration.sql>) records product and purchase-order revisions through deferred database triggers. Each record stores the owning company, document type and ID, operation, timestamp and snapshot JSON. The transaction key groups related source changes into one final revision. Product snapshots include variants and items. Purchase-order snapshots include the order header, purchased items and direct or allocated supplier payments. Stock-counter-only updates do not create revisions. Older versions survive source removal, while the company-scoped history endpoint requires an existing source document. History starts on qualifying writes after installation.
+
+#### `item_stock_movements` (ItemStockMovement)
+
+The [prepared item stock movements migration](<../../prisma/migrations/20261221120000_item_stock_movements/migration.sql>) records changes to available item quantity in the stock writer's transaction. A movement stores company, product, variant and item IDs; the variant, size and barcode displayed at the time; its before and after quantities; and source details when supplied through the transaction-local `markit.stock_movement` context. Repeated changes to the same item, movement type and source in one transaction use the first and final quantities. A zero net change leaves no entry. Catalog removal records the quantity removed before cascading deletes, and saved history has no catalog foreign keys. The stock history endpoint applies current company and ERP grants and uses transfer lineage for authorized branch copies. The migration starts capture on installation and inserts no historical movements.
 
 `document_status_history` (`DocumentStatusHistory`) is a separate database-written status audit for `bills`, `ecomm_orders`, and `ecomm_checkouts`. AFTER INSERT/UPDATE triggers append initial non-null statuses and every distinct change to `status` or `payment_status` (including transitions to null). Rows carry company, entity type/id, field, previous/new status, `changedAt`, sequence, source and optional actor. Sequence provides stable ordering when timestamps match. Unchanged writes add no rows; rolled-back writes leave no history. No document foreign key is used, so hard deletion retains the audit. Generated model access is denied; the authenticated `GET /api/bill/status-history?id=&type=bill|order|checkout` reader restricts every query to authorized companies. Existing BillHistory snapshots and `ecomm_order_status_history` carrier/manual notes remain unchanged.
 
@@ -893,6 +930,11 @@ Controls which variant form fields are visible, per company.
 
 #### `general_preferences` (GeneralPreference)
 Flexible per-company, per-page preference storage for reusable page rules/settings.
+- `rentals/defaults` holds version-1 JSON for receiving accounts by payment
+  method, other rental accounts, receipt notes and terms. The Rentals settings
+  API validates active accounts in the branch currency and retains the preceding
+  values at `defaults-backup` under a company lock. Generic writes to this
+  namespace are rejected. [Rental preferences](../apps/rentals/workflow/RENTALS.md#preferences)
 - `sidebar-navigation/defaults` holds version-1 JSON with a revision and per-section
   enabled/hidden-page selections for ERP, Finance, Payroll, CRM, Storetools and Connect. Without saved
   choices, ERP, Finance and Payroll are enabled; CRM, Storetools and Connect default to false. Explicit

@@ -1,5 +1,7 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { selectDistributorAccounts } from '../../features/distributor/shared/distributor-account-selection';
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { pool } from '~/server/db'
 import crypto from 'crypto'
@@ -7,6 +9,7 @@ import crypto from 'crypto'
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const sessionCompanyId = session.data.companyId
+  await requireSalesAction(event, sessionCompanyId, 'viewPurchaseReturns', 'editPurchaseReturns');
   if (!sessionCompanyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
 
   const body = await readBody(event)
@@ -56,12 +59,15 @@ export default defineEventHandler(async (event) => {
 
       /* 1. Verify the return belongs to this company */
       const checkRes = await client.query(
-        `SELECT id FROM purchase_returns WHERE id = $1 AND company_id = $2 FOR UPDATE`,
+        `SELECT id, return_no FROM purchase_returns WHERE id = $1 AND company_id = $2 FOR UPDATE`,
         [id, companyId]
       )
       if (checkRes.rows.length === 0) {
         throw createError({ statusCode: 404, statusMessage: 'Purchase return not found' })
       }
+      const returnNo = checkRes.rows[0].return_no
+      await setStockMovementContext(client, { kind: 'supplier_return_edit', id,
+        reference: returnNo != null ? `PR-${returnNo}` : undefined, actorId: session.data.id })
 
       /* 2. Fetch existing items so we can reverse their stock impact */
       const oldItemsRes = await client.query(

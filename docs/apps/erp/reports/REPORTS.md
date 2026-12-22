@@ -2,6 +2,11 @@ Storetools internal app documentation. Source paths in backticks are relative to
 
 ## Reports Pages
 
+Daily, Summary, Profit, Accounts, GST, Online Sales and Staff Activity each use
+a branch report-view grant. Report exports also require the export grant.
+Combined reports use only branches with the selected view grant. A combined
+export requires export access for all branches included in its report.
+
 `apps/erp/pages/reports/daily.vue` renders the standard report from
 `apps/erp/features/reports/daily/components/ReportsStandardDailyReport.vue`. Reports use
 custom API routes rather than direct ZenStack queries; dates default to today

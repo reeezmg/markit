@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {test} from 'node:test';
 import ts from 'typescript';
+import {parse} from '@vue/compiler-sfc';
+import {ref} from 'vue';
 const file=(path:string)=>process.env.READ_SETTINGS_SOURCE_DIR?resolve(process.env.READ_SETTINGS_SOURCE_DIR,path):path;
 function evaluate(source:string,bindings:Record<string,any>){
   const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/export (async )?function /g,'$1function ');
@@ -41,3 +43,74 @@ for(const existing of [false,true])test(`investment settings GET never provision
   await handler({}, {json:(value:any)=>{output=value;}});
   assert.deepEqual(output,{accountId:existing?account.id:null,accounts:[account]});assert.deepEqual(excluded,['individual-capital']);
 });
+
+function setupStatements(path: string) {
+  const source = parse(readFileSync(file(path), 'utf8')).descriptor.scriptSetup!.content;
+  const ast = ts.createSourceFile(path + '.ts', source, ts.ScriptTarget.Latest, true);
+  return ast.statements.map(node => node.getText(ast));
+}
+
+test('A Finance settings viewer can load defaults without access to unrelated integrations', async () => {
+  const statements = setupStatements('apps/finance/features/accountant/settings/components/FinanceAccountSettings.vue');
+  const loadSource = statements.find(statement => statement.startsWith('async function load()'))!;
+  const view = {
+    api: { companyId: ref('branch') }, loading: ref(false), error: ref(''), supplier: ref(''),
+    selectedInvestor: ref(''), editInvestor: ref(false), investors: ref([]),
+    erp: ref(null), staff: ref(null), ecommerce: ref(null), data: ref<any>(null), profitSettings: ref(null),
+  };
+  const calls: string[] = [];
+  const run = evaluate('let generation = 0;\n' + loadSource + '\nreturn load();', {
+    ...view,
+    accountDefaultGroups: { receive: {}, pay: {} },
+    canFinance: (action: string) => action === 'finance.settings.view',
+    selectedAccounts: { get: async () => ({ defaults: { receive: { moneyAccountId: 'saved-cash' } } }) },
+    request: async (method: string, path: string, body: unknown, company: string) => {
+      assert.equal(method, 'GET');
+      assert.equal(company, 'branch');
+      assert.equal(body, undefined);
+      calls.push(path);
+      assert.equal(path, '/account-settings', 'Unauthorized setup panels must not fetch their data');
+      return { defaults: {}, accounts: [] };
+    },
+  });
+  await run;
+  assert.deepEqual(calls, ['/account-settings']);
+  assert.equal(view.data.value.defaults.receive.moneyAccountId, 'saved-cash');
+  assert.equal(view.error.value, '');
+  assert.equal(view.loading.value, false);
+});
+
+for (const canConfigure of [false, true]) {
+  test('Loan forms ' + (canConfigure ? 'can initialize defaults with setup access' : 'use saved defaults with transaction access only'), async () => {
+    const statements = setupStatements('apps/finance/features/loans/shared/components/InvestmentsLoanForm.vue');
+    const mounted = statements.find(statement => statement.startsWith('onMounted('))!;
+    const calls: string[] = [];
+    const form = { accounts: {} };
+    const loading = ref(true), error = ref(''), options = ref<any>(null);
+    const defaults = { bank: 'saved-bank' };
+    let loaded: Promise<void> | undefined;
+    evaluate(mounted, {
+      form, loading, error, options, props: {}, onMounted: (load: () => Promise<void>) => { loaded = load(); },
+      canManageDefaults: (action: string) => action === 'finance.loans.settings' && canConfigure,
+      api: {
+        get: async (path: string) => {
+          calls.push('GET ' + path);
+          return path === '/account-settings/defaults' ? { defaults: { loans: defaults } } : { accounts: [] };
+        },
+        post: async (path: string) => {
+          calls.push('POST ' + path);
+          assert.ok(canConfigure, 'Opening a form cannot initialize account defaults without setup access');
+          return { defaults: { loans: defaults } };
+        },
+      },
+    });
+    await loaded;
+    assert.deepEqual(calls, [
+      canConfigure ? 'POST /account-settings/investment-defaults' : 'GET /account-settings/defaults',
+      'GET /loans/options',
+    ]);
+    assert.deepEqual(form.accounts, defaults);
+    assert.equal(loading.value, false);
+    assert.equal(error.value, '');
+  });
+}

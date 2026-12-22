@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event) => {
   /* -------------------------------
      QUERY
   -------------------------------- */
+  await requireSalesAction(event, companyId, 'viewPurchaseReturns')
   const query = getQuery(event)
   const barcode = query.barcode
 

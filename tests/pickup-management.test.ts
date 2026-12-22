@@ -75,7 +75,7 @@ test('pending migration fails explicitly before carrier booking; other database 
   await assert.rejects(requirePickupScheduleSchema({ query: async () => { throw outage } }), outage)
 })
 
-function raiseHarness(migrationPending = false) {
+function raiseHarness(migrationPending = false, allowScheduling = true) {
   const calls: { sql: string; params: any[] }[] = []
   let carrierCalls = 0
   const db = { query: async (sql: string, params: any[] = []) => {
@@ -92,6 +92,12 @@ function raiseHarness(migrationPending = false) {
     crypto: { randomUUID: () => 'new-pickup' },
     '~/server/db': { pool: { ...db, connect: async () => ({ ...db, release() {} }) } },
     '~/server/utils/shipping': { runShippingOperation: async () => { carrierCalls++; return { pickupId: '336888426', response } } },
+    '~/server/utils/companyRequestScope': { requireRequestCompanyId: async () => 'company' },
+    '~/apps/erp/server/features/erp/billing/sales-access': { requireSalesAction: async (_: unknown, id: string, ...actions: string[]) => {
+      assert.equal(id, 'company')
+      assert.deepEqual(actions, ['viewOrderPickups', 'scheduleOrderPickups'])
+      if (!allowScheduling) throw Object.assign(Error('ERP access denied'), { statusCode: 403 })
+    } },
     '~/apps/storefront/server/features/order/pickup/pickup-shipments': { PICKUP_SHIPMENTS_SQL: 'eligible', pickupTagPath: (kind: string) => kind === 'exchange' ? '{shipping,exchange,pickupRequestId}' : '{shipping,pickupRequestId}' },
     '~/apps/storefront/server/features/order/pickup/pickup-management': { requirePickupScheduleSchema },
   }
@@ -118,4 +124,11 @@ test('creation checks migration before contacting Delhivery or attempting persis
   await assert.rejects(harness.run({}), { statusCode: 503 })
   assert.equal(harness.carrierCalls(), 0)
   assert.equal(harness.calls.length, 1)
+})
+
+test('pickup scheduling requires the write grant before touching SQL or the carrier', async () => {
+  const harness = raiseHarness(false, false)
+  await assert.rejects(harness.run({}), { statusCode: 403 })
+  assert.equal(harness.carrierCalls(), 0)
+  assert.equal(harness.calls.length, 0)
 })

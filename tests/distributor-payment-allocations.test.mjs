@@ -6,6 +6,7 @@ import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
 
 const source = ts.transpileModule(readFileSync('apps/erp/server/features/distributor/shared/distributor-payment-save.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*;\r?\n/gm, '').replace(/export /g, '');
 let body, calls, saved, transaction, failAllocation = false, foreignOrder = false, posting = [], orderPaymentType = 'CREDIT', orderCleared = false;
+let linkedReturnCents = 0;
 const db = { release() {}, async query(sql, args = []) {
   calls.push({ sql, args });
   const result = rows => ({ rows, rowCount: rows.length });
@@ -15,7 +16,11 @@ const db = { release() {}, async query(sql, args = []) {
   if (sql.startsWith('SELECT 1 FROM distributor_companies')) return result([{}]);
   if (sql.startsWith('SELECT 1 FROM distributor_payment_allocations')) return result(saved.allocations.length ? [{}] : []);
   if (sql.startsWith('SELECT id,total_amount')) return result(foreignOrder ? [] : args[2].map(id => ({ id, total_amount: id === 'po1' ? 100 : 200, payment_type: orderPaymentType, due_cleared: orderCleared })));
-  if (sql.startsWith('SELECT purchase_order_id,sum')) return result([{ purchase_order_id: 'po1', amount: 20 }]);
+  if (sql.startsWith('SELECT purchase_order_id, SUM')) {
+    assert.match(sql, /FROM purchase_returns\s+WHERE company_id=\$1 AND distributor_id=\$4/);
+    assert.equal(args[3], 'vendor');
+    return result([{ purchase_order_id: 'po1', cents: 2000 + linkedReturnCents }]);
+  }
   if (sql.startsWith('SELECT id FROM expense_categories')) return result([{ id: 'purchase' }]);
   if (sql.startsWith('UPDATE companies')) return result([{ number: 10 }]);
   if (sql.startsWith('INSERT INTO expenses')) { saved.expense = { id: args[0], amount: args[4] }; return result([]); }
@@ -30,8 +35,8 @@ const db = { release() {}, async query(sql, args = []) {
   if (sql === 'COMMIT' || sql.includes('pg_advisory_xact_lock')) return result([]);
   throw Error('Unhandled SQL: ' + sql);
 } };
-const { paymentParts, saveDistributorPayment } = new Function('readBody', 'createError', 'crypto', 'pool', 'useCompanyRequestSession', 'lockCompanyRequest', 'selectDistributorAccounts', source + '\nreturn {paymentParts,saveDistributorPayment};')(
-  async () => body, ({ statusMessage }) => Error(statusMessage), crypto, { connect: async () => db }, async () => ({ data: { companyId: 'company' } }), async () => {}, async (...args) => { posting.push(args); },
+const { paymentParts, saveDistributorPayment } = new Function('readBody', 'createError', 'crypto', 'pool', 'useCompanyRequestSession', 'lockCompanyRequest', 'requireSalesAction', 'selectDistributorAccounts', source + '\nreturn {paymentParts,saveDistributorPayment};')(
+  async () => body, ({ statusMessage }) => Error(statusMessage), crypto, { connect: async () => db }, async () => ({ data: { companyId: 'company' } }), async () => {}, async () => {}, async (...args) => { posting.push(args); },
 );
 const original = { distributorId: 'vendor', amount: 150, createExpense: true, paymentType: 'BANK', allocations: [{ purchaseOrderId: 'po1', amount: 80 }, { purchaseOrderId: 'po2', amount: 70 }] };
 for (const invalid of [
@@ -41,7 +46,7 @@ for (const invalid of [
   { ...original, amount: 0.001 },
 ]) assert.throws(() => paymentParts(invalid));
 assert.deepEqual(paymentParts({ amount: 100, purchaseOrderId: 'po1' }), [{ purchaseOrderId: 'po1', amount: 100 }]);
-function reset() { saved = { payment: null, expense: null, allocations: [] }; calls = []; posting = []; foreignOrder = false; failAllocation = false; orderPaymentType = 'CREDIT'; orderCleared = false; body = structuredClone(original); }
+function reset() { saved = { payment: null, expense: null, allocations: [] }; calls = []; posting = []; foreignOrder = false; failAllocation = false; orderPaymentType = 'CREDIT'; orderCleared = false; linkedReturnCents = 0; body = structuredClone(original); }
 reset();
 const created = await saveDistributorPayment({});
 assert.equal(saved.payment.amount, 150);
@@ -75,6 +80,12 @@ for (const mode of ['CASH','BANK','UPI','CARD','CHEQUE']) {
   assert.equal(saved.allocations.length, 2, `${mode} PO with a genuine remaining due can be settled`);
 }
 reset(); orderCleared = true; await assert.rejects(saveDistributorPayment({}), /cleared/);
+reset(); linkedReturnCents = 2500;
+await assert.rejects(saveDistributorPayment({}), /exceeds/, 'An allocation cannot consume a purchase-return credit');
+assert.equal(saved.payment, null);
+body = { ...body, amount: 125, allocations: [{ purchaseOrderId: 'po1', amount: 55 }, { purchaseOrderId: 'po2', amount: 70 }] };
+await saveDistributorPayment({});
+assert.deepEqual(saved.allocations.map(part => part.amount), [55, 70]);
 const helper = ts.transpileModule(readFileSync('apps/erp/features/distributor/shared/utils/purchase-order-payments.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText.replace(/export /g, '');
 const purchaseOrderPayments = new Function(helper + '\nreturn purchaseOrderPayments;')();
 const purchaseOrderDue = new Function(helper + '\nreturn purchaseOrderDue;')();
@@ -88,7 +99,25 @@ for (const paymentType of ['CREDIT','CASH','BANK','UPI','CARD','CHEQUE']) {
   assert.equal(purchaseOrderDue({ ...edited, dueCleared: true }), 0);
 }
 assert.equal(purchaseOrderDue({totalAmount:0.3,distributorPayment:[{amount:0.1},{amount:0.2}]}),0,'Cent precision prevents phantom dues');
-for (const file of ['apps/erp/pages/distributor/payments.vue', 'apps/erp/pages/distributor/purchaseOrder.vue', 'apps/erp/pages/distributor/index.vue']) {
+const withReturns = {
+  ...po, totalAmount: 150, companyId: 'company', distributorId: 'vendor',
+  distributorPayment: [...po.distributorPayment, { amount: 25.05, purchaseReturnId: 'return' }],
+  purchaseReturns: [
+    { companyId: 'company', distributorId: 'vendor', totalAmount: 25.05 },
+    { companyId: 'other-company', distributorId: 'vendor', totalAmount: 10 },
+    { companyId: 'company', distributorId: 'other-vendor', totalAmount: 10 },
+  ],
+};
+assert.equal(purchaseOrderPayments(withReturns).reduce((sum, payment) => sum + payment.amount, 0), 100);
+assert.equal(purchaseOrderDue(withReturns), 24.95, 'Count the linked return once and exclude foreign returns');
+assert.equal(purchaseOrderDue(withReturns, 'shared'), 104.95, 'A payment edit excludes its allocation but keeps return credit');
+assert.equal(purchaseOrderDue({ ...withReturns, purchaseReturns: [] }), 50, 'Removing the return restores the due');
+for (const file of [
+  'apps/erp/pages/distributor/payments.vue',
+  'apps/erp/pages/distributor/purchaseOrder.vue',
+  'apps/erp/pages/distributor/index.vue',
+  'apps/erp/features/distributor/shared/components/DistributorPaymentFormModal.vue',
+]) {
   const { descriptor, errors } = parse(readFileSync(file, 'utf8'), { filename: file });
   assert.deepEqual(errors, []);
   compileScript(descriptor, { id: file });

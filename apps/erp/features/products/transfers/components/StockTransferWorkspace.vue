@@ -9,6 +9,8 @@ const props = defineProps<{ request?: (url: string, options?: any) => Promise<an
 const request = props.request || useRequestFetch();
 const companies = ref<{ id: string; name: string }[]>([]);
 const source = ref(''), destination = ref(''), note = ref('');
+const transferCompanyIds = ref<string[]>([]);
+const canCommit = computed(() => [source.value, destination.value].every(id => transferCompanyIds.value.includes(id)));
 const lines = ref<TransferLine[]>([]), products = ref<TransferProduct[]>([]);
 const history = ref<any[]>([]), detail = ref<any>(null), tab = ref('new');
 const query = ref(''), searchInput = ref<HTMLInputElement | null>(null), searching = ref(false);
@@ -68,6 +70,7 @@ async function load() {
   try {
     const data = await request('/api/stock-transfers');
     companies.value = data.companies; ready.value = data.ready; history.value = data.history;
+    transferCompanyIds.value = data.transferCompanyIds ?? [];
     if (!draftKey) {
       restore = true;
       draftKey = 'stock-transfer-draft:' + data.draftKey;
@@ -198,7 +201,7 @@ async function openReview() {
   finally { reviewing.value = false; }
 }
 async function commit() {
-  if (saving.value || (!review.value && !pendingCommit.value)) return;
+  if (!canCommit.value || saving.value || (!review.value && !pendingCommit.value)) return;
   const body = pendingCommit.value || { ...payload(), token: review.value!.token };
   pendingCommit.value = body; persist(); saving.value = true; error.value = '';
   try {
@@ -282,7 +285,7 @@ onBeforeUnmount(() => { clearTimeout(searchTimer); scanQueue.length = 0; ++searc
     <div v-else-if="loadError" class="notice danger" role="alert"><AlertCircle :size="20" /><div>{{ loadError }}<button class="text-button" @click="load">Try again</button></div></div>
     <template v-else>
       <div v-if="!ready" class="notice warning"><AlertCircle :size="20" /><div><strong>Stock transfers are awaiting setup</strong><p>You can explore stock and prepare a draft. Moving stock becomes available once setup is complete.</p></div></div>
-      <div v-if="pendingCommit" class="notice warning" role="alert"><AlertCircle :size="20" /><div><strong>Check your last transfer before continuing</strong><p>The last response was interrupted. Checking again safely confirms the same transfer.</p><button class="primary small" :disabled="saving" @click="commit">{{ saving ? 'Checking…' : 'Check transfer status' }}</button></div></div>
+      <div v-if="pendingCommit" class="notice warning" role="alert"><AlertCircle :size="20" /><div><strong>Check your last transfer before continuing</strong><p>The last response was interrupted. Checking again safely confirms the same transfer.</p><button class="primary small" :disabled="saving || !canCommit" @click="commit">{{ saving ? 'Checking…' : 'Check transfer status' }}</button></div></div>
       <div v-if="error" class="notice danger" role="alert"><AlertCircle :size="18" /><span>{{ error }}</span><button class="icon-button" aria-label="Dismiss error" @click="error = ''"><X :size="16" /></button></div>
       <div class="sr-only" aria-live="polite">{{ message }}</div>
       <div v-if="completed" class="notice success" role="status"><Check :size="22" /><div><strong>Transfer complete · {{ completed.reference }}</strong><p>{{ message }}</p></div><button class="text-button" @click="detail = { ...completed, snapshot: completed.snapshot }; tab = 'history'">View details</button></div>
@@ -345,7 +348,7 @@ onBeforeUnmount(() => { clearTimeout(searchTimer); scanQueue.length = 0; ++searc
         <p class="review-description">{{ (detail?.snapshot || review)?.units }} units · Original barcode labels stay with the stock.</p>
         <div class="review-lines"><div v-for="line in (detail?.snapshot || review)?.lines" :key="line.id" class="review-line"><div><strong>{{ line.productName }}</strong><small>{{ itemLabel(line) }} · {{ line.barcode }}</small></div><strong>{{ line.quantity }} <small>{{ line.unit }}</small></strong><div class="review-balances"><span>Source after: {{ line.sourceAfter }}</span><span>Destination after: {{ line.destinationAfter }}</span></div></div></div>
         <p v-if="detail?.note || (!detail && note)" class="review-note">{{ detail?.note || note }}</p>
-        <footer v-if="!detail"><p>Stock moves immediately when you confirm.</p><div><button class="secondary" :disabled="saving" @click="review = null">Keep editing</button><button class="primary" :disabled="saving" @click="commit"><Loader2 v-if="saving" :size="16" class="spin" /><Check v-else :size="16" />{{ saving ? 'Moving stock…' : 'Confirm & move stock' }}</button></div></footer>
+        <footer v-if="!detail"><p>Stock moves immediately when you confirm.</p><div><button class="secondary" :disabled="saving" @click="review = null">Keep editing</button><button class="primary" :disabled="saving || !canCommit" @click="commit"><Loader2 v-if="saving" :size="16" class="spin" /><Check v-else :size="16" />{{ saving ? 'Moving stock…' : 'Confirm & move stock' }}</button></div></footer>
       </section></div>
       <div v-if="changeSource !== null" class="stock-modal-backdrop"><section class="stock-modal compact" role="dialog" aria-modal="true" aria-label="Change source branch"><h2>Change the source branch?</h2><p>Your selected stock belongs to {{ sourceName }}. Changing the source clears this selection.</p><footer><button class="secondary" @click="changeSource = null">Keep selection</button><button class="primary" @click="applySource(changeSource!)">Change branch</button></footer></section></div>
       <div v-if="camera" class="stock-modal-backdrop"><section class="stock-modal" role="dialog" aria-modal="true" aria-label="Barcode camera scanner"><header><div><h2>Scan stock labels</h2><p>Hold a barcode steady inside the camera.</p></div><button class="icon-button" aria-label="Close scanner" @click="closeCamera"><X :size="20" /></button></header><div ref="scanHost" class="scan-host" /><p v-if="cameraError" role="alert" class="invalid-text">{{ cameraError }}</p><p v-if="error" role="alert" class="invalid-text">{{ error }}</p><p aria-live="polite">{{ message }}</p><footer><span>{{ units }} units selected</span><button class="primary" @click="closeCamera">Done scanning</button></footer></section></div>

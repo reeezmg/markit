@@ -5,9 +5,10 @@ import ErpDocumentTable from '~/apps/erp/features/erp/shared/components/ErpDocum
 import { documentListDefaults, type DocumentListState } from '~/apps/erp/features/erp/shared/utils/erp-document-table'
 import BillingPreferences from '~/apps/erp/features/erp/shared/components/BillingPreferences.vue'
 import { emptyBillingPreferences } from '~/apps/erp/features/erp/shared/utils/billing-preferences'
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const props = defineProps<{ payments?: boolean }>()
 const scope = useCompanyScope()
-await scope.ready
+const allows = await useErpAccess(scope)
 const toast = useToast()
 const table = ref(documentListDefaults(props.payments ? 'paymentDate' : 'invoiceDate'))
 const route = useRoute()
@@ -31,14 +32,17 @@ const receiptMode = ref<'collect'|'reverse'>('collect')
 const picker = ref(false), choices = ref<any[]>([]), choiceSearch = ref(''), choicesLoading = ref(false), choiceError = ref('')
 const key = computed(() => `${props.payments?'payments-received':'invoices'}:${scope.readIds.value.join(',')}`)
 const newInvoiceTo = computed(()=>({path:'/erp/billing',query:{billingMode:'invoice',entryCompany:scope.readIds.value.length===1?scope.readIds.value[0]:scope.companyId.value}}))
+const visibleCompanies = computed(() => scope.readIds.value.filter(id => props.payments
+  ? allows('viewPayments', id) || allows('reversePayment', id) : allows.sales(id) !== 'none'))
+const canExport = computed(() => !!visibleCompanies.value.length && visibleCompanies.value.every(id => allows('exportErpReports', id)))
 const loadRows = computed(() => {
   const companyId = scope.companyId.value, companyFilter = scope.readIds.value.length === 1 ? scope.readIds.value[0] : '*'
-  return (query: DocumentListState) => scope.fetch<any>(`/api/billSale/${props.payments?'payments':'invoices'}`, {
-    query, headers: { 'x-company-id': companyId, 'x-company-filter': companyFilter },
+  return (query: DocumentListState, forExport = false) => scope.fetch<any>(`/api/billSale/${props.payments?'payments':'invoices'}`, {
+    query: forExport ? { ...query, export: '1' } : query, headers: { 'x-company-id': companyId, 'x-company-filter': companyFilter },
   })
 })
 const { data, pending, error, refresh } = await useAsyncData(key.value, () => loadRows.value(table.value), {
-  watch:[table,scope.readIds],default:()=>({rows:[],total:0,summary:{}}),
+  watch:[table,scope.readIds],default:()=>({rows:[],total:0,summary:{},canCollectPayment:false}),
 })
 watch(scope.readIds,()=>{table.value={...table.value,page:1}})
 const money = (value:any) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(value||0))
@@ -75,13 +79,13 @@ function exportValue(row:any,key:string):string|number {
   return row[key]||''
 }
 function rowActions(row:any) {
-  if(props.payments)return [[{label:'History / reverse',icon:'i-heroicons-clock',click:()=>collect(row,'reverse')}]]
+  if(props.payments)return [[{label:'Payment history',icon:'i-heroicons-clock',click:()=>collect(row,'reverse')}]]
   return [[
-    {label:'Record payment',icon:'i-heroicons-banknotes',disabled:Number(row.balanceDue)<=0,click:()=>collect(row)},
-    {label:row.sendStatus==='Not sent'?'Send':'Resend',icon:'i-heroicons-paper-airplane',disabled:!!busy.value,click:()=>send(row)},
+    {label:'Record payment',icon:'i-heroicons-banknotes',disabled:!allows('collectPayment',row.companyId)||Number(row.balanceDue)<=0,click:()=>collect(row)},
+    {label:row.sendStatus==='Not sent'?'Send':'Resend',icon:'i-heroicons-paper-airplane',disabled:!!busy.value||!allows('shareSalesReceipts',row.companyId),click:()=>send(row)},
     {label:'Download PDF',icon:'i-heroicons-arrow-down-tray',disabled:!!busy.value,click:()=>download(row)},
-    ...(Number(row.amountReceived)===0 ? [{label:'Edit invoice',icon:'i-heroicons-pencil-square',to:`/erp/edit/${row.id}`}] : []),
-    ...(Number(row.amountReceived)>0 ? [{label:'Payment history',icon:'i-heroicons-clock',click:()=>collect(row,'reverse')}] : []),
+    ...(Number(row.amountReceived)===0 && allows('editBill',row.companyId) ? [{label:'Edit invoice',icon:'i-heroicons-pencil-square',to:`/erp/edit/${row.id}`}] : []),
+    ...(Number(row.amountReceived)>0 && (allows('viewPayments',row.companyId)||allows('reversePayment',row.companyId)) ? [{label:'Payment history',icon:'i-heroicons-clock',click:()=>collect(row,'reverse')}] : []),
   ]]
 }
 function collect(row:any,mode:'collect'|'reverse'='collect') {
@@ -119,7 +123,7 @@ let choiceTimer: ReturnType<typeof setTimeout> | undefined, choiceVersion=0
 async function loadChoices() {
   const version=++choiceVersion;choicesLoading.value=true;choiceError.value=''
   try {
-    const result=await scope.fetch<any>('/api/billSale/invoices',{query:{q:choiceSearch.value,state:'unpaid',collectible:'1'}})
+    const result=await scope.fetch<any>('/api/billSale/invoices',{query:{q:choiceSearch.value,collection:'1'}})
     if(version===choiceVersion)choices.value=result.rows
   } catch(e) {if(version===choiceVersion)choiceError.value=billingErrorMessage(e)}
   finally {if(version===choiceVersion)choicesLoading.value=false}
@@ -135,12 +139,12 @@ onBeforeUnmount(()=>{clearTimeout(choiceTimer);choiceVersion++;preferenceVersion
       <div><h1 class="text-xl font-semibold">{{ payments?'Payments received':'Invoices' }}</h1><p class="mt-1 text-sm text-gray-500">{{ payments?'Dated customer payments, recorded separately from sales.':'Issue invoices, send them to customers and track the balance due.' }}</p></div>
       <div class="flex flex-wrap gap-2">
         <UButton v-if="!payments" color="gray" icon="i-heroicons-cog-6-tooth" @click="preferencesOpen = true">Preference</UButton>
-        <UButton v-if="payments" icon="i-heroicons-plus" @click="openPicker">Record payment</UButton>
-        <UButton v-else :to="newInvoiceTo" icon="i-heroicons-plus">New invoice</UButton>
+        <UButton v-if="payments && data?.canCollectPayment" icon="i-heroicons-plus" @click="openPicker">Record payment</UButton>
+        <UButton v-else-if="!payments && allows('issueInvoice', preferenceCompanyId)" :to="newInvoiceTo" icon="i-heroicons-plus">New invoice</UButton>
       </div>
     </div>
     <UAlert v-if="error" class="mb-4" color="red" title="Could not load records" :description="billingErrorMessage(error)" />
-    <ErpDocumentTable v-model="table" :title="payments?'Payments received':'Invoices'" :storage-key="`erp-${payments?'payments':'invoices'}-columns:${scope.companyId.value}`" :rows="data?.rows||[]" :total="data?.total||0" :columns="columns" :loading="pending" :cards="preferences.showSummary ? cards : []" :filter-key="payments?'status':'state'" :filter-options="filterOptions" :load-rows="loadRows" :export-value="exportValue" @refresh="refresh()">
+    <ErpDocumentTable v-model="table" :title="payments?'Payments received':'Invoices'" :storage-key="`erp-${payments?'payments':'invoices'}-columns:${scope.companyId.value}`" :rows="data?.rows||[]" :total="data?.total||0" :columns="columns" :loading="pending" :cards="preferences.showSummary ? cards : []" :filter-key="payments?'status':'state'" :filter-options="filterOptions" :load-rows="loadRows" :can-export="canExport" :export-value="exportValue" @refresh="refresh()">
       <template #company><CompanyTableFilter /></template>
       <template #invoiceNumber-data="{row}"><UButton variant="link" :padded="false" :to="`/receipt/${row.billId||row.id}?companyId=${row.companyId}`">{{ row.invoiceCode||row.invoiceNumber }}</UButton><p v-if="scope.enabled.value" class="text-xs text-gray-500">{{ row.companyName }}</p></template>
       <template #clientName-data="{row}"><span>{{ row.clientName }}</span><p class="text-xs text-gray-500">{{ row.clientPhone }}</p></template>

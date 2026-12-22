@@ -47,6 +47,7 @@ async function saveAutomation(kind: string) {
   } catch (e: any) { toast.add({ title: 'Could not save automation', description: e?.data?.statusMessage || e.message, color: 'red' }) }
   finally { saving.value = false }
 }
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -62,7 +63,7 @@ async function saveAutomation(kind: string) {
       </section>
 
       <section class="space-y-4 rounded-xl border p-4 dark:border-gray-700"><h2 class="text-lg font-semibold">Create campaign draft</h2>
-        <form class="grid gap-3" @submit.prevent="createCampaign">
+        <form v-if="canStorefront('storefront.marketing.edit')" class="grid gap-3" @submit.prevent="createCampaign">
           <input v-model="form.name" required maxlength="100" placeholder="Internal campaign name" class="rounded border bg-transparent px-3 py-2">
           <input v-model="form.subject" required maxlength="180" placeholder="Email subject" class="rounded border bg-transparent px-3 py-2">
           <textarea v-model="form.body" required maxlength="10000" rows="5" placeholder="Plain-text message. Use {name} for the customer's name." class="rounded border bg-transparent px-3 py-2" />
@@ -79,8 +80,8 @@ async function saveAutomation(kind: string) {
           <div><p class="font-medium">{{ campaign.name }} <span class="text-xs uppercase text-gray-500">{{ campaign.status }}</span></p>
             <p class="text-sm text-gray-500">{{ campaign.subject }} · {{ campaign.segment }} · {{ campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : 'Now when queued' }}</p>
             <p class="text-xs text-gray-500">Sent {{ campaign.sentCount }} · Pending {{ campaign.pendingCount }} · Failed {{ campaign.failedCount }}</p></div>
-          <div class="flex gap-2"><button v-if="campaign.status === 'DRAFT'" class="rounded border px-3 py-1 text-sm" @click="campaignAction(campaign.id, 'queue')">Queue</button>
-            <button v-if="['DRAFT','QUEUED','ENQUEUED'].includes(campaign.status)" class="rounded border px-3 py-1 text-sm text-red-600" @click="campaignAction(campaign.id, 'cancel')">Stop remaining</button></div>
+          <div class="flex gap-2"><button v-if="canStorefront('storefront.marketing.send') && (campaign.status === 'DRAFT')" class="rounded border px-3 py-1 text-sm" @click="campaignAction(campaign.id, 'queue')">Queue</button>
+            <button v-if="canStorefront('storefront.marketing.send') && (['DRAFT','QUEUED','ENQUEUED'].includes(campaign.status))" class="rounded border px-3 py-1 text-sm text-red-600" @click="campaignAction(campaign.id, 'cancel')">Stop remaining</button></div>
         </div>
       </section>
 
@@ -91,7 +92,7 @@ async function saveAutomation(kind: string) {
           <label class="text-sm">Delay (hours) <input v-model.number="automationForms[kind].delayHours" type="number" min="1" max="720" class="ml-2 w-20 rounded border bg-transparent px-2 py-1"></label>
           <input v-model="automationForms[kind].subject" maxlength="180" placeholder="Subject" class="rounded border bg-transparent px-3 py-2">
           <textarea v-model="automationForms[kind].body" maxlength="10000" rows="3" placeholder="Plain-text message" class="rounded border bg-transparent px-3 py-2" />
-          <button :disabled="saving" class="w-fit rounded bg-primary-500 px-4 py-2 text-white disabled:opacity-50" @click="saveAutomation(kind)">Save automation</button>
+          <button v-if="canStorefront('storefront.marketing.edit')" :disabled="saving" class="w-fit rounded bg-primary-500 px-4 py-2 text-white disabled:opacity-50" @click="saveAutomation(kind)">Save automation</button>
         </div>
       </section>
       <section><h2 class="text-lg font-semibold">Delivery status</h2>

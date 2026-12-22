@@ -12,6 +12,7 @@ import { usePrint } from '~/composables/usePrintBill'
 import PrintEditor from '../apps/erp/features/print-design/shared/components/DocumentDesignerPrintEditor.vue'
 import PrinterDesignerWorkspace from './PrinterDesignerWorkspace.vue'
 import ThermalReceipt from './ThermalReceipt.vue'
+import type { SalesAccess } from '~/apps/erp/features/erp/shared/utils/sales-access'
 const props = defineProps<{ receiptData: any; labelData: any; hideOriginalReceipt?: boolean; workspace?: boolean; templateId?: string; templateKind?: string; libraryKind?: 'receipt' | 'label' }>()
 const scope = useCompanyScope('form'), $fetch = scope.fetch, route = useRoute(), drafts = usePrintDesignDraft(), printer = usePrint()
 const entryPath = route.fullPath, ownerId = ref('')
@@ -21,7 +22,9 @@ const history = useDesignerHistory(settings), customVariables = ref<LabelVariabl
 const presetPreview = ref<'no-tax' | 'classic' | null>(null)
 const templatePicker = ref<HTMLDialogElement | null>(null)
 const starterKind = ref<PrintTemplate['kind']>('receipt')
-const companyId = computed(() => ownerId.value || scope.auth.session.value?.companyId || ''), canSave = computed(() => ['admin', 'manager'].includes(scope.auth.session.value?.role || ''))
+const companyId = computed(() => ownerId.value || scope.auth.session.value?.companyId || '')
+const editableCompany = ref('')
+const canSave = computed(() => !!companyId.value && editableCompany.value === companyId.value)
 const design = computed(() => settings.value.templates.find(t => t.id === selectedId.value))
 type DesignRow = { id: string; name: string; details: string; preview?: 'classic' | 'no-tax'; editable?: boolean }
 const baseDesigns: Record<PrintTemplate['kind'], DesignRow[]> = {
@@ -78,8 +81,13 @@ async function load() {
     if (version !== loadVersion) return
     ownerId.value = scope.auth.session.value?.companyId || ''
     void loadCustomVariables()
-    const fresh = printSettingsSchema.parse(await $fetch<PrintSettings>('/api/settings/print-templates'))
+    const [rawSettings, access] = await Promise.all([
+      $fetch<PrintSettings>('/api/settings/print-templates'),
+      $fetch<{ companyId: string; access: SalesAccess }>('/api/erp-sales-access'),
+    ])
     if (version !== loadVersion) return
+    editableCompany.value = access.access.actions.includes('managePrinterSettings') ? access.companyId : ''
+    const fresh = printSettingsSchema.parse(rawSettings)
     const pending = drafts.value[companyId.value]
     const hasPendingChanges = pending && JSON.stringify(pending.settings) !== pending.saved
     settings.value = printSettingsSchema.parse(hasPendingChanges ? pending.settings : fresh); saved.value = hasPendingChanges ? pending.saved : JSON.stringify(fresh)
@@ -181,7 +189,7 @@ onBeforeUnmount(() => { loadVersion++; retain() })
 
 <template>
   <PrintEditor v-if="workspace && !loading && canSave && design && design.kind === templateKind" :settings="settings" :selected-id="selectedId" :saved="saved" :busy="busy" :can-save="canSave" :error="error" :message="message" :sample-label="sampleLabel" :sample-receipt="sampleReceipt" :variables="customVariables" :variable-error="variableError" @close="closeEditor" @save="save" @output="output" @history="restoreHistory" @gesture="active => active ? history.begin() : history.end()" @select="selectDesign" @retry-variables="loadCustomVariables" @preview-data="previewData = $event" />
-  <main v-else-if="workspace" class="print-page-state" :aria-busy="loading"><p v-if="loading" role="status">Loading print design...</p><p v-else role="alert">{{ !canSave ? 'Administrators and managers can edit print designs.' : error || 'This design is unavailable.' }}</p><div><button type="button" :disabled="busy" @click="closeEditor">Back</button><button v-if="!loading && canSave" type="button" @click="load">Retry</button></div></main>
+  <main v-else-if="workspace" class="print-page-state" :aria-busy="loading"><p v-if="loading" role="status">Loading print design...</p><p v-else role="alert">{{ error || (!canSave ? 'Print design access is required in this branch.' : 'This design is unavailable.') }}</p><div><button type="button" :disabled="busy" @click="closeEditor">Back</button><button v-if="!loading && (canSave || error)" type="button" @click="load">Retry</button></div></main>
   <section v-else class="designer">
     <h2 v-if="!libraryKind" class="library-title">Print designs</h2>
     <p v-if="loading" role="status">Loading print designs&hellip;</p>

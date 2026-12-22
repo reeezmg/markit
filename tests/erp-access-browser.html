@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ERP access browser check</title></head>
+<body><div id="app"></div><pre id="result">Running</pre>
+<script type="module">
+import * as Vue from 'vue'
+import AccessSettings from '../features/settings/staff-access/components/SalesAccessSettings.vue'
+
+const { createApp, defineComponent, h, nextTick, ref, Suspense } = Vue
+const defaultAccess = { sales: 'branch', actions: ['payNow'] }
+const store = {
+  revision: null,
+  staff: ['Asha', 'Ravi'].map((name, i) => ({ id: name, name, code: i + 1, role: 'biller', access: null, profileId: null, defaults: defaultAccess })),
+  profiles: [],
+}
+const fixture = () => ({
+  ...store,
+  staff: store.staff.map(member => ({
+    ...member, access: store.profiles.find(profile => profile.id === member.profileId)?.access ?? member.access,
+  })),
+})
+async function request(_url, options) {
+  if (options.method !== 'PUT') return structuredClone(fixture())
+  const change = JSON.parse(JSON.stringify(options.body))
+  if (change.revision !== store.revision) throw Error('Stale revision')
+  store.revision = String(Number(store.revision ?? 0) + 1)
+  if (change.operation === 'saveProfile') {
+    const id = change.profileId || 'profile-' + store.revision
+    store.profiles = [...store.profiles.filter(profile => profile.id !== id), { id, name: change.name, access: change.access }]
+    return { profileId: id }
+  }
+  const member = store.staff.find(row => row.id === change.userId)
+  member.profileId = change.profileId ?? null
+  member.access = change.access ?? null
+  return { profileId: member.profileId }
+}
+Object.assign(window, Vue, {
+  useToast: () => ({ add() {} }),
+  useRequestFetch: () => request,
+  refreshNuxtData: async () => {},
+  useAsyncData: async (_key, load) => {
+    const data = ref(await load())
+    return { data, pending: ref(false), error: ref(null), refresh: async () => { data.value = await load() } }
+  },
+})
+
+const app = createApp({ render: () => h(Suspense, null, { default: () => h(AccessSettings, { companyId: 'branch' }) }) })
+app.component('UCard', { setup: (_, { slots }) => () => h('main', [slots.header?.(), slots.default?.()]) })
+app.component('UFormGroup', { props: ['label'], setup: (props, { slots }) => () => h('label', [props.label, slots.default?.()]) })
+app.component('UButton', { props: ['label', 'disabled', 'loading'], setup: (props, { attrs }) => () => h('button', {
+  ...attrs, type: attrs.type ?? 'button', disabled: props.disabled || props.loading,
+}, props.label) })
+app.component('USelect', defineComponent({
+  props: ['options', 'modelValue', 'disabled'], emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => h('select', {
+    value: props.modelValue, disabled: props.disabled, onChange: event => emit('update:modelValue', event.target.value),
+  }, props.options.map(option => h('option', { value: option.value, selected: option.value === props.modelValue }, option.label))),
+}))
+for (const component of ['UInput', 'UCheckbox']) app.component(component, defineComponent({
+  props: ['label', 'modelValue', 'disabled'], emits: ['update:modelValue'],
+  setup: (props, { attrs, emit }) => () => component === 'UCheckbox' ? h('label', [
+    h('input', { type: 'checkbox', checked: props.modelValue, onChange: event => emit('update:modelValue', event.target.checked) }),
+    props.label,
+  ]) : h('input', { ...attrs, value: props.modelValue, disabled: props.disabled, onInput: event => emit('update:modelValue', event.target.value) }),
+}))
+app.component('UAlert', { props: ['title', 'description'], setup: props => () => h('p', props.title + ' ' + props.description) })
+app.mount('#app')
+
+function assert(condition, message) { if (!condition) throw Error(message) }
+async function until(test, message) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 20))
+    if (test()) return
+  }
+  assert(false, message)
+}
+const button = label => [...document.querySelectorAll('button')].find(item => item.textContent === label)
+const labels = label => [...document.querySelectorAll('label')].find(item => item.firstChild?.textContent === label)
+const selectFor = label => labels(label)?.querySelector('select')
+async function choose(label, value) {
+  const select = selectFor(label)
+  assert(select, 'Missing select ' + label)
+  select.value = value
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+}
+async function click(label) {
+  const target = button(label)
+  assert(target && !target.disabled, 'Unavailable button ' + label)
+  target.click()
+  await nextTick()
+}
+try {
+  await until(() => button('Profiles'), 'Access settings did not load')
+  await choose('Staff member', 'Asha')
+  assert(selectFor('ERP').value === 'role', 'Unassigned ERP access should show role defaults')
+  assert(button('Save assignment').disabled, 'Opening an unassigned member must not create an override')
+  await click('Profiles')
+  for (const appName of ['ERP', 'CRM', 'Storefront', 'Finance']) {
+    const select = selectFor(appName)
+    assert(select.value === 'role', appName + ' should start with role defaults')
+    assert([...select.options].map(option => option.label).join('|') === 'Use role defaults|Custom permissions',
+      appName + ' should offer the same access choices')
+  }
+  assert(!selectFor('Sales history'), 'Sales history belongs to custom ERP permissions')
+  const name = labels('Profile name').querySelector('input')
+  name.value = 'Warehouse'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  await choose('Start from a preset', 'Finance Reviewer')
+  assert(selectFor('ERP').value === 'role' && selectFor('Finance').value === 'custom', 'Finance presets should retain ERP role defaults')
+  await choose('Start from a preset', 'Inventory Clerk')
+  assert(selectFor('ERP').value === 'custom' && selectFor('Finance').value === 'role', 'ERP presets should customize ERP only')
+  await choose('CRM', 'custom')
+  const crmView = () => [...document.querySelectorAll('label')].find(label => label.textContent.trim() === 'View clients and leads')
+    ?.querySelector('input')
+  assert(crmView(), 'Choosing custom CRM access should reveal its permissions')
+  crmView().click()
+  await choose('CRM', 'role')
+  assert(!crmView(), 'Role defaults should hide individual CRM grants')
+  await choose('CRM', 'custom')
+  assert(crmView()?.checked, 'Switching back should restore the unsaved grant')
+  await click('Save profile')
+  await until(() => store.profiles.length === 1 && !button('Staff assignments').disabled, 'Profile was not saved')
+  const id = store.profiles[0].id
+  assert(store.profiles[0].access.actions.includes('recordStockAdjustments'), 'Preset grants were not saved')
+  assert(store.profiles[0].access.apps.includes('crm') && store.profiles[0].access.actions.includes('viewCrmClients'),
+    'Custom CRM access should save with the ERP preset')
+  await click('Staff assignments')
+  for (const employee of ['Asha', 'Ravi']) {
+    await choose('Staff member', employee)
+    await choose('Permission profile', id)
+    assert(selectFor('ERP').disabled && selectFor('CRM').disabled, 'A linked profile should lock permission mode selectors')
+    assert(labels('Sales history').querySelector('select').disabled, 'A linked profile should disable individual editing')
+    await click('Save assignment')
+    await until(() => store.staff.find(member => member.id === employee).profileId === id && !button('Profiles').disabled, 'Assignment was not saved')
+  }
+  await click('Profiles')
+  await choose('Profile', id)
+  assert(document.body.textContent.includes('Saving updates access for 2 assigned staff'), 'Profile should show assignment count')
+  assert(!button('Delete profile'), 'An active profile should require reassignment before deletion')
+  await choose('Sales history', 'own')
+  await click('Save profile')
+  await until(() => fixture().staff.every(member => member.access.sales === 'own'), 'Profile edits did not update linked permissions')
+  document.querySelector('#result').textContent = 'ALL PASSED · profile creation, shared assignment, deletion guard and live edits'
+} catch (error) {
+  document.querySelector('#result').textContent = 'FAILED · ' + error.stack
+}
+</script>
+</body>
+</html>

@@ -2,11 +2,11 @@ import {reportWindow} from '~/apps/erp/server/features/reports/shared/report-acc
 // ~/apps/erp/server/api/report/bills.get.ts
 import { defineEventHandler, getQuery } from 'h3';
 import { pool } from '~/server/db';
-import { getReadCompanyIds } from '~/server/utils/organizationReadScope';
+import { reportCompanies } from '~/apps/erp/server/features/reports/shared/report-access';
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event);
-  const companyIds = await getReadCompanyIds(event);
+  const companyIds = await reportCompanies(event, 'viewOnlineReport');
   const cleanup = session.data.cleanup ?? false;
 
   const query = getQuery(event);

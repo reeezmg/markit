@@ -1,10 +1,24 @@
 # Fulfilment
 
+Changing an order to Delivered manually, by tracking or by carrier webhook
+updates fulfilment. Open **Order payments** from the order details to record a
+confirmed COD collection in Finance. The dated receipt reduces the customer
+receivable. **Remove customer payment** reverses an eligible manual receipt and
+reopens the customer balance. Courier remittance is a separate settlement.
+
 Read [the app architecture](<../ARCHITECTURE.md>) for the current request flow and source entry points. Source paths below are relative to `storetools/`.
 
 This topic retains the existing detailed contracts. Dated deployment, migration and adoption notes describe prior operations; they do not authorize a new database application.
 
 ## Current ecommerce fulfilment pages
+
+The free and lite ERP menu links to Pickup, Failed deliveries, Returns,
+Exchange and Requests. Branch grants control their availability in both
+sidebars and on direct links. Pickup scheduling and location management use
+separate grants. Return and exchange grants scope the shared queue and its
+approval and shipment actions by request type. Failed-delivery actions
+require their own grant from all three shipment screens. Requests remains a
+placeholder without a persisted general queue. [ERP staff access](../../erp/ARCHITECTURE.md#erp-staff-access)
 
 ### `apps/storefront/pages/order/index.vue`
 

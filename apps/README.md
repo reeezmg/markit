@@ -1,11 +1,12 @@
 # Storetools applications
 
 Business documentation mirrors these source apps in [docs/apps](../docs/apps/README.md).
+Use the [Storetools App Builder Guide](../docs/apps/APP-BUILDER.md) to build or change an app.
 Use [shared features](<../docs/shared/README.md>) for settings, identity, clients/users,
 companies, login and registration. "Build a new app" means another internal
 Storetools layer by default, not a mobile application or separate deployment.
 
-Each sidebar tab owns a local Nuxt layer. The root `nuxt.config.ts` extends all six
+Each sidebar tab owns a local Nuxt layer. The root `nuxt.config.ts` extends all seven
 layers and the existing `auth` layer. They build and deploy together as Storetools;
 these directories are not standalone services or independently deployed apps.
 
@@ -17,6 +18,7 @@ these directories are not standalone services or independently deployed apps.
 | [CRM](<crm/README.md>) | CRM workspace and the client directory |
 | [Storefront](<storefront/README.md>) | The Storetools tab: storefront editor, ecommerce CMS, orders, checkout and storefront AI tools |
 | [Connect](<connect/README.md>) | WhatsApp, Instagram and existing social integration endpoints |
+| [Rentals](<../docs/apps/rentals/README.md>) | Dress registration, checkout, returns, deposits and performance |
 
 ## Inside a layer
 

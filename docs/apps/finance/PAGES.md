@@ -11,6 +11,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | `/accountant` | [apps/finance/pages/accountant/index.vue](<../../../apps/finance/pages/accountant/index.vue>) | [accountant/index](<../../../apps/finance/features/accountant/index/README.md>) | Screen / redirect |
 | `/accountant/manual-journals/:id/edit` | [apps/finance/pages/accountant/manual-journals/[id]/edit.vue](<../../../apps/finance/pages/accountant/manual-journals/[id]/edit.vue>) | [accountant/manual-journals/[id]/edit](<../../../apps/finance/features/accountant/manual-journals/[id]/edit/README.md>) | Screen / redirect |
 | `/accountant/manual-journals/add` | [apps/finance/pages/accountant/manual-journals/add.vue](<../../../apps/finance/pages/accountant/manual-journals/add.vue>) | [accountant/manual-journals/add](<../../../apps/finance/features/accountant/manual-journals/add/README.md>) | Screen / redirect |
+| `/accountant/party-accounts` | [apps/finance/pages/accountant/party-accounts.vue](<../../../apps/finance/pages/accountant/party-accounts.vue>) | [accountant/party-accounts](<../../../apps/finance/features/accountant/party-accounts/README.md>) | Screen / redirect |
 | `/accountant/settings` | [apps/finance/pages/accountant/settings.vue](<../../../apps/finance/pages/accountant/settings.vue>) | [accountant/settings](<../../../apps/finance/features/accountant/settings/README.md>) | Screen / redirect |
 | `/accounts` | [apps/finance/pages/accounts.vue](<../../../apps/finance/pages/accounts.vue>) | [accounts/shell](<../../../apps/finance/features/accounts/shell/README.md>) | Section shell |
 | `/accounts/bank/:id` | [apps/finance/pages/accounts/bank/[id].vue](<../../../apps/finance/pages/accounts/bank/[id].vue>) | [accounts/bank/[id]](<../../../apps/finance/features/accounts/bank/[id]/README.md>) | Screen / redirect |
@@ -63,6 +64,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | POST | `/api/accounts/expenses` | [apps/finance/server/api/accounts/expenses.post.ts](<../../../apps/finance/server/api/accounts/expenses.post.ts>) |
 | DELETE | `/api/accounts/expenses/:id` | [apps/finance/server/api/accounts/expenses/[id].delete.ts](<../../../apps/finance/server/api/accounts/expenses/[id].delete.ts>) |
 | PUT | `/api/accounts/expenses/:id` | [apps/finance/server/api/accounts/expenses/[id].put.ts](<../../../apps/finance/server/api/accounts/expenses/[id].put.ts>) |
+| ANY | `/api/accounts/expenses/payment` | [apps/finance/server/api/accounts/expenses/payment.ts](<../../../apps/finance/server/api/accounts/expenses/payment.ts>) |
 | POST | `/api/accounts/expenses/status` | [apps/finance/server/api/accounts/expenses/status.post.ts](<../../../apps/finance/server/api/accounts/expenses/status.post.ts>) |
 | POST | `/api/accounts/investments` | [apps/finance/server/api/accounts/investments.post.ts](<../../../apps/finance/server/api/accounts/investments.post.ts>) |
 | DELETE | `/api/accounts/investments/:id` | [apps/finance/server/api/accounts/investments/[id].delete.ts](<../../../apps/finance/server/api/accounts/investments/[id].delete.ts>) |

@@ -26,6 +26,7 @@ const STATUS_META: Record<MessageRow['status'], { label: string; color: string }
 }
 
 async function setStatus(row: MessageRow, status: MessageRow['status'], opts: { silent?: boolean } = {}) {
+  if (!canStorefront('storefront.messages.edit')) return
   try {
     await $fetch(`/api/ecommerce-cms/messages/${row.id}`, { method: 'PUT', body: { status } })
     await refresh()
@@ -36,6 +37,7 @@ async function setStatus(row: MessageRow, status: MessageRow['status'], opts: { 
 }
 
 async function remove(row: MessageRow) {
+  if (!canStorefront('storefront.messages.edit')) return
   try {
     await $fetch(`/api/ecommerce-cms/messages/${row.id}`, { method: 'DELETE' })
     toast.add({ title: 'Message deleted' })
@@ -74,7 +76,7 @@ const rowActions = (row: MessageRow) => {
     targets
       .filter((s) => s !== row.status)
       .map((s) => ({ label: `Mark ${STATUS_META[s].label.toLowerCase()}`, icon: 'i-heroicons-flag-20-solid', click: () => setStatus(row, s) })),
-    [{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => remove(row) }],
+    ...(canStorefront('storefront.messages.edit') ? [[{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => remove(row) }]] : []),
   ]
 }
 
@@ -138,6 +140,7 @@ const pageFrom = computed(() => (pageTotal.value ? (page.value - 1) * parseInt(p
 const pageTo = computed(() => Math.min(page.value * parseInt(pageCount.value), pageTotal.value))
 
 watch([search, filter, pageCount], () => { page.value = 1 })
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -225,9 +228,9 @@ watch([search, filter, pageCount], () => { page.value = 1 })
 
         <template #actions-data="{ row }">
           <div class="flex items-center justify-end gap-1">
-            <UButton v-if="row.email" size="xs" color="gray" variant="soft" icon="i-heroicons-envelope" title="Reply by email" @click="replyEmail(row)" />
-            <UButton v-if="row.phone" size="xs" color="green" variant="soft" icon="i-simple-icons-whatsapp" title="Reply on WhatsApp" @click="replyWhatsapp(row)" />
-            <UDropdown :items="rowActions(row)">
+            <UButton v-if="row.email && canStorefront('storefront.messages.edit')" size="xs" color="gray" variant="soft" icon="i-heroicons-envelope" title="Reply by email" @click="replyEmail(row)" />
+            <UButton v-if="row.phone && canStorefront('storefront.messages.edit')" size="xs" color="green" variant="soft" icon="i-simple-icons-whatsapp" title="Reply on WhatsApp" @click="replyWhatsapp(row)" />
+            <UDropdown v-if="canStorefront('storefront.messages.edit')" :items="rowActions(row)">
               <UButton color="gray" variant="ghost" icon="i-heroicons-ellipsis-horizontal-20-solid" />
             </UDropdown>
           </div>

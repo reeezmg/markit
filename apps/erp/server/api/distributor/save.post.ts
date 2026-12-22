@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, readBody, createError } from 'h3';
 import { ZodError } from 'zod';
 import { useCompanyRequestSession } from '../../../../../server/utils/companyRequestScope';
@@ -6,6 +7,7 @@ import { saveDistributorForm } from '../../features/distributor/shared/distribut
 
 export default defineEventHandler(async event => {
   const { data } = await useCompanyRequestSession(event);
+  await requireSalesAction(event, data.companyId, 'viewDistributors', 'editDistributors');
   const body = await readBody(event);
   try {
     return await runAccountant({ companyId: data.companyId, userId: data.id, role: data.role },

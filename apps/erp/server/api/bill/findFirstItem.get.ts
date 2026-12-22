@@ -2,6 +2,7 @@ import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { billingBarcodeShortcut } from '~/apps/erp/features/erp/shared/utils/billing-barcode'
+import { filterErpCompanies } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   /* -------------------------------
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Unauthorized',
     })
   }
+  await filterErpCompanies(event, [companyId], 'payNow', 'issueInvoice', 'editBill', 'processReturn', 'viewProducts')
 
   /* -------------------------------
      QUERY

@@ -1,3 +1,4 @@
+import { readSalesGrants } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
@@ -21,7 +22,10 @@ const toArray = (val: any): string[] => {
 }
 
 export default defineEventHandler(async (event) => {
-  const companyIds = await getReadCompanyIds(event)
+  const scopedIds = await getReadCompanyIds(event)
+  const grants = await readSalesGrants(event, scopedIds)
+  const companyIds = scopedIds.filter(id => grants.get(id)?.actions.includes('viewExpenses'))
+  if (!companyIds.length) throw createError({ statusCode: 403, statusMessage: 'Expense access is required for this selection.' })
 
   const query = getQuery(event)
 

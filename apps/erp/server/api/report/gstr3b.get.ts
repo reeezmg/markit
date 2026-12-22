@@ -1,6 +1,6 @@
 import { outwardTaxReport } from '~/apps/erp/server/features/reports/gst/report-gst-source';
 import { taxAccountingReport, reportWindow } from '~/apps/erp/server/features/reports/shared/report-accounting';
-import { getReadCompanyId } from '~/server/utils/organizationReadScope';
+import { reportCompany } from '~/apps/erp/server/features/reports/shared/report-access';
 import { defineEventHandler, getQuery, createError } from 'h3';
 import { pool } from '~/server/db';
 
@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   ===================================================== */
 
   const session = await useAuthSession(event);
-  const companyId = await getReadCompanyId(event);
+  const companyId = await reportCompany(event, 'viewGstReport');
   const cleanup = session.data.cleanup ?? false;
 
   if (!companyId) {

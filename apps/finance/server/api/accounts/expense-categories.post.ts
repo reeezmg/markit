@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, readBody, createError } from 'h3'
 import crypto from 'crypto'
@@ -7,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId as string | undefined
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  await requireSalesAction(event, companyId, 'manageExpenseCategories')
 
   const body = await readBody<{ name?: string }>(event)
   const name = String(body.name || '').trim()

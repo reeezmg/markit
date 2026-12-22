@@ -2,6 +2,7 @@ import { registerBillServices } from '../../../../../erp/server/features/after-s
 import { randomUUID } from 'node:crypto'
 import { createError } from 'h3'
 import type { PoolClient } from 'pg'
+import { setStockMovementContext } from '../../../../../../server/utils/stock-movement-context'
 // Relative on purpose: this module is also loaded directly by
 // tests/ecomm-order-create.test.ts, outside Nitro's `~` alias.
 import { writeStatusHistory } from './ecomm-order-cancel'
@@ -271,6 +272,10 @@ export async function createEcommOrder(
   // Consumed only now that the bill it is spent against exists.
   if (coupon) await redeemCoupon(db, coupon, clientId, billId)
 
+  const orderId = randomUUID()
+  await setStockMovementContext(db, { kind: 'sale', id: orderId, actorId: userId || undefined,
+    reference: invoiceNumber != null ? `Order ${invoiceNumber}` : undefined })
+
   // ── Entries + stock ──────────────────────────────────────────────────────
   for (const item of snapshot) {
     await db.query(
@@ -301,7 +306,6 @@ export async function createEcommOrder(
   // ── Order ────────────────────────────────────────────────────────────────
   // No checkout row: a manual order never went through storefront checkout, and
   // inventing one would claim a payment session that does not exist.
-  const orderId = randomUUID()
   await db.query(
     `INSERT INTO ecomm_orders (id, created_at, updated_at, order_number, status, payment_status, payment_method,
                                subtotal, discount, delivery_fee, tax, grand_total, items, shipping_address,

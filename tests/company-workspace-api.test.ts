@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { createError, getHeader, getQuery, getRequestURL, createEvent } from 'h3';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
+import { rentalPreferencePage } from '../apps/rentals/utils/rental-preferences';
 import { productCollectionPreference } from '../utils/product-collection-preference';
 
 function load(file: string, bindings: Record<string, any>, exports: string) {
@@ -55,7 +56,7 @@ test('the company mutation permits the selected store’s Collection toggle and 
     $transaction: async (run: (db: any) => Promise<any>) => run(client),
   };
   const { scopeOrganizationModelReads } = load('server/utils/organizationModelScope.ts', {
-    z, createError, productCollectionPreference,
+    z, createError, productCollectionPreference, rentalPreferencePage,
     appendCompanyWhere: (where: any, cap: any) => ({ ...where, AND: [cap] }),
     Prisma: { dmmf: { datamodel: { models: [
       { name: 'Company', fields: [{ name: 'generalPreferences', kind: 'object', type: 'GeneralPreference', isList: true }] },
@@ -78,6 +79,9 @@ test('the company mutation permits the selected store’s Collection toggle and 
   await assert.rejects(scoped.company.update(mutation('branch', 'head')), { statusCode: 409 });
   await assert.rejects(scoped.company.update(mutation('foreign')), { statusCode: 403 });
   await assert.rejects(scoped.company.update(mutation('branch', 'branch', { value: false, active: true, pageName: 'quotes' } as any)), { statusCode: 409 });
+  const restricted = scopeOrganizationModelReads(client, 'head', ['head', 'branch'], async (model: string) =>
+    model === 'GeneralPreference' ? { companyIds: ['head'] } : undefined);
+  await assert.rejects(restricted.company.update(mutation()), { statusCode: 403 });
   assert.equal(writes.length, 1);
 });
 

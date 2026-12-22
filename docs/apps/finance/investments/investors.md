@@ -63,11 +63,10 @@ independently validates increasing dates, exact principal total, positive totals
 nonnegative two-decimal amounts and configured limits. Manual scheduled interest
 is authoritative; no rate-based reconciliation is inferred.
 
-Each due instalment debits long-term principal and interest expense and credits
-current loan liability for their total. A separate reclassification debits the
-next twelve months' future principal to long-term liability and credits current
-liability; its equal opposite posts the next day. This follows the Odoo-style
-scheduled-entry/reclassification mechanism. Saving catches up through the UTC
+The first classification moves the next twelve months' principal from long-term
+to current liability. Each due instalment posts the net movement needed for the
+new twelve-month window together with its interest expense. An instalment that
+has no ledger effect still records its scheduled event. Saving catches up through the UTC
 current date. The authenticated daily `/api/cron/loans` job (Vercel: 01:30 UTC,
 existing `CRON_SECRET`) and explicit Post due entries process only dates through
 today, in the owning company-locked transaction. GETs do not post or provision
@@ -81,17 +80,19 @@ Each OPEN loan row has a Repay loan link to its dedicated detail page and paymen
 form. Incomplete/closed/cancelled rows do not offer repayment.
 Only actual principal receipts/payments project into investor events, tagged with
 `details.loanId`; generic investor repayments cannot use managed-loan balances,
-and generic reversals reject these events. Loan payment reversals require
-manager/admin, a reason and unlocked original/reversal dates, and preserve all
-original journals. Reverse later live payments first. Paid loans close when their
+and generic investor corrections reject these events. Removing a loan payment
+requires manager/admin, a reason and unlocked original/correction dates. It
+withdraws the payment's journal and reopens its allocations. Remove later live
+payments first. Paid loans close when their
 principal and scheduled interest are fully cleared.
 
-Manager/admin early settlement first posts due entries, unwinds any live principal
-reclassification, then clears due current liability and future long-term principal
-against bank. The lender's extra settlement interest and fees are separate inputs.
-Future unearned schedule interest is permanently waived and future postings stop.
-Settlements are final in this workflow; the regular-payment reversal action does
-not reverse them. Posted receipts/agreements cannot be cancelled or deleted.
+Manager/admin early settlement first posts due entries, then clears principal
+from the short- and long-term accounts already carrying it. The bank credit covers
+the settlement, including separately entered lender interest and fees.
+Future unearned schedule interest is waived while the settlement is active.
+Use **Remove payment** in loan history to correct a regular repayment or an early
+settlement. A removed settlement reopens the loan and restores principal and
+scheduled interest. The reversal retains a link to the original payment record.
 Automatic late interest, floating-rate resets, arbitrary partial prepayments,
 refinancing, foreign-currency loans and historical loan adoption are not inferred.
 The annual analysis/export preserves the original contractual schedule; overdue
@@ -166,9 +167,10 @@ required purpose account are rejected; receipts still debit the selected existin
 Cash/Bank account and credit the mapped investor account. Legacy imports retain
 their three-account creation contract, and existing profiles keep their mappings.
 The profile modal offers account selections when adding or editing an investor.
-`GET /investors/options` remains read-only. Investor/profile, movement and new-loan
-forms explicitly POST `/account-settings/investment-defaults` before loading options.
-This company-locked mutation fills missing investment/loan defaults and creates only
+`GET /investors/options` remains read-only. Investor, capital movement and loan
+forms load saved account defaults. Staff who can manage the relevant settings can
+initialize defaults through `POST /account-settings/investment-defaults`. This
+company-locked mutation fills missing investment/loan defaults and creates only
 missing standard accounts, with account-creation and before/after settings audits.
 It posts no journals and does not rewrite existing mappings. Inactive, wrong-type,
 wrong-currency or deleted standard-code conflicts require correction in Account

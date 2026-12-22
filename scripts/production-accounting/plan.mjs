@@ -15,7 +15,8 @@ export const migrations = [
   '20260930130000_user_accounting',
   '20260930131000_user_credit_cut_baseline',
   '20260930140000_customer_account_links',
-  '20261022180000_source_posting_edits'
+  '20261022180000_source_posting_edits',
+  '20261221130000_expense_posting_party'
 ];
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function validateConfig(config) {

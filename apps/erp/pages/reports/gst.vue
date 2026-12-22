@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { ref, computed, watch, onMounted } from 'vue'
 import { format, startOfDay, endOfDay, isSameDay, sub, type Duration } from 'date-fns'
 
@@ -10,6 +11,9 @@ const selectedDate = ref({ start: new Date(), end: new Date() })
 const activeTab = ref(0)
 
 const companyScope = useCompanyScope();
+const reportAllows = await useErpAccess(companyScope)
+const canExport = computed(() => reportAllows('viewGstReport') && reportAllows('exportErpReports'))
+
 const $fetch = companyScope.fetch;
 const auth = companyScope.auth;
 const toast = useToast()
@@ -373,7 +377,7 @@ const table4Rows = computed(() => {
           <div v-if="index === 0" class="pt-4 space-y-6">
 
             <!-- Export button -->
-            <div class="flex justify-end">
+            <div v-if="canExport" class="flex justify-end">
               <UButton
                 icon="i-heroicons-arrow-down-tray"
                 color="primary"
@@ -442,7 +446,7 @@ const table4Rows = computed(() => {
           <div v-else-if="index === 1" class="pt-4 space-y-6">
 
             <!-- Export button -->
-            <div class="flex justify-end">
+            <div v-if="canExport" class="flex justify-end">
               <UButton
                 icon="i-heroicons-arrow-down-tray"
                 color="primary"
@@ -507,7 +511,7 @@ const table4Rows = computed(() => {
           <div v-else-if="index === 2" class="pt-4 space-y-6">
 
             <!-- Export button -->
-            <div class="flex justify-end">
+            <div v-if="canExport" class="flex justify-end">
               <UButton
                 icon="i-heroicons-arrow-down-tray"
                 color="primary"

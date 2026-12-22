@@ -284,6 +284,10 @@ rows and resets when search or page size changes. Transfer numbers and Details
 open a dialog with the full description and `SalesJournalEntries`. Native rows
 retain Edit/Delete actions; imported rows expose Details only. The existing
 create/edit form and company-scoped Accountant API remain in use.
+Both account selectors show all eligible accounts. Choosing the account already
+selected on the opposite side swaps the two values. When the current field is
+empty, this moves the account and clears the opposite field. Saving requires two
+different accounts.
 
 
 

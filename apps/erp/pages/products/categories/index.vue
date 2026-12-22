@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 
 import { Switch } from '@headlessui/vue';
@@ -129,7 +131,7 @@ const active = (selectedRows) => [
     ],
 ];
 
-const action = (row) => [
+const action = (row) => allows('manageCategories', row.companyId) ? [
     [
         {
             label: 'Edit',
@@ -147,7 +149,7 @@ const action = (row) => [
                 }
         },
     ],
-];
+] : [];
 
 const productAction = (row) => [
     [
@@ -551,7 +553,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
     variant="solid"
     label="Add Category"
     class="w-full sm:w-40"
-    @click="() => router.push('categories/add')"
+    v-if="allows('manageCategories')" @click="() => router.push('categories/add')"
   />
 </div>
 

@@ -9,6 +9,7 @@ const { labelFor } = useSizeLabel();
 const toast = useToast();
 const companyId = computed(() => useAuth().session.value?.companyId || '');
 const afterSales = useAfterSalesFeature(companyId);
+const canFinance = await useStaffPermission('finance');
 
 // Labels (print / download / carrier PDF) and shipment cancellation are shared
 // with ShipOrderModal — see apps/storefront/features/order/shared/composables/useShippingLabels.ts and
@@ -559,25 +560,29 @@ function rowActions(row: any) {
   const upl = ndrUpl(row);
 
   const label = awb ? [
-    ...(['MANIFESTED', 'NOT_PICKED', 'PACKED'].includes(row.status) && !row.meta?.shipping?.pickupRequestId ? [{
+    ...(canStorefront.shared('scheduleOrderPickups') && ['MANIFESTED', 'NOT_PICKED', 'PACKED'].includes(row.status) && !row.meta?.shipping?.pickupRequestId ? [{
       label: 'Add to existing pickup', icon: 'i-heroicons-plus-20-solid',
       click: () => { addPickupOrder.value = row; addPickupOpen.value = true; },
     }] : []),
-    { label: 'Print label', icon: 'i-heroicons-printer-20-solid', click: () => printRowLabel(row) },
-    { label: 'Download PDF', icon: 'i-heroicons-arrow-down-tray-20-solid', click: () => downloadRowLabel(row) },
+    ...(canStorefront('storefront.orders.documents') ? [
+      { label: 'Print label', icon: 'i-heroicons-printer-20-solid', click: () => printRowLabel(row) },
+      { label: 'Download PDF', icon: 'i-heroicons-arrow-down-tray-20-solid', click: () => downloadRowLabel(row) },
+    ] : []),
     { label: 'Track shipment', icon: 'i-heroicons-magnifying-glass-20-solid', click: () => trackRow(row) },
     // The edit form lives inside the shipping modal.
-    { label: 'Edit shipment', icon: 'i-heroicons-pencil-square-20-solid', click: () => openShip(row) },
-    {
+    ...(canStorefront('storefront.orders.ship') ? [
+      { label: 'Edit shipment', icon: 'i-heroicons-pencil-square-20-solid', click: () => openShip(row) },
+    ] : []),
+    ...(canStorefront.shared('scheduleOrderPickups') ? [{
       label: pickupExcluded(row) ? 'Include in pickup' : 'Hold back from pickup',
       icon: pickupExcluded(row) ? 'i-heroicons-check-circle-20-solid' : 'i-heroicons-pause-circle-20-solid',
       click: () => togglePickup(row),
-    },
+    }] : []),
   ] : [];
 
   // Failed deliveries are worked in one place - /order/ndr - where the three
   // buckets and the carrier's rules live. The row only points at it.
-  const ndrItems = ndr || upl
+  const ndrItems = canStorefront.shared('viewDeliveryExceptions') && (ndr || upl)
     ? [{
         label: upl ? `${upl.action} request status` : ndr!.label,
         icon: 'i-heroicons-exclamation-triangle-20-solid',
@@ -589,7 +594,7 @@ function rowActions(row: any) {
     { label: 'View details', icon: 'i-heroicons-eye-20-solid', click: () => openDetails(row) },
     // The manual override for what the carrier cannot tell us. Pointless once
     // the order is cancelled — that status is the end of the line.
-    ...(isCancelled(row)
+    ...(isCancelled(row) || !canStorefront('storefront.orders.edit')
       ? []
       : [{
           label: 'Update status',
@@ -602,10 +607,10 @@ function rowActions(row: any) {
   //   Cancel shipment — releases the waybill, order goes back to Packed to ship again
   //   Cancel order    — ends the order, releases the waybill too, stock comes back
   const danger = [
-    ...(awb
+    ...(awb && canStorefront('storefront.orders.ship')
       ? [{ label: 'Cancel shipment', icon: 'i-heroicons-x-circle-20-solid', click: () => cancelShipment(row) }]
       : []),
-    ...(isCancelled(row)
+    ...(isCancelled(row) || !canStorefront('storefront.orders.cancel')
       ? []
       : [{ label: 'Cancel order', icon: 'i-heroicons-no-symbol-20-solid', click: () => openCancelOrder(row) }]),
   ];
@@ -697,6 +702,7 @@ async function runBulkCreate() {
 // The query already applied the filters and the page window, so the table just
 // renders what came back.
 const rows = computed(() => orders.value || []);
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -711,10 +717,10 @@ const rows = computed(() => orders.value || []);
       <div class="flex items-center gap-2">
         <!-- Orders that did not come through the storefront - phone, WhatsApp,
              or the counter - are created here and then behave identically. -->
-        <UButton icon="i-heroicons-plus" color="gray" variant="soft" to="/order/create">
+        <UButton v-if="canStorefront('storefront.orders.create')" icon="i-heroicons-plus" color="gray" variant="soft" to="/order/create">
           New order
         </UButton>
-        <UButton icon="i-heroicons-cube" color="primary" @click="openBulk">
+        <UButton v-if="canStorefront('storefront.orders.ship')" icon="i-heroicons-cube" color="primary" @click="openBulk">
           Create Shipments
         </UButton>
         <UButton
@@ -873,7 +879,7 @@ const rows = computed(() => orders.value || []);
 
         <template #actions-data="{ row }">
           <div class="flex items-center justify-end gap-1">
-            <UButton
+            <UButton v-if="canStorefront('storefront.orders.ship')"
               icon="i-heroicons-truck"
               :color="orderAwb(row) ? 'primary' : 'gray'"
               variant="ghost"
@@ -991,7 +997,7 @@ const rows = computed(() => orders.value || []);
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton variant="ghost" color="gray" @click="bulkOpen = false">Cancel</UButton>
-            <UButton
+            <UButton v-if="canStorefront('storefront.orders.ship')"
               icon="i-heroicons-truck"
               :loading="bulkCreating"
               :disabled="!bulkSelected.length"
@@ -1031,6 +1037,9 @@ const rows = computed(() => orders.value || []);
         </template>
 
         <div class="space-y-4">
+          <UButton v-if="canFinance('finance.ecommerce.view')"
+            :to="{ path: '/accountant/ecommerce', query: { order: detailsRow.id, q: detailsRow.orderNumber, entryCompany: detailsRow.companyId || companyId } }"
+            size="sm" variant="outline">Order payments</UButton>
           <!-- Shipment -->
           <div v-if="orderAwb(detailsRow)" class="rounded-md bg-gray-50 p-3 text-sm dark:bg-gray-900">
             <p class="font-medium text-gray-900 dark:text-white">Shipment</p>
@@ -1105,7 +1114,7 @@ const rows = computed(() => orders.value || []);
             <UButton variant="ghost" color="gray" @click="detailsOpen = false">Close</UButton>
             <!-- Pack disappears once packed; both disappear once shipped. -->
             <UButton
-              v-if="canPack(detailsRow)"
+              v-if="canStorefront('storefront.orders.edit') && (canPack(detailsRow))"
               icon="i-heroicons-archive-box"
               color="gray"
               variant="soft"
@@ -1115,7 +1124,7 @@ const rows = computed(() => orders.value || []);
               Pack
             </UButton>
             <UButton
-              v-if="canShip(detailsRow)"
+              v-if="canStorefront('storefront.orders.ship') && (canShip(detailsRow))"
               icon="i-heroicons-truck"
               @click="shipFromDetails(detailsRow)"
             >
@@ -1138,7 +1147,7 @@ const rows = computed(() => orders.value || []);
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton variant="ghost" color="gray" @click="printPromptOpen = false">Not now</UButton>
-            <UButton
+            <UButton v-if="canStorefront('storefront.orders.documents')"
               icon="i-heroicons-arrow-down-tray"
               color="gray"
               variant="soft"
@@ -1146,7 +1155,7 @@ const rows = computed(() => orders.value || []);
             >
               Download {{ pendingLabels.length > 1 ? 'ZIP' : 'PDF' }}
             </UButton>
-            <UButton icon="i-heroicons-printer" @click="printLabels(pendingLabels); printPromptOpen = false">
+            <UButton v-if="canStorefront('storefront.orders.documents')" icon="i-heroicons-printer" @click="printLabels(pendingLabels); printPromptOpen = false">
               Print {{ pendingLabels.length }} label(s)
             </UButton>
           </div>
@@ -1204,7 +1213,7 @@ const rows = computed(() => orders.value || []);
             <UButton variant="ghost" color="gray" :disabled="manualBusy" @click="manualOpen = false">
               Cancel
             </UButton>
-            <UButton
+            <UButton v-if="canStorefront('storefront.orders.edit')"
               :color="manualIsCancel ? 'orange' : 'primary'"
               :loading="manualBusy"
               :disabled="!manualStatus"
@@ -1270,7 +1279,7 @@ const rows = computed(() => orders.value || []);
             <UButton variant="ghost" color="gray" :disabled="cancelBusy" @click="cancelOpen = false">
               Keep order
             </UButton>
-            <UButton color="red" :loading="cancelBusy" @click="confirmCancelOrder()">
+            <UButton v-if="canStorefront('storefront.orders.cancel')" color="red" :loading="cancelBusy" @click="confirmCancelOrder()">
               {{ cancelCarrierWarning ? 'Cancel order anyway' : 'Cancel order' }}
             </UButton>
           </div>

@@ -244,6 +244,7 @@ watch(
 );
 
 watch(selectedId, setEditorContent);
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -258,7 +259,7 @@ watch(selectedId, setEditorContent);
                 Legal and ecommerce policy pages for the custom storefront.
               </p>
             </div>
-            <UButton icon="i-heroicons-plus" color="gray" variant="soft" @click="isAddingCustom = true" />
+            <UButton v-if="canStorefront('storefront.policies.edit')" icon="i-heroicons-plus" color="gray" variant="soft" @click="isAddingCustom = true" />
           </div>
         </template>
 
@@ -268,7 +269,7 @@ watch(selectedId, setEditorContent);
           </UFormGroup>
           <div class="mt-3 flex justify-end gap-2">
             <UButton color="gray" variant="ghost" label="Cancel" @click="isAddingCustom = false" />
-            <UButton label="Add" @click="addCustomPolicy" />
+            <UButton v-if="canStorefront('storefront.policies.edit')" label="Add" @click="addCustomPolicy" />
           </div>
         </div>
 
@@ -290,7 +291,7 @@ watch(selectedId, setEditorContent);
                 {{ policy.status ? 'Live' : 'Hidden' }}
               </UBadge>
               <UButton
-                v-if="!policy.required"
+                v-if="canStorefront('storefront.policies.edit') && (!policy.required)"
                 color="red"
                 variant="ghost"
                 icon="i-heroicons-trash"
@@ -330,17 +331,17 @@ watch(selectedId, setEditorContent);
           <UFormGroup label="Policy content">
             <div class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
               <div class="flex flex-wrap gap-1 border-b border-gray-200 p-2 dark:border-gray-800">
-                <UButton color="gray" variant="ghost" size="xs" label="H2" @click="format('formatBlock', 'h2')" />
-                <UButton color="gray" variant="ghost" size="xs" label="H3" @click="format('formatBlock', 'h3')" />
-                <UButton color="gray" variant="ghost" size="xs" label="P" @click="format('formatBlock', 'p')" />
-                <UButton color="gray" variant="ghost" size="xs" label="B" @click="format('bold')" />
-                <UButton color="gray" variant="ghost" size="xs" label="I" @click="format('italic')" />
-                <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons-list-bullet" @click="format('insertUnorderedList')" />
-                <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons-numbered-list" @click="format('insertOrderedList')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" label="H2" @click="format('formatBlock', 'h2')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" label="H3" @click="format('formatBlock', 'h3')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" label="P" @click="format('formatBlock', 'p')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" label="B" @click="format('bold')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" label="I" @click="format('italic')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" icon="i-heroicons-list-bullet" @click="format('insertUnorderedList')" />
+                <UButton v-if="canStorefront('storefront.policies.edit')" color="gray" variant="ghost" size="xs" icon="i-heroicons-numbered-list" @click="format('insertOrderedList')" />
               </div>
               <div
                 ref="editorRef"
-                contenteditable="true"
+                :contenteditable="canStorefront('storefront.policies.edit')"
                 class="min-h-[420px] px-4 py-3 text-sm outline-none prose prose-sm max-w-none dark:prose-invert"
                 @input="syncEditor"
               />
@@ -350,7 +351,7 @@ watch(selectedId, setEditorContent);
 
         <template #footer>
           <div class="flex justify-end">
-            <UButton :loading="isSaving" icon="i-heroicons-check" label="Save policies" @click="savePolicies" />
+            <UButton v-if="canStorefront('storefront.policies.edit')" :loading="isSaving" icon="i-heroicons-check" label="Save policies" @click="savePolicies" />
           </div>
         </template>
       </UCard>

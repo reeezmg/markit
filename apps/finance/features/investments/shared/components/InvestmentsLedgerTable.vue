@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import {
     investmentLedger,
     investmentMoney,
@@ -200,7 +201,7 @@ function exportCsv() {
                 >{{ investmentMoney(row[key], currency) }}</template
             ><template #reference-data="{ row }"
                 ><NuxtLink
-                    v-if="row.journal_id"
+                    v-if="row.journal_id && !row.journal_deleted"
                     :to="`/accountant/manual-journals/${row.journal_id}/edit`"
                     class="text-primary-500"
                     >{{ row.entry_number }}</NuxtLink
@@ -209,7 +210,7 @@ function exportCsv() {
                 }}</p></template
             ><template #actions-data="{ row }"
                 ><span v-if="row.reversed" class="text-xs text-gray-500"
-                    >Reversed</span
+                    >{{ row.journal_deleted ? 'Removed' : 'Reversed' }}</span
                 ><UButton
                     v-else-if="(row.posted || row.recorded) && row.kind !== 'REVERSAL' && !row.details.loanId"
                     variant="ghost"
@@ -219,7 +220,7 @@ function exportCsv() {
                         reverseDate = investmentToday();
                         reason = '';
                     "
-                    >Reverse</UButton
+                    >Remove</UButton
                 ><NuxtLink v-else-if="row.details.loanId" :to="{path: `/loans/${row.details.loanId}`, query: {entryCompany: api.companyId.value}}" class="text-primary-500 text-xs">Open loan</NuxtLink
                 ></template
             ></UTable
@@ -229,12 +230,11 @@ function exportCsv() {
             :prevent-close="busy"
             @update:model-value="(v:boolean)=>{if(!v)reversing=null}"
             ><UCard
-                ><template #header>Reverse movement</template
-                ><form class="space-y-4" @submit.prevent="reverse"
+                ><template #header>Remove movement</template
+                ><form v-if="canFinance('finance.investments.reverse')" class="space-y-4" @submit.prevent="reverse"
                     ><UAlert v-if="reverseError" color="red" :title="reverseError" /><p class="text-sm"
-                        >This posts an opposite entry and preserves the original
-                        history.</p
-                    ><UFormGroup label="Date"
+                        >This removes the original posting from the active ledger and retains the correction in the investor history.</p
+                    ><UFormGroup label="Correction date"
                         ><UInput
                             v-model="reverseDate"
                             type="date"
@@ -252,7 +252,7 @@ function exportCsv() {
                             @click="reversing = null"
                             >Cancel</UButton
                         ><UButton type="submit" color="red" :loading="busy"
-                            >Reverse entry</UButton
+                            >Remove entry</UButton
                         ></div
                     ></form
                 ></UCard

@@ -155,7 +155,8 @@ test('tracking never advances terminal orders, permits retries and records deliv
   const f = fixture({ shipped: true }), result = await f.run({ method: 'GET', path: 'track-bulk', query: { waybills: 'AWB-1' } })
   assert.equal(result.statuses['AWB-1'].status, 'DELIVERED'); assert.equal(result.statuses['AWB-1'].nslCode, null)
   assert.equal(result.synced, 1); assert.deepEqual(f.delivered, ['order-1'])
-  assert.ok(f.queries.some(q => q.sql.includes('UPDATE ecomm_checkouts') && q.params[0] === company))
+  assert.ok(f.queries.some(q => q.sql.includes('SET status=$3') && q.params[2] === 'DELIVERED'))
+  assert.ok(f.queries.every(q => !/UPDATE[\s\S]*payment_status/.test(q.sql)))
   assert.ok(f.queries.some(q => q.sql.includes('INSERT INTO ecomm_order_status_history')))
 })
 test('foreign AWBs are rejected before any carrier call for tracking, edit, cancel and label', async () => {
@@ -295,14 +296,18 @@ test('seller route entry authenticates before opening the database and no shippi
   for (const file of readdirSync(dir).filter(f => f.endsWith('.ts'))) assert.doesNotMatch(readFileSync(new URL(file, dir), 'utf8'), /shipping-proxy|shippingProxy/)
 })
 
-function entryHarness(auth: () => Promise<any>) {
+function entryHarness(auth: () => Promise<any>, allowGrants = true) {
   const source = readFileSync(new URL('../server/utils/shipping/index.ts', import.meta.url), 'utf8')
-  const exports: any = {}, state = { connections: 0, released: 0, companyId: '', called: null as any }
+  const exports: any = {}, state = { connections: 0, released: 0, companyId: '', called: null as any, grants: [] as string[][] }
   const connection = { query: async () => ({ rows: [] }), release: () => { state.released++ } }
   const modules: Record<string, any> = {
     '../../db': { pool: { connect: async () => { state.connections++; return connection } } },
     '../companyRequestScope': { useCompanyRequestSession: auth },
     '../../../apps/erp/server/features/after-sales/shared/after-sales-lifecycle': {},
+    '../../../apps/erp/server/features/erp/billing/sales-access': { requireSalesAction: async (_: unknown, id: string, ...actions: string[]) => {
+      state.grants.push([id, ...actions])
+      if (!allowGrants) throw Object.assign(Error('ERP access denied'), { statusCode: 403 })
+    } },
     './http': { shippingError: (message: string, statusCode: number) => Object.assign(Error(message), { statusCode }) },
     './service': { createShippingService: (_db: any, companyId: string) => {
       state.companyId = companyId
@@ -323,4 +328,17 @@ test('seller route uses authorized company scope and releases its connection for
   const result = await harness.runShippingBinary({}, { method: 'GET', path: 'label/AWB/pdf', body: { companyId: 'foreign' } })
   assert.equal(harness.state.companyId, company); assert.equal(harness.state.released, 1)
   assert.equal(result.body.toString(), '%PDF-fixture')
+})
+
+test('returns, exchanges and failed delivery actions check their write grants before shipping starts', async () => {
+  const harness = entryHarness(async () => ({ data: { companyId: company, id: 'staff' } }), false)
+  for (const path of ['reverse', 'exchange', 'ndr']) {
+    await assert.rejects(harness.runShippingOperation({}, { method: 'POST', path }), { statusCode: 403 })
+  }
+  assert.deepEqual(harness.state.grants, [
+    [company, 'viewOrderReturns', 'manageOrderReturns'],
+    [company, 'viewOrderExchanges', 'manageOrderExchanges'],
+    [company, 'viewDeliveryExceptions', 'resolveDeliveryExceptions'],
+  ])
+  assert.equal(harness.state.connections, 0)
 })

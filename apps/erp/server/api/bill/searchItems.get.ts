@@ -2,6 +2,7 @@ import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { quoteProductSearchQuery } from '../../features/erp/quotes/quote-product-search'
+import { filterErpCompanies } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
@@ -11,6 +12,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
   }
 
+  await filterErpCompanies(event, [companyId], 'payNow', 'issueInvoice', 'editBill', 'viewProducts', 'editQuotes',
+    'editSalesOrders', 'editRecurring', 'manageServiceJobs', 'editPurchaseReturns', 'managePrinterSettings', 'viewOfflineSales')
   const query = quoteProductSearchQuery(companyId, getQuery(event))
 
   if (!query.q) return []

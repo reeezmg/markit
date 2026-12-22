@@ -319,6 +319,7 @@ async function remove(row: GalleryRow) {
 }
 
 onMounted(() => resetForm())
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -333,7 +334,7 @@ onMounted(() => resetForm())
                 Photos and videos shown on your storefront. Upload a file, paste a link, or do both.
               </p>
             </div>
-            <UButton
+            <UButton v-if="canStorefront('storefront.gallery.edit')"
               icon="i-heroicons-plus"
               :label="activeType === 'PHOTO' ? 'New photo' : 'New video'"
               @click="openNew"
@@ -422,15 +423,15 @@ onMounted(() => resetForm())
                     </a>
 
                     <div class="mt-auto flex items-center gap-1 pt-2">
-                      <UButton size="xs" color="gray" variant="ghost" icon="i-heroicons-pencil-square" @click="edit(row)" />
-                      <UButton
+                      <UButton v-if="canStorefront('storefront.gallery.edit')" size="xs" color="gray" variant="ghost" icon="i-heroicons-pencil-square" @click="edit(row)" />
+                      <UButton v-if="canStorefront('storefront.gallery.edit')"
                         size="xs"
                         color="gray"
                         variant="ghost"
                         :icon="row.status ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'"
                         @click="toggle(row)"
                       />
-                      <UButton size="xs" color="red" variant="ghost" icon="i-heroicons-trash" @click="remove(row)" />
+                      <UButton v-if="canStorefront('storefront.gallery.edit')" size="xs" color="red" variant="ghost" icon="i-heroicons-trash" @click="remove(row)" />
                     </div>
                   </div>
                 </div>
@@ -509,7 +510,7 @@ onMounted(() => resetForm())
                 <div class="min-w-0 flex-1 text-xs text-gray-500">
                   <div class="truncate">{{ form.mediaKey }}</div>
                 </div>
-                <UButton
+                <UButton v-if="canStorefront('storefront.gallery.edit')"
                   size="xs"
                   color="red"
                   variant="ghost"
@@ -567,7 +568,7 @@ onMounted(() => resetForm())
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton color="gray" variant="ghost" label="Cancel" @click="closeForm" />
-            <UButton
+            <UButton v-if="canStorefront('storefront.gallery.edit')"
               :loading="isSaving"
               :disabled="isUploading"
               icon="i-heroicons-check"

@@ -1,13 +1,13 @@
 import { dailyExportReport } from '~/apps/erp/server/features/reports/daily/report-daily';
 import { reportWindow } from '~/apps/erp/server/features/reports/shared/report-accounting';
-import { getReadCompanyId } from '~/server/utils/organizationReadScope';
+import { reportCompany } from '~/apps/erp/server/features/reports/shared/report-access';
 import { defineEventHandler, getQuery, createError, setHeader } from 'h3';
 import { pool } from '~/server/db';
 import ExcelJS from 'exceljs';
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event);
-  const companyId = await getReadCompanyId(event);
+  const companyId = await reportCompany(event, 'viewDailyReport', true);
   const cleanup = session.data.cleanup ?? false;
 
   if (!companyId) {

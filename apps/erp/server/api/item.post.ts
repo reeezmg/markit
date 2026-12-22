@@ -1,12 +1,14 @@
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { prepareItemStockWrite } from '~/server/utils/item-stock-write';
+import { requireSalesAction } from '../features/erp/billing/sales-access';
 
 export default eventHandler(async (event) => {
   const { variants } = await readBody(event);
   const session = await useCompanyRequestSession(event);
   const companyId = session.data.companyId;
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
+  await requireSalesAction(event, companyId, 'viewStock', 'adjustStock');
   if (!Array.isArray(variants) || !variants.length || variants.some(v => typeof v.id !== 'string' || !v.id)) {
     throw createError({ statusCode: 400, statusMessage: 'Select variants to create items' });
   }

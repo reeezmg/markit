@@ -29,15 +29,16 @@ Stock control flushes the ERP-prefixed constraints before comparing item quantit
 | Order/invoice | Dr receivable; Cr merchandise, delivery income, COD-charge income and output tax; Dr COGS / Cr stock at snapshotted entry cost |
 | Discounts | Reduce merchandise consideration. Inclusive stored tax scales across discounted merchandise, never delivery/COD fees; exclusive tax already charged on top is retained |
 | Redeemed rewards | Dr loyalty expense; only remaining money due enters receivables. Issuing unused reward points does not post money |
-| First PAID bill | Dr courier COD clearing or gateway clearing / Cr receivable, using observed `paidAt`. Explicit cash uses cash; delivery is not bank settlement |
-| Additional receipt | Dr collection account / Cr remaining receivable; full settlement synchronizes pending bill/order/checkout status without double collection |
+| Confirmed collection | Dr courier COD clearing, gateway clearing or cash/bank / Cr receivable. Record COD collection separately from delivery and bank remittance |
+| Customer receipt | Dr collection account / Cr remaining receivable; a full receipt synchronizes bill, order and checkout without double collection |
 | Bank settlement | Dr selected bank net of fees; Dr courier/gateway expense and supplied recoverable tax / Cr order clearing |
 | Confirmed cost | Dr expense and supplied recoverable tax / Cr selected cash, bank, clearing or unpaid expenses. Quotes/waybills alone do not post cost |
 | Payment of a recorded unpaid cost | Dr unpaid expenses / Cr actual funding; capped by the order's unpaid cost balance, with no second expense |
-| Extra customer charge | Supplementary Dr receivable / Cr income and output tax. Does not rewrite the original storefront invoice total |
+| Extra customer charge | Dr receivable / Cr income and output tax. A new outstanding balance returns the order, bill and checkout payment status to Pending |
 | Cancellation | Reverse sale/tax/receivable/COGS source posting; existing cancellation workflow restores quantities. Collected money remains an asset and becomes refund payable, not an automatic bank refund |
 | Received return | Credit proportional merchandise/tax/rewards and optional original delivery/COD fees; restore received quantities and original-cost stock/COGS; create refund payable where needed |
 | Completed refund | Dr refund payable / Cr actual funding account on the supplied date. Does not invoke a gateway refund API |
+| Payment reversal | Swap the original dated voucher's account sides. Reversing a customer receipt reopens the receivable if an amount is due. Reversing a refund, cost payment or remittance restores its balance |
 
 Received returns restore available quantity and reduce sold quantity equally; the sold counter is not independently clamped, preserving the stock formula.
 
@@ -60,8 +61,12 @@ Ecommerce-prefixed `accountant_v2_erp_sources` snapshots link balanced `ECOMMERC
 update postings at the source date under existing locks after the source-edit
 migration (installed older functions reverse/repost). Collections are retained
 separately; refund-payable changes append dated adjustments. Journal links use the
-existing viewer. Manual activities have no edit/delete endpoint, and their system
-journals remain protected from generic edits. `npm run test:ecommerce-accounting`
+existing viewer. The Activity menu exposes dated reversals of recorded payments.
+Customer receipt reversals require the prepared
+`20261222121000_ecommerce_receipt_reversals` posting update. Reverse dependent
+clearing settlements before removing a receipt already remitted.
+`tests/settlement-flows.test.ts` exercises the payment routes with a transactional
+in-memory fixture. `npm run test:ecommerce-accounting`
 covers PostgreSQL posting, API handlers, returns, scope, idempotency, locks and stock
 control in an isolated schema which is rolled back. It also calls the production
 `createEcommOrder` and `cancelEcommOrder` writers: COD creation through receipt,

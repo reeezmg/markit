@@ -1,12 +1,15 @@
 import { prisma } from '~/server/prisma';
-import { defineEventHandler, getRouterParam } from 'h3';
+import { defineEventHandler } from 'h3';
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope';
+import { filterErpCompanies } from '../features/erp/billing/sales-access';
 
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event);
+  const companyId = await requireRequestCompanyId(event);
+  await filterErpCompanies(event, [companyId], 'viewCategories', 'viewProducts', 'payNow', 'issueInvoice', 'editBill', 'viewOfflineSales');
 
   const category = await prisma.category.findMany({
     where: {
-      companyId: session.data.companyId,
+      companyId,
     },
     select: {
       id: true,

@@ -43,11 +43,12 @@ test('Chrome: quote and sales order pages retain drafts, preferences, saves, fil
     ]});
     const customer={id:'customer',name:'Customer',phone:'1234567890'};
     const product={id:'stock',barcode:'ABC',size:'M',variant:{id:'variant',name:'Blue',sprice:118,discount:10,tax:18,unit:'pcs',product:{name:'Shirt',brand:{name:'Acme'},category:{name:'Clothing',taxType:'FIXED',fixedTax:18},collection:{name:'Summer'}}}};
+    const permissions = ['viewQuotes','editQuotes','changeQuoteStatus','shareQuotes','convertQuotes','deleteQuotes','manageQuotePreferences','issueInvoice','viewSalesOrders','editSalesOrders','changeSalesOrderStatus','deleteSalesOrders','manageSalesOrderPreferences'];
     const fetch=async(url,options={})=>{
       calls.push({url,...options,body:options.body?JSON.parse(JSON.stringify(options.body)):undefined});
       if(url==='/api/sales-orders/preferences'){
         if(options.method==='PUT')salesOrderPreferences=JSON.parse(JSON.stringify(options.body));
-        return {preferences:salesOrderPreferences,canManage:true};
+        return {preferences:salesOrderPreferences,canManage:true,permissions};
       }
       if(url.startsWith('/api/sales-orders')){
         if(options.method==='DELETE'){salesOrder=null;return {success:true}}
@@ -56,12 +57,12 @@ test('Chrome: quote and sales order pages retain drafts, preferences, saves, fil
           const input=JSON.parse(JSON.stringify(options.body));salesOrder={...input,id:'order',orderNumber:'SO-00001',revision:'order-revision-'+calls.length,clientName:'Customer',clientPhone:'1234567890',total:quoteTotals(salesOrderForEditor(input)).total,invoiced:false,paymentStatus:'UNPAID'};
           return {id:salesOrder.id,orderNumber:salesOrder.orderNumber,revision:salesOrder.revision};
         }
-        if(url==='/api/sales-orders')return {rows:salesOrder?[salesOrder]:[],total:salesOrder?1:0,summary:{}};
+        if(url==='/api/sales-orders')return {rows:salesOrder?[salesOrder]:[],total:salesOrder?1:0,summary:{},permissions};
         return {...salesOrder,documentDesign:salesOrderPreferences.documentDesign};
       }
       if(url==='/api/quotes/preferences'){
         if(options.method==='PUT'){if(failPreferences){failPreferences=false;throw Error('Preference save failed')}preferences=JSON.parse(JSON.stringify(options.body))}
-        return {preferences,canManage:true};
+        return {preferences,canManage:true,permissions};
       }
       if(url==='/api/quote-share'){
         if(options.method==='POST'){publicStatus=options.body.decision;return {success:true,status:publicStatus}}
@@ -79,7 +80,7 @@ test('Chrome: quote and sales order pages retain drafts, preferences, saves, fil
         return {id:saved.id,quoteNumber:saved.quoteNumber,revision:saved.revision};
       }
       if(options.method==='DELETE'){saved=null;return {success:true}}
-      if(url==='/api/quotes'){const rows=saved&&(!options.query?.drafts||saved.workflow?.invoiceDraft)?[saved]:[];return {rows,total:rows.length}}
+      if(url==='/api/quotes'){const rows=saved&&(!options.query?.drafts||saved.workflow?.invoiceDraft)?[saved]:[];return {rows,total:rows.length,permissions}}
       if(url==='/api/quotes/quote')return {...saved,documentDesign:preferences.documentDesign};
       throw Error('Unexpected request: '+url);
     };

@@ -1,3 +1,4 @@
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope'
 import { pool } from '~/server/db'
@@ -7,7 +8,7 @@ export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event)
   const body = await readBody(event)
   if (body.companyId && body.companyId !== session.data.companyId) throw createError({statusCode:403,statusMessage:'Company access denied'})
-  if (!['admin','manager','accountant'].includes(session.data.role)) throw createError({statusCode:403,statusMessage:'A manager or accountant must reverse receipts'})
+  await requireSalesAction(event, session.data.companyId, 'reversePayment')
   const client = await pool.connect()
   try {
     await client.query('BEGIN')

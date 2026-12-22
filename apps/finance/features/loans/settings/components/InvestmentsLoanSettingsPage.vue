@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { accountDefaultGroups, acceptsDefaultAccount } from '~/utils/account-defaults';
 const api = useAccountantApi();
 const accounts = ref<any[]>([]), mappings = reactive<Record<string, string>>({}), loading = ref(true), busy = ref(false), error = ref(''), saved = ref(false);
@@ -25,7 +26,7 @@ onMounted(load);
     <UAlert v-if="error" color="red" :title="error" />
     <UAlert v-if="saved" color="green" title="Loan defaults saved" />
     <p v-if="loading" class="text-sm text-gray-500">Loading loan defaults...</p>
-    <UCard><form class="space-y-5" @submit.prevent="save"><fieldset :disabled="loading || busy" class="grid sm:grid-cols-2 gap-4">
+    <UCard><form v-if="canFinance('finance.loans.settings')" class="space-y-5" @submit.prevent="save"><fieldset :disabled="loading || busy" class="grid sm:grid-cols-2 gap-4">
         <UFormGroup v-for="(field, key) in fields" :key="key" :label="field.label" required>
             <USelect v-model="mappings[key]" :options="accounts.filter(a => acceptsDefaultAccount(field, a)).map(a => ({value: a.id, label: `${a.code || ''} ${a.name}`.trim()}))" placeholder="Select account" required />
         </UFormGroup>

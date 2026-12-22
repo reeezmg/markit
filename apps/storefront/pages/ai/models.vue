@@ -74,6 +74,7 @@ async function remove(provider: Provider) {
     useToast().add({ title: 'Could not remove AI model', description: cause?.data?.message || cause?.message, color: 'red' })
   } finally { deleting.value = null }
 }
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -84,7 +85,7 @@ async function remove(provider: Provider) {
           <h1 class="text-xl font-semibold">AI Models</h1>
           <p class="mt-1 text-sm text-gray-500">Connect multiple AI providers and use their models in the storefront editor.</p>
         </div>
-        <UButton icon="i-heroicons-plus" label="Add AI model" @click="openCreate" />
+        <UButton v-if="canStorefront('storefront.models.edit')" icon="i-heroicons-plus" label="Add AI model" @click="openCreate" />
       </div>
 
       <UAlert icon="i-heroicons-lock-closed" color="blue" variant="subtle" title="Your API keys stay private"
@@ -98,7 +99,7 @@ async function remove(provider: Provider) {
         <UIcon name="i-heroicons-cpu-chip" class="mx-auto h-10 w-10 text-gray-400" />
         <p class="mt-3 font-medium">No custom AI models yet</p>
         <p class="mt-1 text-sm text-gray-500">Add an OpenAI, OpenRouter, Gemini, or compatible API key.</p>
-        <UButton class="mt-4" label="Add your first model" @click="openCreate" />
+        <UButton v-if="canStorefront('storefront.models.edit')" class="mt-4" label="Add your first model" @click="openCreate" />
       </div>
       <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div v-for="item in providers" :key="item.id" class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
@@ -134,7 +135,7 @@ async function remove(provider: Provider) {
             <p class="mt-1 text-sm text-gray-500">The storefront AI will use this model only when it is selected in the editor.</p>
           </div>
         </template>
-        <form class="space-y-4" @submit.prevent="save">
+        <form v-if="canStorefront('storefront.models.edit')" class="space-y-4" @submit.prevent="save">
           <UFormGroup label="Name" required help="A friendly name shown in the editor.">
             <UInput v-model="form.name" placeholder="My vision model" maxlength="80" />
           </UFormGroup>
@@ -155,7 +156,7 @@ async function remove(provider: Provider) {
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton color="gray" variant="ghost" label="Cancel" @click="modalOpen = false" />
-            <UButton :loading="saving" label="Save model" @click="save" />
+            <UButton v-if="canStorefront('storefront.models.edit')" :loading="saving" label="Save model" @click="save" />
           </div>
         </template>
       </UCard>

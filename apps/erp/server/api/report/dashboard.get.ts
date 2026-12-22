@@ -1,11 +1,11 @@
 // ~/apps/erp/server/api/report.get.ts
 import { defineEventHandler } from 'h3';
 import { pool } from '~/server/db';
-import { getReadCompanyIds } from '~/server/utils/organizationReadScope';
+import { reportCompanies } from '~/apps/erp/server/features/reports/shared/report-access';
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event);
-  const companyIds = await getReadCompanyIds(event);
+  const companyIds = await reportCompanies(event, 'viewDashboard');
   const cleanup = session.data.cleanup ?? false;
 
   if (!companyIds.length) {

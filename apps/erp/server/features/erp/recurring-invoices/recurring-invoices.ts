@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { assertSalesActions } from '../billing/sales-access'
 import { recurringInput, invoiceToday, nextRecurringDate, addInvoiceDays } from '../../../../features/erp/shared/utils/invoice-programs'
 import { saveSourceRequest } from '../../../../../../server/utils/source-save-request'
 import { programCompany, programCustomer, programError, programInput, programItems, issueProgramInvoice } from '../billing/invoice-programs'
@@ -23,6 +24,7 @@ export async function listRecurringInvoices(db: any, companyId: string, q = '', 
 }
 export async function saveRecurringInvoice(db: any, context: any, body: any, id?: string) {
   const input = programInput(() => recurringInput(body)), { companyId, userId } = context
+  if (context.grant && input.generationMode === 'ISSUE') assertSalesActions(context.grant, 'issueRecurring', 'issueInvoice')
   const company = await programCompany(db, companyId)
   return saveSourceRequest(db, companyId, userId, 'recurring-save:' + (id || 'new'), body.requestId, { ...input, revision: body.revision }, async () => {
     await programCustomer(db, companyId, input.template.clientId)
@@ -60,6 +62,10 @@ export async function recurringAction(db: any, context: any, id: string, body: a
   const { companyId, userId } = context, company = await programCompany(db, companyId)
   return saveSourceRequest(db, companyId, userId, 'recurring-action:' + id, body.requestId, body, async () => {
     const row = await readRecurringInvoice(db, companyId, id, true)
+    if (context.grant && (body.action === 'issue' ||
+      (row.generationMode === 'ISSUE' && ['resume', 'generate'].includes(body.action)))) {
+      assertSalesActions(context.grant, 'issueRecurring', 'issueInvoice')
+    }
     if (row.currency !== company.currency) throw programError('The company currency changed. Review this profile.')
     if (body.action === 'pause') {
       if (row.status !== 'ACTIVE') throw programError('Only active profiles can be paused.')

@@ -44,6 +44,15 @@ function fixture(invoice = false) {
       getR2SignedUrl: async (key: string, filename: string) => { calls.push(['sign', key, filename]); return 'https://storage.example/receipt.pdf'; },
     },
   };
+  const requireSalesBill = async (_: any, companies: string[], id: string, action: string) => {
+    assert.deepEqual(Array.from(companies), ['company-a']);
+    assert.equal(id, 'bill-a');
+    assert.equal(action, 'shareSalesReceipts');
+    if (!allowAccess) throw createError({ statusCode: 403 });
+    if (!billExists) throw createError({ statusCode: 404 });
+  };
+  modules['../../features/erp/billing/sales-access'] = { requireSalesBill };
+  modules['~/apps/erp/server/features/erp/billing/sales-access'] = { requireSalesBill };
   function load(file: string) {
     const source = readFileSync(new URL('../apps/' + file, import.meta.url), 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

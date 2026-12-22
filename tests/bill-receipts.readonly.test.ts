@@ -63,10 +63,11 @@ try {
   const db={async query(statement:string,args:any[]=[]):Promise<any>{
     if (statement.startsWith('SELECT') && !statement.includes('pg_advisory_xact_lock')) await client.query('EXPLAIN '+statement,args)
     const result=(rows:any[])=>({rows,rowCount:rows.length})
-    if(statement.startsWith('SELECT * FROM bills'))return result([{id:'fixture-bill',company_id:'fixture-company',grand_total:100,payment_method:'Credit',payment_status:'PENDING',created_at:new Date('2026-10-01'),type:'BILL',invoice_number:1}])
+    if(statement.startsWith('SELECT * FROM bills'))return result([{id:'fixture-bill',company_id:'fixture-company',grand_total:100,payment_method:'Credit',payment_status:'PENDING',created_at:new Date('2026-10-01'),type:'BILL',invoice_number:1,client_id:'fixture-client',account_id:'fixture-customer'}])
     if(statement.startsWith('SELECT p.*, j.id') || statement.startsWith('SELECT "after"') || statement.startsWith('SELECT reason') || statement.includes('pg_advisory_xact_lock'))return result([])
     if(statement.startsWith('SELECT s.*, j.currency'))return result([{journal_id:'fixture-sale',signature:{},accounts:{receivable:'fixture-ar'},currency:'INR',journal_status:'PUBLISHED'}])
-    if(statement.startsWith('SELECT sum(l.amount)'))return result([{amount:100,source_parties:{creditAccount:{id:'fixture-customer'}}}])
+    if(statement.startsWith('SELECT sum(l.amount)'))return result([{amount:100,party_snapshots:[{creditAccount:{id:'fixture-customer'}}]}])
+    if(statement.startsWith('SELECT accountant_v2_erp_parties'))return result([{parties:{client:{id:'fixture-client',name:'Client'}}}])
     if(statement.startsWith('SELECT id FROM accountant_v2_accounting_accounts'))return result([{id:'fixture-bank'}])
     if(/^(INSERT|UPDATE)\b/.test(statement)){await client.query('EXPLAIN '+statement,args);contracts.push(statement);return result([])}
     throw Error('Unknown contract query')

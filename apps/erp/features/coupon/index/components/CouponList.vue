@@ -5,12 +5,14 @@ import { format} from 'date-fns'
 
 const props = defineProps<{
     selectedCoupon?: any
+    allowAction?: (action: 'manageCoupons' | 'deleteCoupons', companyId?: string) => boolean
 }>()
 const emit = defineEmits(['edit','delete','open','select']);
 const companyScope = useCompanyScope();
 const useAuth = () => companyScope.auth;
 const UpdateManyCoupon = useUpdateManyCoupon({ optimisticUpdate: true });
-const selectedRows = ref<Array<{ id: string }>>([]);
+const selectedRows = ref<Array<{ id: string; companyId?: string }>>([]);
+const allows = (action: 'manageCoupons' | 'deleteCoupons', companyId?: string) => props.allowAction?.(action, companyId) ?? true;
 const selectedType = ref<CouponType[]>([]);
 const selectedAudienceType = ref<CouponAudience[]>([]);
 const selectedStatus = ref<boolean[]>([]);
@@ -82,6 +84,7 @@ const action = (row:any) => [
     [
         {
             label: 'Edit',
+            disabled: !allows('manageCoupons', row.companyId),
             icon: 'i-heroicons-pencil-square-20-solid',
             click: () => emit('edit', row),
         },
@@ -89,6 +92,7 @@ const action = (row:any) => [
     [
         {
             label: 'Delete',
+            disabled: !allows('deleteCoupons', row.companyId),
             icon: 'i-heroicons-trash-20-solid',
             click: () => {
                 isDeleteModalOpen.value = true
@@ -264,7 +268,7 @@ const isCurrentlyActive = (row: any) => {
                     <UButton
                         v-if="!selectedCoupon"
                         color="primary"
-                        @click="emit('open')"
+                        :disabled="!allows('manageCoupons')" @click="emit('open')"
                         size="sm"
                         icon="i-heroicons-plus"
                         label="Create"
@@ -272,7 +276,7 @@ const isCurrentlyActive = (row: any) => {
                     <UButton
                         v-else
                         color="primary"
-                        @click="emit('open')"
+                        :disabled="!allows('manageCoupons')" @click="emit('open')"
                         size="sm"
                         icon="i-heroicons-plus"
                     />
@@ -292,7 +296,7 @@ const isCurrentlyActive = (row: any) => {
 
                 <div class="flex gap-1.5 items-center z-10">
                     <UDropdown
-                        v-if="selectedRows.length > 1"
+                        v-if="selectedRows.length > 1 && selectedRows.every(row => allows('manageCoupons', row.companyId))"
                         :items="active(selectedRows)"
                         :ui="{ width: 'w-36' }"
                     >

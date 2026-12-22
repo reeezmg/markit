@@ -43,13 +43,21 @@ export default defineEventHandler(async (event) => {
            WHERE  p.purchaseorder_id = po.id
          ), 0) AS qty,
          COALESCE((
-           SELECT SUM(dp.amount)
+           SELECT SUM(ROUND(dp.amount::numeric * 100))
            FROM   distributor_payments dp
            WHERE  dp.purchase_order_id = po.id AND dp.company_id = po.company_id
+             AND dp.purchase_return_id IS NULL
          ), 0) + COALESCE((
-           SELECT SUM(a.amount) FROM distributor_payment_allocations a
+           SELECT SUM(ROUND(a.amount::numeric * 100)) FROM distributor_payment_allocations a
+           JOIN distributor_payments p ON p.id = a.payment_id AND p.company_id = a.company_id
            WHERE a.purchase_order_id = po.id AND a.company_id = po.company_id
-         ), 0) AS paid
+             AND p.purchase_return_id IS NULL
+         ), 0) AS paid_cents,
+         COALESCE((
+           SELECT SUM(ROUND(pr.total_amount::numeric * 100)) FROM purchase_returns pr
+           WHERE pr.purchase_order_id = po.id AND pr.company_id = po.company_id
+             AND pr.distributor_id = po.distributor_id
+         ), 0) AS return_cents
        FROM purchase_orders po
        JOIN companies co ON co.id = po.company_id
        LEFT JOIN distributors d ON d.id = po.distributor_id
@@ -69,8 +77,8 @@ export default defineEventHandler(async (event) => {
       distributor_name:  r.distributor_name || '-',
       company_name:      r.company_name,
       qty:               Number(r.qty),
-      paid:              Number(r.paid),
-      due:               r.due_cleared ? 0 : Number(r.total_amount) - Number(r.paid),
+      paid:              Number(r.paid_cents) / 100,
+      due:               r.due_cleared ? 0 : (Math.round(Number(r.total_amount) * 100) - Number(r.paid_cents) - Number(r.return_cents)) / 100,
     }))
 
     /* ── CLIENT-SIDE FILTERS ── */

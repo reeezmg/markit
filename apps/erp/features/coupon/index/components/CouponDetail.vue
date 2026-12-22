@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client'
 
 const props = defineProps<{
     coupon: any
+    canAssign?: boolean
 }>()
 
 const emit = defineEmits(['close'])
@@ -467,7 +468,7 @@ watch(() => props.coupon?.id, () => {
                                         icon="i-heroicons-plus"
                                         size="sm"
                                         color="primary"
-                                        label="Add Client"
+                                        label="Add Client" :disabled="canAssign === false"
                                         @click="isAddClientModalOpen = true"
                                     />
                                 </div>
@@ -486,7 +487,7 @@ watch(() => props.coupon?.id, () => {
                                         color="red"
                                         variant="ghost"
                                         size="xs"
-                                        @click="removeClient(row.id)"
+                                        :disabled="canAssign === false" @click="removeClient(row.id)"
                                     />
                                 </template>
                                 <template #empty-state>
@@ -496,7 +497,7 @@ watch(() => props.coupon?.id, () => {
                                         <UButton
                                             size="sm"
                                             color="primary"
-                                            label="Add Client"
+                                            label="Add Client" :disabled="canAssign === false"
                                             @click="isAddClientModalOpen = true"
                                         />
                                     </div>

@@ -4,6 +4,7 @@ import { Router, requireAuth, rbac, badRequest, notFound } from './router';
 import { ensureDefaults } from './accounts';
 import { assertAccountingDateUnlocked, validatePosting } from './posting';
 import { listMoneySources, syncMoneySource } from './money-source';
+import { findCompanyParties, partyKindSchema, searchCompanyParties } from './party-directory';
 
 export const moneyRouter = Router();
 moneyRouter.use(requireAuth, rbac('ACCOUNT', 'WRITE'));
@@ -19,7 +20,7 @@ const schema = z.object({
   moneyAccountId: z.string().min(1), purposeAccountId: z.string().min(1).optional(),
   amount: z.coerce.number().positive(), reference: z.string().trim().max(100).default(''),
   note: z.string().trim().max(1000).default(''),
-  party: z.object({ kind: z.enum(['client', 'user', 'distributor', 'contact']), id: z.string().min(1) }),
+  party: z.object({ kind: partyKindSchema, id: z.string().min(1) }),
 });
 async function clearingAccount() {
   const existing = await db.accountingAccount.findFirstIncludingDeleted({ where: { code: 'MONEY-CLEARING' } });
@@ -29,18 +30,14 @@ async function clearingAccount() {
   }
   return db.accountingAccount.create({ data: { code: 'MONEY-CLEARING', name: 'Receive / Pay clearing', category: 'EQUITY', accountType: 'EQUITY', currency: (await db.company.findUnique()).currency, isSystem: true, description: 'Shared balancing ledger for standalone Receive / Pay documents. Entries retain person links and references without settling other source documents.' } });
 }
-async function people() {
-  const c = context().companyId;
-  return db.$queryRawUnsafe(`SELECT cl.id,cl.name,'client' AS kind FROM clients cl JOIN company_clients cc ON cc.client_id=cl.id WHERE cc.company_id=$1
-    UNION ALL SELECT user_id AS id,COALESCE(name,user_id) AS name,'user' AS kind FROM company_users WHERE company_id=$1 AND NOT deleted
-    UNION ALL SELECT d.id,d.name,'distributor' AS kind FROM distributors d JOIN distributor_companies dc ON dc.distributor_id=d.id WHERE dc.company_id=$1
-    UNION ALL SELECT id,name,'contact' AS kind FROM accountant_v2_accountant_contact WHERE company_id=$1 AND deleted_at IS NULL
-    ORDER BY name`, c);
-}
-moneyRouter.get('/options', async (_req, res) => {
+moneyRouter.get('/options', async (req, res) => {
   await ensureDefaults(context().companyId);
   res.json({ accounts: await db.accountingAccount.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
-    people: await people(), currency: (await db.company.findUnique()).currency });
+    people: req.query.includePeople === 'false' ? [] : (await findCompanyParties()).map(({ id, name, kind }) => ({ id, name, kind })),
+    currency: (await db.company.findUnique()).currency });
+});
+moneyRouter.get('/people', async (req, res) => {
+  res.json(await searchCompanyParties(req.query));
 });
 moneyRouter.get('/', async (req, res) => {
   const { page, search } = z.object({page:z.coerce.number().int().min(1).default(1),search:z.string().trim().max(100).default('')}).parse(req.query);
@@ -63,7 +60,7 @@ moneyRouter.post('/', async (req, res) => {
   const money = accounts.find((a:any)=>a.id===b.moneyAccountId);
   if (!money) throw badRequest('Choose an active account belonging to this company');
   if (!['CASH','BANK'].includes(money.accountType)) throw badRequest('Select a cash or bank account');
-  const person=(await people()).find((p:any)=>p.kind===b.party.kind && p.id===b.party.id);
+  const [person] = await findCompanyParties({ ...b.party, limit: 1 });
   if (!person) throw badRequest('Selected person does not belong to this company');
   // Preserve compatibility with previously submitted explicit-account requests.
   // New forms carry only the money account, linked person and reference.
@@ -86,27 +83,29 @@ moneyRouter.post('/', async (req, res) => {
   await syncMoneySource(journal.id);
   res.status(201).json(journal);
 });
-moneyRouter.post('/:id/reverse', async (req,res)=>{
-  const {date:rawDate}=z.object({date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)}).parse(req.body);
-  const date=new Date(rawDate+'T00:00:00.000Z'), c=context().companyId;
-  if(!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==rawDate) throw badRequest('Select a valid reversal date');
-  const original=await db.manualJournal.findFirst({where:{id:req.params.id,...await moneyScope()},include});
+const withdrawMoneyEntry: Parameters<typeof moneyRouter.post>[1] = async (req,res)=>{
+  const {date:rawDate}=z.object({date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).parse(req.body);
+  const c=context().companyId;
+  const original=await db.manualJournal.findFirstIncludingDeleted({where:{id:req.params.id,...await moneyScope()},include});
   if(!original) throw notFound('Money entry');
   if(original.reversals.length){res.json(original.reversals[0]);return;}
-  if(original.status!=='PUBLISHED') throw badRequest('Only posted entries can be reversed');
-  if(date<original.journalDate) throw badRequest('Reversal cannot be before the original entry');
+  if(original.deletedAt){res.json(original);return;}
+  if(original.status!=='PUBLISHED' || original.reversedFromId) throw badRequest('Only original posted entries can be removed');
+  if(rawDate){
+    const date=new Date(rawDate+'T00:00:00.000Z');
+    if(!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==rawDate || date<original.journalDate)
+      throw badRequest('Use a valid correction date on or after the original entry');
+    await assertAccountingDateUnlocked(c,date);await assertAccountingDateUnlocked(c,date,'BANKING');
+  }
   await assertAccountingDateUnlocked(c,original.journalDate);
   await assertAccountingDateUnlocked(c,original.journalDate,'BANKING');
-  await assertAccountingDateUnlocked(c,date);await assertAccountingDateUnlocked(c,date,'BANKING');
-  const reversal=await db.manualJournal.create({data:{companyId:c,entryNumber:`REV-${String(await db.manualJournal.count({})+1).padStart(6,'0')}`,
-    journalDate:date,currency:original.currency,exchangeRate:original.exchangeRate,total:original.total,status:'PUBLISHED',publishedAt:new Date(),createdById:context().userId,
-    isSystemGenerated:true,sourceType:'MONEY_REVERSAL',sourceId:original.id,reversedFromId:original.id,notes:`Reversal of ${original.entryNumber}`,
-    lines:{create:original.lines.map((l:any)=>({companyId:c,accountId:l.accountId,side:l.side==='DEBIT'?'CREDIT':'DEBIT',amount:l.amount,
-      description:l.description,distributorId:l.distributorId,partyId:l.partyId,...(l.sourceParties?{sourceParties:l.sourceParties}:{})}))}}});
-  await logActivity({companyId:c,userId:context().userId,action:'reversed',resource:'money-entry',resourceId:original.id,meta:{journalId:reversal.id}});
-  await syncMoneySource(original.id);await syncMoneySource(reversal.id);
-  res.json(reversal);
-});
+  const withdrawn=await db.manualJournal.update({where:{id:original.id},data:{deletedAt:new Date()}});
+  await syncMoneySource(original.id);
+  await logActivity({companyId:c,userId:context().userId,action:'withdrawn',resource:'money-entry',resourceId:original.id,meta:{correctionDate:rawDate}});
+  res.json(withdrawn);
+};
+moneyRouter.post('/:id/withdraw', withdrawMoneyEntry);
+moneyRouter.post('/:id/reverse', withdrawMoneyEntry);
 
 async function editableMoney(id: string) {
   const journal = await db.manualJournal.findFirst({ where: { id, ...await moneyScope() }, include });
@@ -130,7 +129,7 @@ moneyRouter.patch('/:id', async (req,res)=>{
   if (!money || !['CASH','BANK'].includes(money.accountType)) throw badRequest('Select an active cash or bank account');
   const purposeId = original.lines.find((line:any)=>!['CASH','BANK'].includes(line.account.accountType))?.accountId;
   if (!purposeId || (b.purposeAccountId && b.purposeAccountId!==purposeId)) throw badRequest('Keep the original balancing account');
-  const person = (await people()).find((p:any)=>p.kind===b.party.kind && p.id===b.party.id);
+  const [person] = await findCompanyParties({ ...b.party, limit: 1 });
   if (!person) throw badRequest('Selected person does not belong to this company');
   const dimensions:any = person.kind==='distributor' ? {distributorId:person.id} : person.kind==='contact' ? {partyId:person.id}
     : {sourceParties:{[person.kind]:{id:person.id,name:person.name}}};

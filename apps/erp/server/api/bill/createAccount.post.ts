@@ -2,6 +2,8 @@ import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
 import { v4 as uuidv4 } from 'uuid'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -20,6 +22,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const owner = await getReadCompanyId(event, companyId)
+  await requireSalesAction(event, owner, 'viewCredit', 'editCredit')
   const client = await pool.connect()
 
   try {

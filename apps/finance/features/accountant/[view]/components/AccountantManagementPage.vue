@@ -8,16 +8,8 @@
         <p class="text-sm text-gray-500 dark:text-gray-400">{{ config.description }}</p>
       </div>
       <div class="flex gap-2">
-        <USelectMenu
-          v-if="view === 'account-transactions'"
-          v-model="accountFilter"
-          :options="accountOptions"
-          value-attribute="id"
-          placeholder="All accounts"
-          class="w-64"
-        />
         <UButton
-          v-if="config.action"
+          v-if="config.action && canManageSection"
           icon="i-lucide-plus"
           @click="openCreate"
           >{{ config.action }}</UButton
@@ -27,7 +19,7 @@
 
     <template v-if="view === 'preferences'">
       <UCard
-        ><form
+        ><form v-if="canFinance('finance.preferences.edit')"
           class="grid gap-4 md:grid-cols-2"
           @submit.prevent="savePreferences"
         >
@@ -130,51 +122,51 @@
           </td>
           <td v-if="hasActions" class="px-3 py-2 text-right">
             <div class="flex justify-end gap-1">
-              <UButton v-if="['base-currency', 'currency-adjustments'].includes(view) && row.status === 'DRAFT'" size="xs" variant="ghost" @click="publishAdjustment(row)">Publish</UButton>
+              <UButton v-if="canFinance('finance.currency.post') && (['base-currency', 'currency-adjustments'].includes(view) && row.status === 'DRAFT')" size="xs" variant="ghost" @click="publishAdjustment(row)">Publish</UButton>
               <UButton
-                v-if="view === 'recurring-journals'"
+                v-if="canFinance('finance.recurring.post') && (view === 'recurring-journals')"
                 size="xs"
                 variant="ghost"
                 @click="generate(row)"
                 >Generate</UButton
               >
               <UButton
-                v-if="view === 'recurring-journals'"
+                v-if="canFinance('finance.recurring.edit') && (view === 'recurring-journals')"
                 size="xs"
                 variant="ghost"
                 @click="toggleRecurring(row)"
                 >{{ row.status === "ACTIVE" ? "Stop" : "Resume" }}</UButton
               >
               <UButton
-                v-if="view === 'transaction-locking' && row.isLocked"
+                v-if="canFinance('finance.locks.edit') && (view === 'transaction-locking' && row.isLocked)"
                 size="xs"
                 variant="ghost"
                 @click="unlock(row)"
                 >Unlock</UButton
               >
               <UButton
-                v-if="
+                v-if="canFinance('finance.journals.reverse') && (
                   view === 'reverse-journals' &&
                   !row.reversedFromId &&
                   !(row.reversals || []).length
-                "
+                )"
                 size="xs"
                 variant="ghost"
                 @click="reverse(row)"
                 >Reverse now</UButton
               >
               <UButton
-                v-if="view === 'fixed-assets' && row.status === 'ACTIVE'"
+                v-if="canFinance('finance.depreciation.post') && (view === 'fixed-assets' && row.status === 'ACTIVE')"
                 size="xs"
                 variant="ghost"
                 @click="startAssetAction(row, 'depreciate')"
                 >Depreciate</UButton
               >
               <UButton
-                v-if="
+                v-if="canFinance('finance.disposal.post') && (
                   view === 'fixed-assets' &&
                   ['ACTIVE', 'FULLY_DEPRECIATED'].includes(row.status)
-                "
+                )"
                 size="xs"
                 variant="ghost"
                 @click="startAssetAction(row, 'dispose')"
@@ -589,6 +581,8 @@
 </template>
 
 <script setup lang="ts">
+import { financeManagementAction } from '~/apps/finance/utils/finance-permissions'
+const canFinance = await useStaffPermission('finance')
 import { computed, defineComponent, h, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -696,26 +690,6 @@ const configs: any = {
     description: "Review the five-level account hierarchy used across reports.",
     columns: ["Account", "Type", "Parent", "Children"],
     keys: ["name", "accountType", "parent.name", "children.length"],
-  },
-  "account-transactions": {
-    title: "Account Transactions",
-    description: "Published debit and credit activity from the general ledger.",
-    columns: [
-      "Date",
-      "Journal",
-      "Account",
-      "Debit / Credit",
-      "Amount",
-      "Description",
-    ],
-    keys: [
-      "journal.journalDate",
-      "journal.entryNumber",
-      "account.name",
-      "side",
-      "amount",
-      "description",
-    ],
   },
   "journal-templates": {
     title: "Journal Templates",
@@ -949,6 +923,11 @@ const configs: any = {
   },
 };
 const config = computed(() => configs[view.value]);
+const canManageSection = computed(() => {
+  const key = view.value === 'bulk-updates' ? 'bulk-update' : endpoint.value.split('?')[0];
+  const action = financeManagementAction(key);
+  return !!action && canFinance(action);
+});
 const endpoint = computed(
   () =>
     (
@@ -964,8 +943,7 @@ const endpoint = computed(
       }) as any
     )[view.value] || view.value,
 );
-const accountFilter = ref(""),
-  budgetId = ref(""),
+const budgetId = ref(""),
   createOpen = ref(false),
   saving = ref(false),
   assetAction = ref(""),
@@ -977,11 +955,8 @@ const bootstrapQ = useQuery<any>({
   queryFn: () => api.get("/accountant-management/bootstrap"),
 });
 const query = useQuery<any>({
-  queryKey: ["accountant-v2", api.companyId, "accountant", view, accountFilter],
-  queryFn: () =>
-    api.get(
-      `/accountant-management/${endpoint.value}${view.value === "account-transactions" && accountFilter.value ? `?accountId=${accountFilter.value}` : ""}`,
-    ),
+  queryKey: ["accountant-v2", api.companyId, "accountant", view],
+  queryFn: () => api.get(`/accountant-management/${endpoint.value}`),
   enabled: computed(
     () => !["preferences", "budget-actual"].includes(view.value),
   ),
@@ -1310,6 +1285,5 @@ watch(
 );
 watch(view, () => {
   createOpen.value = false;
-  accountFilter.value = "";
 });
 </script>

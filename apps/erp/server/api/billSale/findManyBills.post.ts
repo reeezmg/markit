@@ -1,3 +1,4 @@
+import { readSalesGrants, salesBillVisibility } from '../../features/erp/billing/sales-access'
 import { billEditPermissions, companyBillPolicy } from '../../features/erp/billing/bill-policy'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, readBody, createError } from 'h3'
@@ -18,6 +19,10 @@ const SORT_COLUMN_MAP: Record<string, string> = {
 export default defineEventHandler(async (event) => {
   const authSession = await useCompanyRequestSession(event)
   const companyIds = await getReadCompanyIds(event)
+  const grants = await readSalesGrants(event, companyIds)
+  if (![...grants.values()].some(grant => grant.sales !== 'none')) {
+    throw createError({ statusCode: 403, statusMessage: 'You do not have Sales history access for this selection.' })
+  }
   const cleanup = authSession.data.cleanup ?? false
 
   const body = await readBody(event)
@@ -36,12 +41,23 @@ export default defineEventHandler(async (event) => {
     sortColumn = 'orderNumber',
     sortDirection = 'desc',
     isMarkitOnly = false,
+    exportRows = false,
     excludeMarkit = false,
     closingDate = null,
     showCleanedValues = false,
     salesView = 'all',
     dateFilter = 'range',
   } = body
+  if (isMarkitOnly === true || exportRows === true) {
+    for (const [id, grant] of grants) {
+      if ((isMarkitOnly === true && !grant.actions.includes('viewOnlineSales')) ||
+          (exportRows === true && !grant.actions.includes('exportErpReports'))) grants.delete(id)
+    }
+    if (![...grants.values()].some(grant => grant.sales !== 'none')) {
+      throw createError({ statusCode: 403, statusMessage: 'This operation requires Sales access for the current selection.' })
+    }
+  }
+  const collectionCompanyIds = [...grants].filter(([, grant]) => grant.sales === 'branch' && grant.actions.includes('viewPayments')).map(([id]) => id)
   if (!['all','range'].includes(dateFilter)) throw createError({statusCode:400,statusMessage:'Select a valid date filter.'})
 
   const useOriginalCleanupValues = cleanup && showCleanedValues !== true
@@ -136,7 +152,8 @@ export default defineEventHandler(async (event) => {
       AND ($${idx} = true OR b.precedence IS NOT TRUE)
     `
     values.push(includeCleanupPrecedence)
-    idx++
+    whereSQL += ` AND ${salesBillVisibility(grants, values)}`
+    idx = values.length + 1
     whereSQL += view.filter
 
     /* 🔎 SEARCH RULES */
@@ -439,7 +456,7 @@ export default defineEventHandler(async (event) => {
     const [res, totalsRes, collectionsRes] = await Promise.all([
       client.query(query, values),
       client.query(totalsQuery, totalsValues),
-      client.query(billSalesSql(billTotalExpr, true), [companyIds, dateFilter === 'all' ? new Date(0) : queryStartDate, dateFilter === 'all' ? new Date() : queryEndDate, includeCleanupPrecedence]),
+      client.query(billSalesSql(billTotalExpr, true), [collectionCompanyIds, dateFilter === 'all' ? new Date(0) : queryStartDate, dateFilter === 'all' ? new Date() : queryEndDate, includeCleanupPrecedence]),
     ])
 
     const permissions = new Map<string, boolean>()
@@ -450,18 +467,26 @@ export default defineEventHandler(async (event) => {
     }
     for (const [company, ids] of grouped) {
       const policy = await companyBillPolicy(client, company)
-      for (const [id, allowed] of await billEditPermissions(client, policy, company, authSession.data.role, ids))
+      for (const [id, allowed] of await billEditPermissions(client, policy, company, grants.get(company)!.role, ids))
         permissions.set(id, allowed)
     }
     const t = totalsRes.rows[0] ?? {}
 
     return {
-      rows: res.rows.map(({ total_count, splitPayments, ...row }) => ({
-        ...row, canEditBill: permissions.get(row.id),
-        splitPayments: typeof splitPayments === 'string'
-          ? (() => { try { return JSON.parse(splitPayments) } catch { return [] } })()
-          : (splitPayments ?? []),
-      })),
+      rows: res.rows.map(({ total_count, splitPayments, ...row }) => {
+        const actions = grants.get(row.companyId)?.actions ?? []
+        const canViewPayments = actions.includes('viewPayments') || actions.includes('reversePayment')
+        return {
+          ...row, payments: canViewPayments ? row.payments : [],
+          canEditBill: actions.includes('editBill') && permissions.get(row.id) === true,
+          canCorrectPayment: actions.includes('correctPayment') && permissions.get(row.id) === true,
+          canDeleteBill: actions.includes('deleteBill'), canViewPayments,
+          canCollectPayment: actions.includes('collectPayment'), canReversePayment: actions.includes('reversePayment'),
+          splitPayments: typeof splitPayments === 'string'
+            ? (() => { try { return JSON.parse(splitPayments) } catch { return [] } })()
+            : (splitPayments ?? []),
+        }
+      }),
       total: res.rows[0]?.total_count ?? 0,
       collections: {
         total: Number(collectionsRes.rows[0]?.total_collections ?? 0),

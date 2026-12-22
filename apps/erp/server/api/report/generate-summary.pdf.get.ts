@@ -1,4 +1,4 @@
-import {getReadCompanyId} from '~/server/utils/organizationReadScope'
+import {reportCompany} from '~/apps/erp/server/features/reports/shared/report-access'
 import { GoogleGenAI } from '@google/genai'
 import { createError, defineEventHandler, getQuery, setHeader } from 'h3'
 import { jsPDF } from 'jspdf'
@@ -8,7 +8,7 @@ import { pool } from '~/server/db'
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event)
-  const companyId = await getReadCompanyId(event)
+  const companyId = await reportCompany(event, 'viewSummaryReport', true)
 
   if (!companyId) {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })

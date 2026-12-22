@@ -2,6 +2,11 @@ Storetools internal app documentation. Source paths in backticks are relative to
 
 ## Coupon Pages
 
+ERP access separates viewing coupons, managing their setup and status, deleting
+them, assigning them to customers and applying them during billing. The server
+checks the owning branch when saving coupon usage or changing customer
+assignments. [ERP staff access](../ARCHITECTURE.md#erp-staff-access)
+
 ### `apps/erp/pages/coupon/index.vue`
 - Head-office lists use a local company filter, scoped coupon hooks and a company column. Create forms own their company selector and emit `companyId`; edits lock the existing owner. Detail client options come from the coupon's company. Switching the table filter clears selected rows/detail and resets pagination.
 - Requires auth (inherits from layout)

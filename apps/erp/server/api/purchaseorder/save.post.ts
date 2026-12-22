@@ -1,3 +1,4 @@
+import { assertSalesActions, requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { selectDistributorAccounts } from '../../features/distributor/shared/distributor-account-selection';
 import { ensurePurchaseOrderSource, createPurchaseOrderPayment } from '../../features/distributor/shared/purchase-order-source';
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
@@ -28,6 +29,10 @@ export default defineEventHandler(async (event) => {
   } = payment
 
   const TRANSIENT_ERROR_CODES = ['40001', '40P01', '53300', '57P01', '55006', '08006', '08003', 'P1001']
+  const grant = await requireSalesAction(event, companyId, 'viewPurchaseOrders', 'editPurchaseOrders')
+  if (paymentType && paymentType !== 'CREDIT' && distributorId) {
+    assertSalesActions(grant, 'viewDistributorPayments', 'recordDistributorPayments')
+  }
   const createdAtDate = createdAt ? new Date(createdAt) : new Date()
 
   async function runTransaction(attempt = 1): Promise<any> {

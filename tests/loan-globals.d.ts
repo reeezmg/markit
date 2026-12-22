@@ -12,6 +12,7 @@ declare global {
         delete<T = any>(path: string): Promise<T>;
     };
     function useAuth(): { session: import('vue').Ref<{ role?: string } | null> };
+    function useStaffPermission(app: 'finance'): Promise<(action: import('../apps/erp/features/erp/shared/utils/sales-access').SalesAction) => boolean>;
     function useRoute(): { query: Record<string, any>; params: Record<string, any> };
     function navigateTo(to: any, options?: { replace?: boolean }): Promise<any>;
     const createError: typeof import('h3')['createError'];

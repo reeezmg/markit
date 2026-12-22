@@ -34,7 +34,9 @@ const columns = [
 ]
 const loadRows = computed(() => {
   const companyId = scope.companyId.value
-  return (query: DocumentListState) => scope.fetch<any>('/api/quotes', { query, headers: { 'x-company-id': companyId, 'x-company-filter': companyId } })
+  return (query: DocumentListState, forExport = false) => scope.fetch<any>('/api/quotes', {
+    query: forExport ? { ...query, export: '1' } : query, headers: { 'x-company-id': companyId, 'x-company-filter': companyId },
+  })
 })
 const { data: quotes, pending: listLoading, error: listError, refresh } = await useAsyncData(
   `erp-quotes:${scope.companyId.value}`,
@@ -50,14 +52,15 @@ const quoteCards = computed(() => [
   { label: 'Declined', value: money(quotes.value?.summary?.declined), icon: 'i-heroicons-x-circle', filter: 'DECLINED' },
 ])
 const exportValue = (row: any, key: string) => key === 'total' ? Number(row[key] || 0) : key === 'workflow' ? [row.workflow?.invoiceId ? `Invoice ${row.workflow.invoiceNumber}` : row.workflow?.invoiceDraft ? 'Invoice draft' : '', row.workflow?.emailStatus, row.workflow?.conversionError, row.workflow?.emailError].filter(Boolean).join(' · ') : row[key] || ''
+const allowed = (action: string) => quotes.value?.permissions?.includes(action) === true
 const quoteActions = (row: any) => [[
-  { label: 'Edit quote', icon: 'i-heroicons-pencil-square', disabled: busy.value, to: editQuoteTo(row.id) },
+  { label: allowed('editQuotes') ? 'Edit quote' : 'View quote', icon: 'i-heroicons-pencil-square', disabled: busy.value, to: editQuoteTo(row.id) },
   { label: 'Print quote', icon: 'i-heroicons-printer', disabled: busy.value, click: () => preview(row.id) },
-  { label: 'Share quote', icon: 'i-heroicons-share', disabled: busy.value, click: () => share(row) },
+  ...(allowed('shareQuotes') ? [{ label: 'Share quote', icon: 'i-heroicons-share', disabled: busy.value, click: () => share(row) }] : []),
   ...(row.workflow?.invoiceDraft ? [{ label: 'Review invoice draft', to: { path: '/erp/invoice-drafts', query: { entryCompany: scope.companyId.value } } }] : []),
-  ...(row.workflow?.conversionError ? [{ label: 'Retry invoice conversion', disabled: busy.value, click: () => workflowAction(row, 'retry') }] : []),
-  ...(row.workflow?.invoiceId && ['Failed', 'Pending'].includes(row.workflow?.emailStatus) ? [{ label: 'Retry invoice email', disabled: busy.value, click: () => workflowAction(row, 'email') }] : []),
-  { label: 'Delete quote', icon: 'i-heroicons-trash', disabled: busy.value, click: () => { deleting.value = row } },
+  ...(allowed('convertQuotes') && row.workflow?.conversionError ? [{ label: 'Retry invoice conversion', disabled: busy.value, click: () => workflowAction(row, 'retry') }] : []),
+  ...(allowed('shareQuotes') && row.workflow?.invoiceId && ['Failed', 'Pending'].includes(row.workflow?.emailStatus) ? [{ label: 'Retry invoice email', disabled: busy.value, click: () => workflowAction(row, 'email') }] : []),
+  ...(allowed('deleteQuotes') ? [{ label: 'Delete quote', icon: 'i-heroicons-trash', disabled: busy.value, click: () => { deleting.value = row } }] : []),
 ]]
 async function share(row: any) {
   if (busy.value) return
@@ -106,10 +109,10 @@ const statusColor = (status: string) => ({ DRAFT: 'gray', SENT: 'blue', ACCEPTED
     <CompanyFormField toolbar :locked="busy" />
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div><h1 class="text-xl font-semibold">Quotes</h1><p class="mt-1 text-sm text-gray-500">Find, edit and print your customer quotes.</p></div>
-      <div class="flex gap-2"><UButton color="gray" icon="i-heroicons-adjustments-horizontal" @click="preferencesOpen = true">Preference</UButton><UButton :to="addQuoteTo" icon="i-heroicons-plus" :disabled="busy">Add quote</UButton></div>
+      <div class="flex gap-2"><UButton color="gray" icon="i-heroicons-adjustments-horizontal" @click="preferencesOpen = true">Preference</UButton><UButton v-if="allowed('editQuotes')" :to="addQuoteTo" icon="i-heroicons-plus" :disabled="busy">Add quote</UButton></div>
     </div>
       <UAlert v-if="listError" color="red" title="Could not load quotes" :description="billingErrorMessage(listError)" class="mb-4" />
-      <ErpDocumentTable v-model="table" title="Quotes" :storage-key="`erp-quotes-columns:${scope.companyId.value}`" :rows="quotes?.rows || []" :total="quotes?.total || 0" :columns="columns" :loading="listLoading" :cards="quoteCards" filter-key="status" :filter-options="[{ label: 'All statuses', value: '' }, ...quoteStatuses.map(value => ({ label: value, value }))]" :load-rows="loadRows" :export-value="exportValue" @refresh="refresh()">
+      <ErpDocumentTable v-model="table" title="Quotes" :storage-key="`erp-quotes-columns:${scope.companyId.value}`" :rows="quotes?.rows || []" :total="quotes?.total || 0" :columns="columns" :loading="listLoading" :cards="quoteCards" filter-key="status" :filter-options="[{ label: 'All statuses', value: '' }, ...quoteStatuses.map(value => ({ label: value, value }))]" :load-rows="loadRows" :can-export="quotes?.permissions?.includes('exportErpReports') === true" :export-value="exportValue" @refresh="refresh()">
         <template #quoteNumber-data="{ row }"><UButton variant="link" :padded="false" :disabled="busy" :to="editQuoteTo(row.id)">{{ row.quoteNumber }}</UButton></template>
         <template #clientName-data="{ row }"><div>{{ row.clientName || '—' }}</div><div class="text-xs text-gray-500">{{ row.clientPhone }}</div></template>
         <template #expiryDate-data="{ row }">{{ row.expiryDate || '—' }}</template>

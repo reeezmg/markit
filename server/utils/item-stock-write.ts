@@ -2,6 +2,9 @@ import { createError } from 'h3';
 
 /** Seed the purchase baseline on creates; existing counters belong to source APIs. */
 export function prepareItemStockWrite(data: any, creating: boolean) {
+  if (data.adjustedQty !== undefined) {
+    throw createError({ statusCode: 409, statusMessage: 'Manual quantities are maintained by stock adjustments.' });
+  }
   if (['transferredInQty', 'transferredOutQty'].some(field => data[field] !== undefined)) {
     throw createError({ statusCode: 409, statusMessage: 'Transfer quantities are maintained by stock transfers.' });
   }

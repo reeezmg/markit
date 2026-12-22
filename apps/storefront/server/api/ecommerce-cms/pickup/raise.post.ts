@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
 import { defineEventHandler, readBody, createError } from 'h3'
 import crypto from 'crypto'
 import { pool } from '~/server/db'
@@ -14,9 +16,8 @@ import { requirePickupScheduleSchema } from '~/apps/storefront/server/features/o
 // statuses were synced from tracking). SHIPPED means already in transit —
 // filtering on that matched parcels the carrier had ALREADY taken.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewOrderPickups', 'scheduleOrderPickups')
 
   const body = await readBody<{
     // shipmentIds are "<orderId>:<forward|exchange>" - a pickup collects

@@ -1,3 +1,4 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
 import { defineEventHandler, readBody, createError, setHeader } from 'h3';
 import { getReadCompanyId } from '~/server/utils/organizationReadScope';
 import { readReceiptData } from '~/apps/erp/server/features/receipt/shared/receiptData';
@@ -11,6 +12,7 @@ export default defineEventHandler(async event => {
   if (typeof body?.billId !== 'string' || !body.billId) throw createError({ statusCode: 400, statusMessage: 'Bill ID is required' });
   if (body.companyId !== undefined && typeof body.companyId !== 'string') throw createError({ statusCode: 400, statusMessage: 'Invalid company' });
   const companyIds = [await getReadCompanyId(event, body.companyId)];
+  await requireSalesBill(event, companyIds, body.billId, 'shareSalesReceipts');
   const receipt = await readReceiptData(body.billId, companyIds);
   let documentKey: string | undefined;
   if (body.pdf !== undefined) {

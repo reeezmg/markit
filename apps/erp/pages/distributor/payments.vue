@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 const { invalidateModels } = useModelCache();
 
@@ -354,9 +356,9 @@ const deletePayment = async () => {
 }
 
 const paymentActions = (row: any) => [[
-  { label: 'Edit', icon: 'i-heroicons-pencil-square-20-solid', click: () => openEditModal(row) },
+  { label: 'Edit', icon: 'i-heroicons-pencil-square-20-solid', disabled: !allows('recordDistributorPayments', row.companyId), click: () => openEditModal(row) },
 ], [
-  { label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => confirmDeletePayment(row) },
+  { label: 'Remove payment', icon: 'i-heroicons-trash-20-solid', disabled: !allows('deleteDistributorPayments', row.companyId), click: () => confirmDeletePayment(row) },
 ]]
 
 const onPaymentSaved = async () => {
@@ -424,7 +426,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
             icon="i-heroicons-plus"
             size="sm"
             color="primary"
-            label="New Payment"
+            v-if="allows('recordDistributorPayments')" label="New Payment"
             @click="openAddModal"
           />
         </div>

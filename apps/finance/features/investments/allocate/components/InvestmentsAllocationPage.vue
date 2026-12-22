@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { investmentMoney, investmentToday } from '~/apps/finance/utils/investments';
 const api = useAccountantApi(),
     toast = useToast();
@@ -242,7 +243,7 @@ async function approve() {
                 Unassigned shares and rounding stay in the business. Approval
                 records the amount owed; payments are recorded separately.</p
             >
-            <form class="mt-5 border-t pt-4 space-y-4" @submit.prevent="approve"
+            <form v-if="canFinance('finance.investments.distribute')" class="mt-5 border-t pt-4 space-y-4" @submit.prevent="approve"
                 ><fieldset :disabled="busy" class="grid gap-4 sm:grid-cols-2"
                     ><UFormGroup label="Allocation date"
                         ><UInput

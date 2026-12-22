@@ -1,4 +1,6 @@
 import { defineEventHandler, readBody, createError } from 'h3'
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
 import { pool } from '~/server/db'
 
 export default defineEventHandler(async (event) => {
@@ -11,6 +13,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const owner = await getReadCompanyId(event, companyId)
+  await requireSalesBill(event, [owner], billId, 'editBill')
   const client = await pool.connect()
 
   try {

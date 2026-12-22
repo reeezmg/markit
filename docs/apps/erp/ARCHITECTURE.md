@@ -23,6 +23,26 @@ ERP runs the seller's operational workflows: sale entry, invoicing, quotes, sale
 | Receipts and sales-history snapshots | [receipts](<sales/receipts.md>); both route families belong to ERP |
 | Customer ecommerce fulfilment | [Storefront](../storefront/ARCHITECTURE.md); ERP online sales pages remain a separate bill/sales interface |
 
+## ERP staff access
+
+Branch administrators configure profiles and staff assignments in [main Settings > Staff access](../../shared/settings/SETTINGS.md#staff-access). This includes ERP sales history and app-specific page and action permissions.
+
+The server checks active membership and resolves each staff member's current profile or individual grant. For combined views, access is evaluated for each branch. Sales visibility supports no history, the staff member's own bills, or branch-wide history. The sidebar hides unauthorized destinations, and ERP source handlers and the shared model endpoint enforce grants independently. Plan and workflow availability, organization membership and posting rules still apply. [Permission catalog](../../../apps/erp/features/erp/shared/utils/sales-access.ts) · [Live authorization](../../../apps/erp/server/features/erp/billing/sales-access.ts) · [ERP navigation](../../../apps/erp/features/erp/shared/utils/erp-sidebar-access.ts)
+
+| ERP pages | Main permission controls |
+|---|---|
+| Billing, Sales and history | Sales scope, pay-now and invoice issue, credit sales, returns, adjustments, edit, payment correction, delete and restore, receipt sharing and export |
+| Quotes, Sales orders, invoice drafts and programs | View, edit, status transitions, send, convert, issue, billing preferences and program operations |
+| Customer Credit and Payments received | View accounts and receipts, update accounts, reminders, posted ledgers, collect and reverse |
+| Daily and Recurring Expense | View, create, edit, settle, delete, manage categories and run recurring schedules |
+| After-sales | Workspace, registered products, jobs, service charges, plans, reminders and service invoicing |
+| Reports and Dashboard | Per-report access and report exports |
+| Product catalog, dimensions and stock | View and edit catalog groups, stock history, adjustments and head-office stock transfers |
+| Distributor, purchases, returns and payments | Supplier records, credits, orders, returns, payments and exports |
+| Coupons | Setup, activation, removal, customer assignments and redemption during billing |
+| ERP settings, Online and Offline Sales | Company settings grants, online route access and offline stock sales |
+| Order fulfilment shortcuts | Pickup and location management, failed-delivery actions, returns, exchanges and the Requests page |
+
 ## Read before changing writes
 
 [lockCompanyRequest](../../../server/utils/lockCompanyRequest.ts) rechecks recorded ownership under SQL locks. Shared company scopes and generated model guards are outside the app. A frontend `companyId` field is not evidence of server authorization; inspect the relevant handler and middleware. Do not bypass source request receipts, replace a source transaction with several uncoordinated mutations, or duplicate Finance posting from a component.

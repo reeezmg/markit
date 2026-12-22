@@ -2,6 +2,11 @@ Storetools internal app documentation. Source paths in backticks are relative to
 
 ### Distributor (`/distributor`)
 
+ERP access separates supplier records and credits, purchase orders, purchase
+returns and distributor payments. Views use the owning branch's grant.
+Payments recorded with a purchase order also require the distributor payment
+grant. Purchasing downloads have a separate export grant. [ERP staff access](../ARCHITECTURE.md#erp-staff-access)
+
 #### Detail-table PDF and Excel downloads (2026-10-23)
 
 `apps/erp/pages/distributor/index.vue` offers the shared `apps/erp/features/distributor/shared/components/DistributorTableDownload.vue`
@@ -276,8 +281,10 @@ and due values combine legacy payments with allocation amounts, never the whole
 payment for each PO. A fully allocated payment clears the calculated due of fully
 covered orders without setting the manual `dueCleared` flag.
 
-`apps/erp/features/distributor/shared/utils/purchase-order-payments.ts` calculates dues from the source total minus
-direct payments and per-PO allocations in cents. Increasing an already-paid PO's
+`apps/erp/features/distributor/shared/utils/purchase-order-payments.ts` calculates dues in cents from the source total minus
+direct payments, per-PO allocations and returns linked to that PO in the same company and supplier. PO details show the
+return credit separately from the paid amount. Unlinked returns reduce the supplier balance only. PO exports and payment
+allocation limits also subtract linked returns. Increasing an already-paid PO's
 total preserves its original payment and exposes the remainder in both PO lists,
 details and payment options, regardless of its original payment method. Manual
 `dueCleared` remains respected; editing a payment excludes its existing portion.
@@ -354,7 +361,7 @@ Fetches `DistributorCompany` records with distributor info + purchase orders + c
   - **Accounts tab** uses `apps/erp/features/distributor/shared/components/DistributorAccountingTransactions.vue`: Reference, Date, Type, Debit, Credit, Due and Actions.
     - `apps/erp/features/distributor/shared/utils/distributor-accounting-transactions.ts` groups current source-linked published journal lines. Only Accounts Payable lines contribute amounts and running due; counterpart lines remain in details.
     - Type filters: All transactions, Purchase, Payment, Credit, Charge Credit, Return, Receipt, Opening balance and Expense. Date and text filters apply before pagination; sorting is explicit and shared with PDF/Excel exports.
-    - Source-backed Accounts purchase rows and Purchase Orders tab rows share Details, Print, Edit, Pay, Clear Due, Restore Due, and Delete actions. Edit opens `/products/add?poId=...&isEdit=true`. Payment rows in Accounts and Payments share Edit/Delete and the same payment form as the standalone Payments page. `CREDIT` rows open the Add Credit modal preloaded with `creditKind` (derived from `moneyTransactionId` presence) and (for AMOUNT credits) `paymentMode`/`bankAccountId` from the linked `moneyTransaction`. The kind toggle is locked during edit (`editingCreditKindLocked = true`).
+    - Source-backed Accounts purchase rows and Purchase Orders tab rows share Details, Print, Edit, Pay, Restore Due, and Delete actions. Edit opens `/products/add?poId=...&isEdit=true`. Payment rows in Accounts and Payments share Edit and Remove payment and use the same payment form as the standalone Payments page. `CREDIT` rows open the Add Credit modal preloaded with `creditKind` (derived from `moneyTransactionId` presence) and (for AMOUNT credits) `paymentMode`/`bankAccountId` from the linked `moneyTransaction`. The kind toggle is locked during edit (`editingCreditKindLocked = true`).
   - **Purchase Orders tab:** PO list with columns: PO No, Date, Payment Type, Total, Qty (sum of `item.initialQty`), Due (all payment types, calculated from settlements), and the shared PO action menu.
   - **Purchase Returns tab:** date-filtered list with columns: Date, PO No, Subtotal, Tax, Total, Remarks, Actions (Download / Edit / Delete).
   - **Payments tab:** selected-distributor-only payment rows (purchase-return payments excluded), with Payment No, Date, PO No, Payment, Amount, Remarks, and Actions columns. Includes date range and payment-mode filters, pagination, New Payment, and the shared transaction Edit/Delete menu.
@@ -406,12 +413,12 @@ A company-wide list of all purchase orders (not grouped by distributor).
 - Fetches via `useFindManyPurchaseOrder` — filtered: `{ companyId, products: { some: {} } }` (only POs that have at least one product)
 - Includes `distributorPayment[]` (payment history) + `products > variants > items` (for qty calculation)
 - **Qty column:** sum of `item.initialQty` across all variants/products of each PO (uses `initialQty` not `qty` — captures stock at time of purchase)
-- **Due column:** calculated for every payment type from the PO total less linked payments and allocations.
-- **"Pay" action:** shown when an associated supplier has an outstanding due; the menu also supports Clear Due and Restore Due.
+- **Due column:** calculated for every payment type using the settlements described above, including linked purchase returns.
+- **Pay** records an allocated distributor payment for a supplier purchase order. **Remove payment** is available in Distributor Payments. **Restore Due** remains available for orders with an existing cleared-due flag.
 
 **Pay flow:** opens the shared `PaymentFormModal.vue` preselected to this PO. Its API save creates the linked expense source in the payment transaction; native supplier settlement posts once while the ERP expense trigger suppresses duplicate posting.
 
-**Expandable rows:** show payment history for that PO (date, type, amount, remarks)
+**Details and history:** Click a PO row, its number or **Details** to open the [Purchase Order and History tabs](<../../../../apps/erp/pages/distributor/purchaseOrder.vue>). Expand buttons and row menus keep their own actions. The current order can be printed from the Purchase Order tab. History follows Sales with newest-first, expandable snapshots and 20 records per page. Each snapshot shows the saved supplier, purchased quantities and rates, totals and payments. The [history API](<../../../../apps/erp/server/api/erp/record-history.get.ts>) reads the selected order in its owning company. Once the snapshot migration is installed, order creation and qualifying order, line and settlement changes record one revision per order per transaction. Existing orders begin accruing history on their next qualifying change.
 
 **Edit PO:** navigates to `/products/add?poId={id}&isEdit=true&from=distributor-purchase-order`
 

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createError } from 'h3';
+import { setStockMovementContext } from '../../../../../../server/utils/stock-movement-context'
 
 type DB = { query: (sql: string, values?: any[]) => Promise<any> };
 export type TransferActor = { id: string; companyId: string };
@@ -200,6 +201,7 @@ async function copyCatalog(db: DB, actor: TransferActor, input: Input) {
     if (kind === 'Item') {
       target.qty = 0; target.initial_qty = 0; target.sold_qty = 0;
       target.transferred_in_qty = 0; target.transferred_out_qty = 0;
+      if ('adjusted_qty' in source) target.adjusted_qty = 0;
     }
     // Source keys are trusted database column names; tables are a fixed allowlist.
     const created = await insertCopy(table, source, target);
@@ -241,6 +243,8 @@ export async function commitStockTransfer(db: DB, actor: TransferActor, raw: any
   await db.query("SELECT set_config('app.accountant_user',$1,true)", [actor.id]);
   await db.query('SELECT branch_stock_transfer_prepare($1,$2)', [input.sourceCompanyId, input.destinationCompanyId]);
   await db.query("SELECT set_config('markit.stock_transfer','on',true)");
+  const id = randomUUID(), reference = 'ST-' + id.replaceAll('-', '').slice(0, 12).toUpperCase();
+  await setStockMovementContext(db, { kind: 'transfer', id, reference, actorId: actor.id, reason: input.note || undefined });
   const copy = await copyCatalog(db, actor, input);
   const lines: any[] = [];
   for (const { row, target, quantity } of plan.planned) {
@@ -254,7 +258,6 @@ export async function commitStockTransfer(db: DB, actor: TransferActor, raw: any
     lines.push({ ...publicItem(row), quantity, destinationItemId, unitCost: Number(row.variant.p_price || 0),
       sourceAfter: removed.rows[0].qty, destinationAfter: added.rows[0].qty });
   }
-  const id = randomUUID(), reference = 'ST-' + id.replaceAll('-', '').slice(0, 12).toUpperCase();
   const snapshot = { sourceName: plan.sourceName, destinationName: plan.destinationName,
     sourceCompanyId: input.sourceCompanyId, destinationCompanyId: input.destinationCompanyId, units: plan.units, lines };
   await db.query(`INSERT INTO stock_transfers(id,company_id,source_company_id,destination_company_id,request_key,signature,reference,note,created_by,snapshot)

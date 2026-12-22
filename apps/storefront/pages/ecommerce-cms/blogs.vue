@@ -231,6 +231,7 @@ watch(() => form.title, (title) => {
 })
 
 onMounted(resetForm)
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -245,7 +246,7 @@ onMounted(resetForm)
                 Articles shown on the custom ecommerce blog page and homepage.
               </p>
             </div>
-            <UButton icon="i-heroicons-plus" label="New blog" @click="openCreate" />
+            <UButton v-if="canStorefront('storefront.blogs.edit')" icon="i-heroicons-plus" label="New blog" @click="openCreate" />
           </div>
         </template>
 
@@ -286,9 +287,9 @@ onMounted(resetForm)
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-1">
-              <UButton color="gray" variant="ghost" icon="i-heroicons-pencil-square" @click="edit(row)" />
-              <UButton color="gray" variant="ghost" :icon="row.status ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'" @click="toggle(row)" />
-              <UButton color="red" variant="ghost" icon="i-heroicons-trash" @click="remove(row)" />
+              <UButton v-if="canStorefront('storefront.blogs.edit')" color="gray" variant="ghost" icon="i-heroicons-pencil-square" @click="edit(row)" />
+              <UButton v-if="canStorefront('storefront.blogs.edit')" color="gray" variant="ghost" :icon="row.status ? 'i-heroicons-eye-slash' : 'i-heroicons-eye'" @click="toggle(row)" />
+              <UButton v-if="canStorefront('storefront.blogs.edit')" color="red" variant="ghost" icon="i-heroicons-trash" @click="remove(row)" />
             </div>
           </div>
         </div>
@@ -389,7 +390,7 @@ onMounted(resetForm)
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton color="gray" variant="ghost" label="Cancel" @click="closeForm" />
-            <UButton :loading="isSaving" icon="i-heroicons-check" :label="editing ? 'Save changes' : 'Create blog'" @click="save" />
+            <UButton v-if="canStorefront('storefront.blogs.edit')" :loading="isSaving" icon="i-heroicons-check" :label="editing ? 'Save changes' : 'Create blog'" @click="save" />
           </div>
         </template>
       </UCard>

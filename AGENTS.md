@@ -15,6 +15,9 @@ Never run scripts directly against Neon (or another database) to create/alter ta
 
 ## App terminology and documentation ownership
 
+- Open the [Storetools App Builder Guide](docs/apps/APP-BUILDER.md) after the Storetools index. Use the full workflow for a new app. For an existing app, pick the relevant sections for route, UI or workflow changes, permission and sidebar registration, or branch setup. The guide routes to the relevant skills, design recipes and completion checks.
+- Use the guide's [branch data procedure](docs/apps/APP-BUILDER.md#5-apply-required-branch-data-changes) for required Sidebar, Staff access and Finance account or mapping changes covered by the current task's authorization.
+
 - "App", "new app" and "build an app" mean an internal Storetools Nuxt module under `apps/<app>/` unless the user explicitly requests mobile or a separate application. Do not scaffold Ionic, Capacitor or another standalone project by default.
 - Start with `docs/ARCH-INDEX.md`, then only the owning `docs/apps/<app>/README.md` and matching topic. All six internal apps share the Storetools host; their folders do not create separate deployments, authentication systems or databases.
 - Shared settings, clients, users, companies/branches, login, registration and infrastructure are indexed at `docs/shared/README.md`, outside app documentation folders. Shared menu shortcuts can open Payroll/CRM-owned screens; preserve their actual source ownership.

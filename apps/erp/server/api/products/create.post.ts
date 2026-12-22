@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
 import { saveProductServiceFlag } from '../../features/after-sales/shared/after-sales-catalog'
 import { saveProductServiceLinks } from '../../features/after-sales/shared/after-sales'
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
@@ -19,6 +21,11 @@ export default defineEventHandler(async (event) => {
     deliveryType,
     productId: providedProductId, // optional: caller-supplied id (keeps client draft tracking consistent)
   } = body
+
+  const owner = await getReadCompanyId(event, companyId)
+  if (!companyId || owner !== companyId) throw createError({ statusCode: 400, statusMessage: 'Choose the product company.' })
+  await requireSalesAction(event, owner, 'viewProducts', 'editProducts')
+  if (poId) await requireSalesAction(event, owner, 'viewPurchaseOrders', 'editPurchaseOrders')
 
   const TRANSIENT_ERROR_CODES = [
     '40001', '40P01', '53300', '57P01', '55006', '08006', '08003', 'P1001'

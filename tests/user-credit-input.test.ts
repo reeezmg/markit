@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { mockCompanySettings } from './mock-company-settings'
 import { assertCreditManager, validateUserCredit } from '../apps/payroll/server/features/users/shared/user-credit-input'
 const body = { userId: 'staff', type: 'CREDIT', amount: 100.25, paymentMode: 'CASH', transactionDate: '2026-09-29', note: ' Advance ' }
 test('credit input derives posting directions and keeps manual writes separate from sources', () => {
@@ -22,10 +23,11 @@ test('only managers, admins and accountants can mutate credit', () => {
     for (const role of ['user','biller','']) assert.throws(() => assertCreditManager(role), { statusCode: 403 })
     for (const role of ['admin','manager','accountant']) assert.doesNotThrow(() => assertCreditManager(role))
 })
-test('write endpoints reject unauthorized and forged requests before acquiring a database connection', async () => {
+test('write endpoints reject unauthorized and forged requests before starting a write transaction', async t => {
     const { Readable } = await import('node:stream')
     const { createEvent } = await import('h3')
     const { pool } = await import('../server/db')
+    mockCompanySettings(t, 'company')
     const create = (await import('../apps/payroll/server/api/users/credit-ledger.post')).default as any
     const edit = (await import('../apps/payroll/server/api/users/credit-ledger/[id].put')).default as any
     const remove = (await import('../apps/payroll/server/api/users/credit-ledger/[id].delete')).default as any
@@ -48,9 +50,10 @@ test('write endpoints reject unauthorized and forged requests before acquiring a
         assert.equal(connections, 0)
     } finally { pool.connect = oldConnect; (globalThis as any).requireAuthSession = oldAuth }
 })
-test('edit/delete preserve ownership, reject reassignment and roll back posting failures', async () => {
+test('edit/delete preserve ownership, reject reassignment and roll back posting failures', async t => {
     const { Readable } = await import('node:stream'); const { createEvent } = await import('h3')
     const { pool } = await import('../server/db')
+    mockCompanySettings(t, 'company')
     const edit = (await import('../apps/payroll/server/api/users/credit-ledger/[id].put')).default as any
     const remove = (await import('../apps/payroll/server/api/users/credit-ledger/[id].delete')).default as any
     const calls: { sql: string; values?: any[] }[] = []
@@ -59,7 +62,7 @@ test('edit/delete preserve ownership, reject reassignment and roll back posting 
     const client = { release() {}, async query(sql: string, values?: any[]) {
         calls.push({ sql, values })
         if (sql.includes('INSERT INTO money_transactions') && failMoney) throw Error('Posting failed')
-        if (sql.includes('SELECT user_id, created_at') || sql.includes('DELETE FROM user_ledger_entries')) return { rowCount: found ? 1 : 0, rows: found ? [{ user_id: 'staff', created_at: originalTime }] : [] }
+        if (sql.includes('SELECT user_id, created_at') || sql.includes('DELETE FROM user_ledger_entries')) return { rowCount: found ? 1 : 0, rows: found ? [{ user_id: 'staff', created_at: originalTime, type: 'USER_CREDIT_BILL' }] : [] }
         if (sql.includes('FROM company_users')) return { rowCount: 1, rows: [{}] }
         return { rowCount: 0, rows: [] }
     } }
@@ -73,6 +76,8 @@ test('edit/delete preserve ownership, reject reassignment and roll back posting 
     }
     try {
         await assert.rejects(edit(event({ ...body, userId: 'other' })), { statusCode: 400 })
+        assert.equal(calls.at(-1)?.sql, 'ROLLBACK')
+        await assert.rejects(edit(event({ ...body, type: 'PAYMENT' })), { statusCode: 409 })
         assert.equal(calls.at(-1)?.sql, 'ROLLBACK')
         found = false
         await assert.rejects(edit(event(body)), { statusCode: 404 })

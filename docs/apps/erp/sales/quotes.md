@@ -20,6 +20,15 @@ forms through `entryCompany` and is locked for saved quotes. Search, detail, sav
 and deletion use that selected company. Initial edit data loads through
 `useAsyncData`; failed loads show Retry and hide the creation form.
 
+Branch administrators can grant quote viewing, editing, status changes, sharing,
+draft conversion, deletion, and company preference management independently.
+Creating or editing a quote uses the edit grant. Moving it out of Draft or
+changing an existing status also requires the status grant. Staff-triggered
+conversion checks the configured outcome, including invoice issuance and email.
+Customer acceptance through a valid signed link uses the company's approved
+automation preferences. [Quote source](<../../../../apps/erp/server/features/erp/quotes/erp-quotes.ts>) ·
+[Invoice conversion](<../../../../apps/erp/server/features/erp/quotes/quote-workflow.ts>)
+
 - Customer name/phone search and add/link reuse the billing customer flow. Product
   search reuses `/api/bill/searchItems`; custom item names/descriptions are also allowed.
 - Quote product search has All fields, Barcode, Product name, Variant name, Brand

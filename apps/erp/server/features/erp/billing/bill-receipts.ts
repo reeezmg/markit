@@ -5,19 +5,41 @@ import { saveSourceRequest } from '../../../../../../server/utils/source-save-re
 
 const fail = (message: string) => createError({ statusCode: 409, statusMessage: message })
 type Db = { query: (sql: string, values?: any[]) => Promise<any> }
+type PartySnapshot = Record<string, { id: string; name?: string }>
+
+async function receiptParties(db: Db, companyId: string, bill: { client_id?: string; account_id?: string },
+  snapshots: PartySnapshot[], frozen?: PartySnapshot) {
+  const parties = { ...snapshots[0] }
+  const missing: { client_id?: string; account_id?: string } = {}
+  for (const [kind, field] of [['client', 'client_id'], ['creditAccount', 'account_id']] as const) {
+    const id = bill[field]
+    if (!id) continue
+    const tags = snapshots.map(snapshot => snapshot[kind]).filter(tag => tag?.id)
+    if (tags.some(tag => tag.id !== id)) throw fail('The posted customer receivable has a different party from the bill; review ERP Accounting before collecting')
+    const saved = tags[0] ?? (frozen?.[kind]?.id === id ? frozen[kind] : undefined)
+    if (saved) parties[kind] = saved
+    else missing[field] = id
+  }
+  if (!missing.client_id && !missing.account_id) return parties
+  const { rows: [resolved] } = await db.query(
+    "SELECT accountant_v2_erp_parties($1,'BILL',$2::jsonb) AS parties",
+    [companyId, JSON.stringify(missing)],
+  )
+  return { ...parties, ...resolved.parties }
+}
 
 export async function assertNoBillReceipts(db: Db, companyId: string, billId: string, includeReversed = false) {
   const result = await db.query('SELECT id FROM payments WHERE company_id=$1 AND bill_id=$2 AND status=ANY($3::text[]) AND deleted=false LIMIT 1', [companyId, billId, includeReversed ? [receiptStatus,reversedReceiptStatus] : [receiptStatus]])
   if (result.rows.length) {
     if (includeReversed) throw fail('Bills with receipt history cannot be transferred or cleaned')
-    throw createError({statusCode:409,statusMessage:'You need to reverse the collected payments first, then retry this action',data:{code:'BILL_RECEIPTS_REQUIRE_REVERSAL'}})
+    throw createError({statusCode:409,statusMessage:'Remove the collected payments first, then retry this action',data:{code:'BILL_RECEIPTS_REQUIRE_REVERSAL'}})
   }
 }
 
 export async function receiptBill(db: Db, companyId: string, billId: string, lock = false) {
   const bill = (await db.query(`SELECT * FROM bills WHERE id=$1 AND company_id=$2 ${lock ? 'FOR UPDATE' : ''}`, [billId, companyId])).rows[0]
   if (!bill) throw createError({ statusCode: 404, statusMessage: 'Bill not found' })
-  const payments = (await db.query(`SELECT p.*, j.id AS journal_id FROM payments p
+  const payments = (await db.query(`SELECT p.*, j.id AS journal_id, j.deleted_at AS journal_deleted_at FROM payments p
     LEFT JOIN accountant_v2_manual_journals j ON j.company_id=p.company_id AND j.source_type='ERP_CREDIT_RECEIPT' AND j.source_id=p.id
     WHERE p.company_id=$1 AND p.bill_id=$2 AND p.status IN ($3,$4) ORDER BY p.payment_date,p.created_at,p.id`, [companyId, billId, receiptStatus, reversedReceiptStatus])).rows
   const paid = payments.filter((p: any) => p.status === receiptStatus && !p.deleted).reduce((n: number, p: any) => n + moneyCents(p.amount), 0)
@@ -37,13 +59,12 @@ export async function dateUnlocked(db: Db, companyId: string, date: string) {
   if (rows.rows.length) throw fail('The receipt date is in a locked accounting period')
 }
 
-async function postReceipt(db: Db, input: {companyId: string; userId: string; id: string; date: string; amount: number; currency: string; reference: string; lines: any[]; reversedFrom?: string}) {
+async function postReceipt(db: Db, input: {companyId: string; userId: string; id: string; date: string; amount: number; currency: string; reference: string; lines: any[]}) {
   const journalId = randomUUID()
   await db.query(`INSERT INTO accountant_v2_manual_journals
-    (id,company_id,entry_number,journal_date,reference_number,notes,currency,total,status,published_at,is_system_generated,source_type,source_id,reversed_from_id,updated_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,'PUBLISHED',now(),true,$9,$10,$11,now())`,
-  [journalId,input.companyId,'CR-'+journalId,input.date,input.reference,input.reversedFrom ? 'Credit receipt reversal' : 'Credit bill collection',input.currency,input.amount,
-    input.reversedFrom ? 'ERP_CREDIT_RECEIPT_REVERSAL' : 'ERP_CREDIT_RECEIPT',input.id,input.reversedFrom || null])
+    (id,company_id,entry_number,journal_date,reference_number,notes,currency,total,status,published_at,is_system_generated,source_type,source_id,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,'PUBLISHED',now(),true,$9,$10,now())`,
+  [journalId,input.companyId,'CR-'+journalId,input.date,input.reference,'Credit bill collection',input.currency,input.amount,'ERP_CREDIT_RECEIPT',input.id])
   for (const line of input.lines) await db.query(`INSERT INTO accountant_v2_manual_journal_lines
     (id,company_id,journal_id,account_id,side,amount,description,source_parties,updated_at)
     VALUES($1,$2,$3,$4,$5::"AccountantJournalEntrySide",$6,$7,$8::jsonb,now())`,
@@ -70,7 +91,9 @@ export async function recordBillReceipt(db: Db, companyId: string, userId: strin
       WHERE s.company_id=$1 AND s.source_key=$2`, [companyId,'bill:'+input.billId])).rows[0]
     if (!source?.journal_id || source.signature?.excluded || source.journal_status !== 'PUBLISHED' || source.journal_deleted) throw fail('Review and post this bill in ERP Accounting before collecting its credit')
     const receivableId = source.accounts?.receivable
-    const obligation = (await db.query(`SELECT sum(l.amount) AS amount,(jsonb_agg(l.source_parties)->0) AS source_parties FROM accountant_v2_manual_journal_lines l
+    const obligation = (await db.query(`SELECT sum(l.amount) AS amount,
+      COALESCE(jsonb_agg(DISTINCT l.source_parties ORDER BY l.source_parties) FILTER (WHERE jsonb_typeof(l.source_parties)='object'),'[]'::jsonb) AS party_snapshots
+      FROM accountant_v2_manual_journal_lines l
       JOIN accountant_v2_accounting_accounts a ON a.id=l.account_id AND a.company_id=l.company_id
       WHERE l.company_id=$1 AND l.journal_id=$2 AND l.account_id=$3 AND l.side='DEBIT' AND l.deleted_at IS NULL
       AND a.account_type='ACCOUNTS_RECEIVABLE' HAVING count(*)>0`, [companyId,source.journal_id,receivableId])).rows[0]
@@ -79,7 +102,8 @@ export async function recordBillReceipt(db: Db, companyId: string, userId: strin
       AND account_type=$3::"AccountantAccountingAccountType" AND is_active=true AND deleted_at IS NULL FOR SHARE`,
     [input.accountId,companyId,input.paymentMethod === 'Cash' ? 'CASH' : 'BANK'])).rows[0]
     if (!receiving) throw fail('Select an active company cash/bank account matching the payment method')
-    const id = randomUUID(), parties = obligation.source_parties || {}
+    const parties = await receiptParties(db,companyId,state.bill,obligation.party_snapshots,source.signature?.parties)
+    const id = randomUUID()
     await db.query(`INSERT INTO payments(id,company_id,bill_id,client_id,payment_date,payment_mode,payment_reference,amount,currency,status,deposit_to,updated_at)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())`,
     [id,companyId,input.billId,state.bill.client_id,input.paymentDate,input.paymentMethod,input.reference,input.amount,source.currency,receiptStatus,input.accountId])
@@ -89,6 +113,15 @@ export async function recordBillReceipt(db: Db, companyId: string, userId: strin
     await db.query(`UPDATE bills SET payment_status=$3::"PaymentStatus",updated_at=now() WHERE id=$1 AND company_id=$2`, [input.billId,companyId,outstanding === 0 ? 'PAID' : 'PENDING'])
     return { success:true,receiptId:id,journalId,outstanding,paymentStatus:outstanding === 0 ? 'PAID' : 'PENDING' }
   })
+}
+
+export async function withdrawReceiptJournal(db: Db, companyId: string, journalId: string, paymentId: string) {
+  const journal = (await db.query(`SELECT *,journal_date::text AS original_date FROM accountant_v2_manual_journals
+    WHERE id=$1 AND company_id=$2`, [journalId,companyId])).rows[0]
+  if (!journal || journal.status !== 'PUBLISHED' || journal.deleted_at || journal.source_type !== 'ERP_CREDIT_RECEIPT' || journal.source_id !== paymentId)
+    throw fail('Receipt journal needs accounting review')
+  await dateUnlocked(db, companyId, journal.original_date)
+  await db.query('UPDATE accountant_v2_manual_journals SET deleted_at=now(),updated_at=now() WHERE id=$1 AND company_id=$2', [journalId,companyId])
 }
 
 export async function reverseBillReceipt(db: Db, companyId: string, userId: string, body: any) {
@@ -104,14 +137,12 @@ export async function reverseBillReceipt(db: Db, companyId: string, userId: stri
     if (!receipt?.journal_id) throw fail('Receipt is missing or already reversed')
     if (new Date(input.paymentDate) < new Date(receipt.payment_date)) throw fail('Reversal cannot precede the receipt')
     await dateUnlocked(db,companyId,input.paymentDate)
-    const journal = (await db.query('SELECT * FROM accountant_v2_manual_journals WHERE id=$1 AND company_id=$2', [receipt.journal_id,companyId])).rows[0]
-    const lines = (await db.query(`SELECT account_id AS "accountId",side,source_parties AS parties FROM accountant_v2_manual_journal_lines
+    const lines = (await db.query(`SELECT account_id FROM accountant_v2_manual_journal_lines
       WHERE journal_id=$1 AND company_id=$2 AND deleted_at IS NULL`, [receipt.journal_id,companyId])).rows
-    if (lines.length !== 2 || journal.status !== 'PUBLISHED' || journal.deleted_at) throw fail('Receipt journal needs accounting review')
-    const journalId = await postReceipt(db,{companyId,userId,id:receipt.id,date:input.paymentDate,amount:receipt.amount,currency:journal.currency,reference:input.reference || journal.reference_number,reversedFrom:journal.id,
-      lines:lines.map((l: any) => ({...l,side:l.side === 'DEBIT' ? 'CREDIT' : 'DEBIT'}))})
+    if (lines.length !== 2) throw fail('Receipt journal needs accounting review')
+    await withdrawReceiptJournal(db, companyId, receipt.journal_id, receipt.id)
     await db.query('UPDATE payments SET status=$3,updated_at=now() WHERE id=$1 AND company_id=$2', [receipt.id,companyId,reversedReceiptStatus])
     await db.query(`UPDATE bills SET payment_status='PENDING',updated_at=now() WHERE id=$1 AND company_id=$2`, [input.billId,companyId])
-    return {success:true,receiptId:receipt.id,journalId,outstanding:(moneyCents(state.outstanding)+moneyCents(receipt.amount))/100}
+    return {success:true,receiptId:receipt.id,journalId:receipt.journal_id,outstanding:(moneyCents(state.outstanding)+moneyCents(receipt.amount))/100}
   })
 }

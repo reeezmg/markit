@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { investmentMoney, investmentToday, type InvestmentMovementMode } from '~/apps/finance/utils/investments';
 const props = defineProps<{ mode: InvestmentMovementMode }>();
+const canFinance = await useStaffPermission('finance');
+const canRecord = computed(() => canFinance(props.mode === 'payouts' ? 'finance.investments.payout' : 'finance.investments.capital'));
 const page = computed(() => ({
     capital: {
         title: 'Capital',
@@ -77,7 +79,7 @@ async function saved() {
                 ><p class="text-sm text-gray-500">{{
                     page.description
                 }}</p></div
-            ><UButton :disabled="loading" @click="showForm = true">{{
+            ><UButton v-if="canRecord" :disabled="loading" @click="showForm = true">{{
                 page.action
             }}</UButton></div
         ><UAlert v-if="error" color="red" :title="error" /><div
@@ -98,7 +100,7 @@ async function saved() {
             :mode="mode"
             :investor-id="initialInvestor"
             @changed="load" /><InvestmentsMovementModal
-            v-if="showForm"
+            v-if="showForm && canRecord"
             :mode="mode"
             :investor-id="initialInvestor"
             @close="showForm = false"

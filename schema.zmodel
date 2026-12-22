@@ -570,6 +570,8 @@ model Company extends Base {
     recurringInvoices RecurringInvoice[]
     recurringInvoiceOccurrences RecurringInvoiceOccurrence[]
     retainerInvoices RetainerInvoice[]
+    rentalUnits RentalUnit[]
+    rentalOrders RentalOrder[]
     retainerEvents RetainerEvent[]
     recurringExpenses RecurringExpense[]
     accountantStockControl AccountantStockControl?
@@ -988,7 +990,7 @@ model GeneralPreference extends Base {
     updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
 
     // sidebar-navigation/defaults stores {version:1,revision,sections}, with each
-    // ERP/Finance/Payroll/CRM/Storetools/Connect section's enabled flag and hidden page paths.
+    // ERP/Finance/Payroll/CRM/Storetools/Connect/Rentals section's enabled flag and hidden page paths.
     // Without saved choices ERP, Finance and Payroll are enabled; other sections
     // default to false. Older version-1 JSON missing Finance or Payroll inherits
     // ERP's enabled flag and the matching hidden financial or /users page paths
@@ -1027,6 +1029,10 @@ model GeneralPreference extends Base {
     // text headings and field sign-off/contact roles reuse the same section kinds
     // and columns. Company branding/addresses and item photos are read live from
     // owned existing records; they are not embedded in the saved design. No DDL.
+    // rentals/defaults stores versioned branch account defaults and receipt notes/terms.
+    // The Rentals settings API validates active branch accounts and keeps defaults-backup.
+    // Generic model writes to this page are blocked by organizationModelScope.
+    // These defaults seed new forms; posted rentals retain their saved journal and receipt.
     pageName  String  @map("page_name")
     key       String  @map("preference_key")
     value     Json    @map("preference_value")
@@ -1073,6 +1079,7 @@ model Distributor extends Base {
 }
 
 
+// Purchase revisions include the final header, purchased lines and settlements.
 model PurchaseOrder {
     id                 String               @id @default(uuid())
     createdAt          DateTime             @default(now()) @map("created_at")
@@ -1125,6 +1132,7 @@ model DistributorPayment {
     purchaseReturnId   String?            @unique @map("purchase_return_id")
     purchaseReturn     PurchaseReturn?    @relation(fields: [purchaseReturnId], references: [id])
     allocations        DistributorPaymentAllocation[]
+    @@index([purchaseOrderId, companyId], map: "distributor_payments_po_company_idx")
     @@allow('read, create, update, delete', true)
     @@map("distributor_payments")
 }
@@ -1943,6 +1951,8 @@ model Collection {
     @@map('collections')
 }
 
+// Catalog revisions include the final product, variants and item setup.
+// Stock movements alone do not create catalog or purchase revisions.
 model Product {
     // Stocked repair parts share the normal product/variant/item and purchase flows.
     isServiceProduct Boolean @default(false) @map("is_service_product")
@@ -1984,6 +1994,7 @@ model Product {
     @@index([collectionId])
     @@unique([companyId, productNo])
     @@index([companyId])
+    @@index([purchaseorderId, companyId], map: "products_po_company_idx")
 
     @@allow('read', true)
     @@allow('read, create, update, delete', company.users?[userId == auth().id])
@@ -2311,7 +2322,7 @@ model Item {
     initialQty    Int?                  @default(0) @map("initial_qty")
     soldQty       Int?                  @default(0) @map("sold_qty")
     // Branch transfers preserve the purchase baseline and sales history.
-    // qty = initialQty - soldQty - supplier returns + transferredInQty - transferredOutQty.
+    // qty = initialQty - soldQty - supplier returns + transferredInQty - transferredOutQty + adjustedQty.
     // Only the stock-transfer API changes these non-negative counters, atomically
     // with an immutable StockTransfer document; ordinary edits retain them.
     // generate_item_barcode preserves a supplied barcode only under the trusted
@@ -2319,6 +2330,8 @@ model Item {
     // item barcodes precede the global registry, so branch copies remain reusable.
     transferredInQty Int @default(0) @map("transferred_in_qty")
     transferredOutQty Int @default(0) @map("transferred_out_qty")
+    // Signed net of manual adjustments, written with a matching StockAdjustment.
+    adjustedQty Int @default(0) @map("adjusted_qty")
     weight        Float?                          // shipping weight in kg (per size)
     length        Float?                          // cm (per size)
     width         Float?                          // cm (per size)
@@ -2334,7 +2347,60 @@ model Item {
     @@allow('read', true)
     @@allow('read, create, update, delete', true)
     @@index([barcode, companyId])
+    @@index([variantId, companyId], map: "items_variant_company_idx")
     @@map("items")
+}
+
+// Available-stock history. Database triggers capture posted item quantity changes
+// in the same transaction as the stock write. Changes to the same item and
+// source within one transaction retain the first and final quantities; zero-net
+// changes do not produce entries. Transaction-local source details are optional.
+// No catalog foreign keys: removing or renaming a row does not erase its history.
+model ItemStockMovement {
+    id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    companyId String @map("company_id")
+    productId String @map("product_id")
+    variantId String @map("variant_id")
+    itemId String @map("item_id")
+    variantName String @map("variant_name")
+    barcode String?
+    size String?
+    kind String
+    sourceId String @default("") @map("source_id")
+    sourceReference String? @map("source_reference")
+    actorId String? @map("actor_id")
+    reason String?
+    beforeQty Int @map("before_qty")
+    afterQty Int @map("after_qty")
+    transactionId String @map("transaction_id")
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+    @@unique([companyId, productId, variantId, itemId, transactionId, kind, sourceId], map: "item_stock_movements_transaction_key")
+    @@index([companyId, productId, createdAt, id], map: "item_stock_movements_product_idx")
+    @@deny('all', true)
+    @@map("item_stock_movements")
+}
+
+// Immutable company-scoped stock correction. The snapshot keeps the item label
+// and quantities available even when the catalog row is later deleted.
+// Stock valuation follows the existing item stock-control trigger.
+model StockAdjustment {
+    id String @id @default(uuid())
+    companyId String @map("company_id")
+    requestKey String @map("request_key")
+    createdBy String @map("created_by")
+    itemId String @map("item_id")
+    delta Int
+    reason String
+    beforeQty Int @map("before_qty")
+    afterQty Int @map("after_qty")
+    itemSnapshot Json @map("item_snapshot")
+    createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+    @@unique([companyId, requestKey])
+    @@index([companyId, createdAt])
+    @@deny('all', true)
+    @@map("stock_adjustments")
 }
 
 // Stock-only movement between an active head office and its direct branches.
@@ -2689,6 +2755,10 @@ model EcommCheckout extends Base {
     @@map("ecomm_checkouts")
 }
 
+// Ecommerce accounting nets dated manual receipts and their linked reversal
+// events before automatically posting a processor or carrier collection.
+// Reversals of paid refunds, costs and courier settlements post opposite lines
+// using the original payment's account mappings and party snapshots.
 model EcommOrder extends Base {
     paidAt          DateTime?  @map("paid_at") @db.Timestamptz(3)
     createdAt       DateTime                  @default(now()) @map("created_at")
@@ -3008,6 +3078,25 @@ model DocumentStatusHistory {
     @@map("document_status_history")
 }
 
+// Deferred database triggers save one final revision per document and transaction.
+// Existing documents begin accruing history on their next qualifying write.
+// Document IDs are scalar so cascades cannot erase previously recorded revisions.
+model ErpRecordSnapshot {
+    id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    companyId     String   @map("company_id")
+    entityType    String   @map("entity_type")
+    entityId      String   @map("entity_id")
+    transactionId String   @map("transaction_id")
+    operation     String
+    changedAt     DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+    data          Json
+
+    @@unique([companyId, entityType, entityId, transactionId], map: "erp_record_snapshots_transaction_key")
+    @@index([companyId, entityType, entityId, changedAt, id], map: "erp_record_snapshots_history_idx")
+    @@deny('all', true)
+    @@map("erp_record_snapshots")
+}
+
 model BillHistory extends Base {
     // Historical values stay null until a date is observed; see row timestamp contract.
     createdAt DateTime? @default(now()) @db.Timestamptz(3) @map("created_at")
@@ -3206,6 +3295,114 @@ model RetainerInvoice {
   @@deny('all', true)
 }
 
+// Rentals own physical units separately from the catalog's sellable quantities.
+// Catalog IDs and labels are snapshots; checkout requires an active, same-company item.
+// The migration enforces one open rental per unit and nonnegative financial amounts.
+// Checkout posts tender against rental income, optional output tax and a frozen
+// deposit liability. Return deductions debit that liability into income. A refund
+// consumes the remaining liability once. Paid care costs post to expense and tender.
+// Rental sources and their published journals commit in the same request transaction.
+model RentalUnit {
+  id String @id @default(uuid())
+  companyId String @map("company_id")
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  catalogItemId String @map("catalog_item_id")
+  productId String @map("product_id")
+  productName String @map("product_name")
+  label String
+  barcode String
+  currency String
+  purchaseCost Decimal @db.Decimal(18, 2) @map("purchase_cost")
+  // Current default fee for the next checkout. A successful checkout applies
+  // the unit's depreciation rule to this fee in the same transaction.
+  rentalFee Decimal @db.Decimal(18, 2) @map("rental_fee")
+  // { mode: "percent" | "fixed", step, floorCents }. Step is integral basis
+  // points for percent and minor currency units for fixed. Null disables it.
+  feeDepreciation Json? @map("fee_depreciation")
+  deposit Decimal @db.Decimal(18, 2)
+  condition String @default("AVAILABLE")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  createdBy String @map("created_by")
+  lines RentalLine[]
+  costs RentalCost[]
+  @@unique([companyId, id])
+  @@unique([companyId, barcode])
+  @@index([companyId, productId])
+  @@map("rental_units")
+  @@deny('all', true)
+}
+
+model RentalOrder {
+  id String @id @default(uuid())
+  companyId String @map("company_id")
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clientId String @map("client_id")
+  customerName String @map("customer_name")
+  customerPhone String @map("customer_phone")
+  number Int
+  currency String
+  incomeAccountId String @map("income_account_id")
+  depositAccountId String? @map("deposit_account_id")
+  paymentAccountId String @map("payment_account_id")
+  paymentReference String @default("") @map("payment_reference")
+  // Pay Now snapshot: tender legs, rental-only discounts and signed adjustment,
+  // loyalty points, customer notes and receipt terms.
+  // Historical receipts can read their original account and amounts without it.
+  checkoutDetails Json? @map("checkout_details")
+  issuedAt DateTime @default(now()) @db.Timestamptz(3) @map("issued_at")
+  dueAt DateTime @db.Timestamptz(3) @map("due_at")
+  createdBy String @map("created_by")
+  lines RentalLine[]
+  @@unique([companyId, id])
+  @@unique([companyId, number])
+  @@index([companyId, dueAt])
+  @@map("rental_orders")
+  @@deny('all', true)
+}
+
+// A rental refund posts a dated RENTAL_REFUND journal keyed by the rental line.
+// RENTAL_REFUND_REVERSAL references the refunded journal through reversedFromId
+// and reopens the deposit by clearing the current refund fields on the line.
+model RentalLine {
+  id String @id @default(uuid())
+  companyId String @map("company_id")
+  orderId String @map("order_id")
+  order RentalOrder @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  unitId String @map("unit_id")
+  unit RentalUnit @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  rentalFee Decimal @db.Decimal(18, 2) @map("rental_fee")
+  tax Decimal @default(0) @db.Decimal(18, 2)
+  deposit Decimal @db.Decimal(18, 2)
+  returnedAt DateTime? @db.Timestamptz(3) @map("returned_at")
+  returnedBy String? @map("returned_by")
+  returnNotes String @default("") @map("return_notes")
+  returnCondition String? @map("return_condition")
+  retained Decimal @default(0) @db.Decimal(18, 2)
+  refundedAt DateTime? @db.Timestamptz(3) @map("refunded_at")
+  refundedBy String? @map("refunded_by")
+  refundAccountId String? @map("refund_account_id")
+  refundReference String @default("") @map("refund_reference")
+  @@unique([companyId, orderId, unitId])
+  @@index([companyId, unitId])
+  @@map("rental_lines")
+  @@deny('all', true)
+}
+
+model RentalCost {
+  id String @id @default(uuid())
+  companyId String @map("company_id")
+  unitId String @map("unit_id")
+  unit RentalUnit @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  amount Decimal @db.Decimal(18, 2)
+  kind String
+  notes String @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  createdBy String @map("created_by")
+  @@index([companyId, unitId])
+  @@map("rental_costs")
+  @@deny('all', true)
+}
+
 model RetainerEvent {
     // Historical values stay null until a date is observed; see row timestamp contract.
     updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
@@ -3226,8 +3423,10 @@ model RetainerEvent {
   bill Bill? @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   paymentId String? @unique @map("payment_id")
   payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  journalId String @unique @map("journal_id")
-  journal AccountantManualJournal @relation(fields: [journalId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  // UNAPPLY records the removal against reversesId and withdraws that event's
+  // journal. Historical UNAPPLY events can still link their older journals.
+  journalId String? @unique @map("journal_id")
+  journal AccountantManualJournal? @relation(fields: [journalId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   reversesId String? @unique @map("reverses_id")
   reverses RetainerEvent? @relation("RetainerReversal", fields: [reversesId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   reversal RetainerEvent? @relation("RetainerReversal")
@@ -5285,8 +5484,24 @@ model AccountantAccountingAccount {
 // atomically, retaining the journal ID/number without automatic reversal entries.
 // Deleted/unposted sources withdraw the current posting; a restore reuses it.
 // Keep company scope, accounting locks, balanced lines and source idempotency.
-// Existing history and explicit financial reversals are separate operations.
+// Removing an erroneous receipt, retainer application, investor movement or loan
+// repayment withdraws the original source journal under the original date locks.
+// Preserve source cancellation and audit links. Only manual journal reversals post
+// an opposite journal for a correction. Historical journals and actual refunds
+// retain their accounting meaning. Loan instalments carry net maturity movements.
+// ERP expense synchronization carries the saved staff, client or distributor
+// into each posted line, including rebuilds and imports. A distributor expense
+// also records distributorId. Retainer collection, application and refund lines
+// carry the retainer's saved client in sourceParties.
 // PostgreSQL implementation: prisma/migrations/20261022180000_source_posting_edits.
+// Expense party dimensions: prisma/migrations/20261221130000_expense_posting_party.
+// Credit receipt lines retain the bill's verified client and B2B credit-account
+// dimensions, recovering missing journal snapshots from the bill's saved IDs.
+// Expense settlements post separate ERP_EXPENSE_PAYMENT journals linked by
+// sourceId to the expense. Active payments determine its paid status. Managed
+// expenses keep their original accrual on the expense date even when fully paid.
+// Removing a payment posts ERP_EXPENSE_PAYMENT_REVERSAL with reversedFromId
+// pointing to the original voucher. Only unreversed payments reduce the balance.
 // This policy adds no fields. New source/account edit auditing is deferred.
 model AccountantManualJournal {
   moneySource AccountantMoneySource?
@@ -5648,6 +5863,8 @@ model AccountantClient {
 // reversals remain separate documents linked through reversedFromId.
 // SQL checks require positive amount/rate, distinct accounts, RECEIVE/PAY direction.
 // Document/journal company identity is immutable; cross-company moves abort.
+// Project the linked investor ID and name from the cash/bank line alongside the
+// other party kinds. SQL: prisma/migrations/20261221140000_money_source_investor_party.
 // SQL: prisma/migrations/20261201120000_accountant_money_sources/migration.sql.
 model AccountantMoneySource {
   id String @id
@@ -5849,11 +6066,13 @@ model AccountantInvestorEvent {
 // Borrowing agreements: saving records the receipt, freezes terms/accounts/schedule,
 // and opens the loan in one company-locked transaction without a confirmation step.
 // Older unposted drafts can be completed by saving their information once.
-// Scheduled entries transfer due principal from long-term to current liability and
-// recognize interest expense. Twelve-month principal reclassifications reverse the
-// following day. Cash payments clear current liability; only actual principal
-// receipts/repayments project into investor events (details.loanId). All source
-// journals and events are immutable; corrections use reasoned compensating entries.
+// Initial classification moves the next twelve months' principal to current liability.
+// Instalments retain classified principal as due, post the net maturity movement
+// and recognize interest expense. An instalment with no accounting effect records
+// its source event without a journal. Cash payments clear current liability; only actual principal
+// receipts/repayments project into investor events (details.loanId). Repayment
+// corrections retain a reasoned source event that references the withdrawn
+// original journal and reopens the payment allocations.
 // API writes run in the existing company-locked Accountant transaction, with date
 // locks, active same-company accounts, base currency, payload-checked request IDs.
 // Loan account selections are owned by each loan, defaulting from company loan
@@ -5881,6 +6100,9 @@ model AccountantLoan {
   @@deny('all', true)
 }
 
+// PAYMENT_REVERSAL can remove a regular repayment or early settlement and
+// reopen the loan. A withdrawn settlement no longer waives scheduled interest
+// or affects current/long-term liability classification.
 model AccountantLoanEvent {
     // Historical values stay null until a date is observed; see row timestamp contract.
     updatedAt DateTime? @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
@@ -5894,7 +6116,7 @@ model AccountantLoanEvent {
   principal Decimal @default(0) @db.Decimal(16, 2)
   interest Decimal @default(0) @db.Decimal(16, 2)
   fees Decimal @default(0) @db.Decimal(16, 2)
-  journalId String @map("journal_id")
+  journalId String? @map("journal_id")
   requestId String @map("request_id")
   details Json @default("{}")
   createdAt DateTime @default(now()) @map("created_at")

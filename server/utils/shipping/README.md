@@ -51,7 +51,7 @@ reports movement. Carrier errors, including HTTP-200 body rejections, surface
 as failures rather than successful shipment actions.
 
 Tracking preserves terminal orders and allowed retry transitions, appends status
-history and settles pending delivered COD records. Delivery activation uses
+history and records delivery. COD collection is recorded in Ecommerce accounting. Delivery activation uses
 the first delivery-history day in Asia/Kolkata and retains an existing activation.
 Cancellation archives the previous AWB and releases the order to PACKED only
 after carrier acceptance. Return/exchange shipments require approved requests

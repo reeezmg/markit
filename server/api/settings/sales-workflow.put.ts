@@ -1,12 +1,12 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { createError, defineEventHandler, readBody } from 'h3';
 import { z } from 'zod';
 import { pool } from '../../db';
 import { getReadCompanyId } from '../../utils/organizationReadScope';
 import { saveSalesWorkflow } from '../../utils/sales-workflow';
-import { billingPreferenceRoles } from '../../../apps/erp/server/features/erp/billing/billing-preferences';
 export default defineEventHandler(async event => {
-    const companyId = await getReadCompanyId(event), session = await requireAuthSession(event);
-    if (!billingPreferenceRoles.includes(session.data.role)) throw createError({ statusCode: 403, statusMessage: 'Only administrators, managers and accountants can change the sales workflow.' });
+    const companyId = await getReadCompanyId(event);
+    await requireSalesAction(event, companyId, 'manageErpWorkflows');
     const parsed = z.object({ includeInvoicing: z.boolean().optional(), includeAfterSales: z.boolean().optional() })
         .strict().refine(value => value.includeInvoicing !== undefined || value.includeAfterSales !== undefined)
         .safeParse(await readBody(event));

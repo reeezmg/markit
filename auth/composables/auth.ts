@@ -8,6 +8,7 @@ export const authLogin = async (email: string, password: string) => {
         body: { email, password },
         credentials: 'include',
     });
+    if (import.meta.client) clearOfflineTill();
     await useAuth().updateSession();
     return res;
 };
@@ -49,9 +50,15 @@ export const authLogout = async () => {
         method: 'POST',
 
     });
+    if (import.meta.client) clearOfflineTill();
     await useAuth().updateSession();
     await navigateTo('/');
 };
+
+function clearOfflineTill() {
+    try { localStorage.removeItem('storetools:offline-till'); }
+    catch { /* Browser storage may be unavailable. */ }
+}
 
 export const checkEmailExist = async (email: string) => {
     const config = useRuntimeConfig();

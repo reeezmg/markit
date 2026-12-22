@@ -51,17 +51,58 @@ test('settings tabs and preference editors preserve company context', async () =
     const route = reactive({ path: '/erp/settings', query: { entryCompany: 'branch-a', section: 'printer' } as Record<string, string> });
     const locations: any[] = [];
     const scope = { companyId: ref('branch-a'), companies: ref([{ id: 'branch-a' }, { id: 'branch-b' }]) };
-    const vm = await setup('apps/erp/features/erp/settings/components/SalesSettingsPage.vue', { useSettingsCompany: async () => ({ scope }), useRoute: () => route, useRouter: () => ({ replace: async (to: any) => { locations.push(to); } }) }, 'links,section,selectCompany,preference,billingOpen,quoteOpen');
+    const access = () => true;
+    const vm = await setup('apps/erp/features/erp/settings/components/SalesSettingsPage.vue', {
+        useSettingsCompany: async () => ({ scope }), useErpAccess: async () => access,
+        useRoute: () => route, useRouter: () => ({ replace: async (to: any) => { locations.push(to); } }),
+    }, 'links,section,selectCompany,preference,billingOpen,quoteOpen');
     assert.equal(vm.section.value, 'printer');
     assert.ok(vm.links.value.every((link: any) => link.to.query.entryCompany === 'branch-a'));
     await vm.selectCompany('branch-b'); assert.equal(locations[0].query.section, 'printer'); assert.equal(locations[0].query.entryCompany, 'branch-b');
     await vm.selectCompany('unrelated'); assert.equal(locations.length, 1);
     vm.preference.value = 'invoice'; assert.equal(vm.billingOpen.value, true); assert.equal(vm.quoteOpen.value, false);
     vm.preference.value = 'sales-order'; assert.equal(vm.quoteOpen.value, true);
+    route.query.section = 'sales-access';
+    assert.ok(!vm.links.value.some((link: any) => link.label === 'Staff access'));
     route.query.section = 'invalid'; assert.equal(vm.section.value, 'accounts');
 });
+test('Main Settings exposes Staff access only for an admin of the selected branch', async () => {
+    const route = reactive({ path: '/settings/staff-access', query: { entryCompany: 'branch-a' } });
+    const grant = ref({ companyId: 'branch-a', canManage: true });
+    const requests: unknown[] = [];
+    const scope = { ready: Promise.resolve(), companyId: ref('head'), companies: ref([{ id: 'branch-a' }, { id: 'branch-b' }]),
+        auth: { session: ref({ id: 'administrator' }) } };
+    const vm = await setup('pages/settings.vue', {
+        definePageMeta: () => {}, useCompanyScope: () => scope,
+        useRoute: () => route, useRouter: () => ({ push: () => {} }),
+        useFetch: async () => ({ data: ref({ parentCompanyId: null }) }),
+        useRequestFetch: () => async (path: string, options: unknown) => { requests.push({ path, options }); return grant.value; },
+        useAsyncData: async (_key: unknown, load: () => Promise<unknown>) => { await load(); return { data: grant }; },
+    }, 'links');
+    const staffLink = () => vm.links.value[0].find((link: any) => link.label === 'Staff access');
+    assert.deepEqual(staffLink()?.to, { path: '/settings/staff-access', query: { entryCompany: 'branch-a' } });
+    assert.deepEqual(requests, [{ path: '/api/erp-sales-access', options: { headers: { 'x-company-id': 'branch-a' } } }]);
+    route.query.entryCompany = 'branch-b';
+    assert.equal(staffLink(), undefined, 'The previous branch grant cannot unlock the new branch');
+    grant.value = { companyId: 'branch-b', canManage: false };
+    assert.equal(staffLink(), undefined, 'A non-admin cannot see the link');
+});
+test('The previous ERP Staff access URL redirects with its branch and fragment', async () => {
+    const redirects: any[] = [];
+    let guard!: (to: any) => unknown;
+    const oldRoute = { query: { section: 'sales-access', entryCompany: 'branch-a' }, hash: '#roles' };
+    const destination = { path: '/settings/staff-access', query: { entryCompany: 'branch-a' }, hash: '#roles', replace: true };
+    await setup('apps/erp/pages/erp/settings.vue', {
+        useRoute: () => oldRoute,
+        onBeforeRouteUpdate: (callback: any) => { guard = callback; },
+        navigateTo: (to: any) => redirects.push(to),
+    }, '');
+    assert.deepEqual(redirects, [destination]);
+    assert.equal(guard({ query: { section: 'accounts' } }), undefined);
+    assert.deepEqual(guard(oldRoute), destination);
+});
 test('new Sales settings route, reused editors and navigation compile', () => {
-    for (const file of ['apps/erp/features/erp/settings/components/SalesSettingsPage.vue', 'apps/erp/features/erp/settings/components/SalesWorkflowSettings.vue', 'apps/erp/features/erp/settings/components/SalesAccountSettings.vue', 'pages/settings/branches.vue', 'apps/erp/pages/erp/settings.vue', 'apps/erp/pages/erp.vue', 'layouts/default.vue', 'apps/erp/features/erp/settings/components/ErpPrinterSettings.vue', 'apps/erp/features/erp/settings/components/ErpNumberingSettings.vue']) {
+    for (const file of ['apps/erp/features/erp/settings/components/SalesSettingsPage.vue', 'apps/erp/features/erp/settings/components/SalesWorkflowSettings.vue', 'apps/erp/features/erp/settings/components/SalesAccountSettings.vue', 'pages/settings/branches.vue', 'pages/settings.vue', 'pages/settings/staff-access.vue', 'features/settings/staff-access/components/SalesAccessSettings.vue', 'apps/erp/pages/erp/settings.vue', 'apps/erp/pages/erp.vue', 'layouts/default.vue', 'apps/erp/features/erp/settings/components/ErpPrinterSettings.vue', 'apps/erp/features/erp/settings/components/ErpNumberingSettings.vue']) {
         const { descriptor, errors } = parse(readFileSync(file, 'utf8'), { filename: file }); assert.deepEqual(errors, []);
         const script = descriptor.scriptSetup ? compileScript(descriptor, { id: file }) : null;
         const template = compileTemplate({ source: descriptor.template!.content, filename: file, id: file, compilerOptions: { bindingMetadata: script?.bindings } });

@@ -2,12 +2,28 @@
 
 These guides describe defaults for new features and changes to existing pages. The app's business guides describe its current behavior. Use the relevant standard alongside the owning business guide and source.
 
+For the complete sequence from a requested workflow through branch setup and testing, use the [Storetools App Builder Guide](../apps/APP-BUILDER.md).
+
+Rentals is the Storetools design reference. Use `/rentals` for the table, list-to-detail view and Preference drawer. Use `/rentals/new` for the form, searchable record picker, keyboard input table, notes, totals and left-aligned Save or Pay now action. Follow the reference layout with the owning app's data and actions. [Rentals table](../../apps/rentals/features/rentals/index/components/RentalSales.vue) · [Rental billing form](../../apps/rentals/features/rentals/new/components/RentalCheckout.vue)
+
 | Task | Read |
 |---|---|
 | Table, filters, sorting, pagination, row expansion, detail tabs or preference drawer | [Tables and preferences](TABLES.md) |
 | Add/edit screen, dynamic fields, editable line items, drafts or Save | [Form pages](FORMS.md) |
-| Buttons, inputs, layout or feedback | [UI controls](CONTROLS.md) |
+| Buttons, inputs, app navigation, layout or feedback | [UI controls](CONTROLS.md) |
 | API, concurrency, ZenStack, SQL or transactions | [Backend and data access](BACKEND.md) |
+
+## Start from a page recipe
+
+| Page being built | Build from |
+|---|---|
+| Read-only or operational list | [Table layout and component settings](TABLES.md#layout-and-component-settings) and [list data and event rules](TABLES.md#list-data-and-event-rules) |
+| Record browser with side detail | [Row interaction and split panel](TABLES.md#row-interaction) and [saved view state](TABLES.md#where-state-belongs) |
+| Create, edit or checkout form | [Card order and field bindings](FORMS.md#page-and-card-order), [editable grid](FORMS.md#editable-input-table) and [submit and receipt actions](FORMS.md#save-and-receipt-actions) |
+| Branch preferences from a table | [Drawer layout, fields and save behavior](TABLES.md#preference-drawer) |
+| Searchable customer or item input | [Lookup state and menu anatomy](CONTROLS.md#lookup-state-and-menu-anatomy) |
+
+Each recipe links to the implementation and specifies classes, component props, relevant states, and when to include conditional sections. Use the [table](TABLES.md#table-acceptance-checks) or [form](FORMS.md#form-acceptance-checks) acceptance checks for the segments you change. During visual verification, compare a desktop and a narrow phone layout, then exercise the related keyboard and error states.
 
 ## Agent workflow
 

@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
     const existingRes = await client.query(
       `
-      SELECT user_id, created_at
+      SELECT user_id, created_at, type
       FROM user_ledger_entries
       WHERE id = $1
         AND company_id = $2
@@ -40,6 +40,9 @@ export default defineEventHandler(async (event) => {
     if (!existingRes.rowCount) throw createError({ statusCode: 404, statusMessage: 'Manual credit row not found' })
     const oldUserId = existingRes.rows[0].user_id
     if (body.userId !== oldUserId) throw createError({ statusCode: 400, statusMessage: 'Staff member cannot be changed on an existing credit entry' })
+    if (type !== existingRes.rows[0].type) {
+      throw createError({ statusCode: 409, statusMessage: 'Record or remove a repayment through the staff credit actions.' })
+    }
     const originalDate = new Date(existingRes.rows[0].created_at)
     if (originalDate.toISOString().slice(0, 10) === when.toISOString().slice(0, 10)) when = originalDate
 

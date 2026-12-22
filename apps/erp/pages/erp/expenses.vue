@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const accountingScope = useCompanyScope('form');
+const allows = await useErpAccess(accountingScope);
 import { ref } from 'vue'
 import ExpenseForm from '~/apps/erp/features/erp/expenses/shared/components/ExpenseForm.vue'
 import ExpenseQuickAdd from '~/apps/erp/features/erp/expenses/shared/components/ExpenseQuickAdd.vue'
@@ -48,12 +50,16 @@ const saveExpense = async (form: any) => {
     <div class="flex items-center justify-between gap-3"><CompanyFormField toolbar /></div>
     <div>
       <ExpenseList
+        :allow-action="allows"
         @edit="openForm"
         @delete="deleteExpenseRow"
       >
         <!-- Inline quick-add bar renders below the KPI summary cards -->
         <template #quick-add>
           <ExpenseQuickAdd
+            v-if="allows('viewExpenses') && allows('createExpenses')"
+            :can-settle="allows('settleExpenses')"
+            :can-manage-categories="allows('manageExpenseCategories')"
             ref="quickAddRef"
             :loading="creating"
             @create="addExpense"
@@ -64,6 +70,8 @@ const saveExpense = async (form: any) => {
       <UModal v-model="showForm">
         <ExpenseForm
           :expense="selectedExpense"
+          :can-settle="allows('settleExpenses', selectedExpense?.companyId)"
+          :can-manage-categories="allows('manageExpenseCategories', selectedExpense?.companyId)"
           :loading="updating"
           submit-label="Update"
           @save="saveExpense"

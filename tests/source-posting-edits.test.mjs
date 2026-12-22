@@ -104,3 +104,115 @@ try{
  try{if(connected)await db.query('ROLLBACK');}finally{await db.end();}
 }
 });
+
+test('expense rebuilds retain the saved party and distributor dimension', {
+ skip: connectionString ? false : 'Set SOURCE_POSTING_TEST_DATABASE_URL to run the read-only PostgreSQL check',
+}, async () => {
+ const migration=readFileSync('prisma/migrations/20261221130000_expense_posting_party/migration.sql','utf8');
+ const probe=migration.slice(migration.indexOf('DO $expense_posting$'))
+  .replace('EXECUTE definition;', "RAISE NOTICE '%',definition;");
+ assert.ok(probe.startsWith('DO $expense_posting$') && !probe.includes('EXECUTE'));
+ const literal=value=>"convert_from(decode('"+Buffer.from(value).toString('hex')+"','hex'),'UTF8')";
+ const db=new Client({connectionString,connectionTimeoutMillis:5000,query_timeout:15000});
+ const notices=[];
+ db.on('notice',notice=>notices.push(notice.message));
+ await db.connect();
+ try {
+  await db.query('BEGIN READ ONLY');
+  await db.query(probe);
+  const updated=notices.pop();
+  // A previously installed patch is a no-op. Verify its stored text in that case.
+  const definition=updated ?? (await db.query(
+   "SELECT pg_get_functiondef('accountant_v2_sync_erp(text,text,text,boolean)'::regprocedure) AS definition"
+  )).rows[0].definition;
+  assert.match(definition,/source_parties,distributor_id,updated_at\)/);
+  assert.match(definition,/parties,parties->'distributor'->>'id',now\(\)/);
+  assert.match(definition,/distributor_id=EXCLUDED.distributor_id/);
+  assert.match(definition,/expense-posting-party-v1/);
+  assert.match(definition,/WHERE accountant_v2_manual_journal_lines.company_id=EXCLUDED.company_id/);
+
+  const helper=migration.split('$parties$')[1].replace('RETURN result;', "RAISE NOTICE '%',result;");
+  assert.ok(helper && !helper.includes('RETURN result;'));
+  async function tags(company,kind,doc,previous={}) {
+   const parameters=[
+    `c text:=${literal(company)};`, `kind text:=${literal(kind)};`,
+    `doc jsonb:=${literal(JSON.stringify(doc))}::jsonb;`,
+    `previous jsonb:=${literal(JSON.stringify(previous))}::jsonb;`,
+   ].join('\n');
+   await db.query(`DO $fixture$ ${helper.replace('DECLARE', 'DECLARE\n'+parameters)} $fixture$;`);
+   return JSON.parse(notices.pop());
+  }
+  // Supply labels as saved snapshots, then exercise a real company lookup when
+  // that role exists in the database. The query returns IDs to the test only.
+  const linked=await db.query(`
+   (SELECT 'client' AS role,company_id,client_id AS id FROM company_clients LIMIT 1)
+   UNION ALL (SELECT 'distributor',company_id,distributor_id FROM distributor_companies LIMIT 1)
+   UNION ALL (SELECT 'user',company_id,user_id FROM company_users LIMIT 1)
+  `);
+  for(const [role,field] of [['client','client_id'],['distributor','distributor_id'],['user','from_id']]) {
+   const existing=linked.rows.find(row=>row.role===role);
+   const id=existing?.id ?? 'fixture-party';
+   const company=existing?.company_id ?? 'fixture-company';
+   const saved={[role]:{id,name:'Saved label'}};
+   assert.deepEqual(await tags(company,'EXPENSE',{[field]:id},saved),saved);
+   if(existing) {
+    const resolved=await tags(company,'EXPENSE',{[field]:id});
+    assert.equal(resolved[role].id,id);
+    assert.deepEqual(Object.keys(resolved),[role]);
+   }
+   assert.deepEqual(await tags(company,'EXPENSE',{},saved),{});
+  }
+  const client={client:{id:'client',name:'Customer'}};
+  assert.deepEqual(await tags('fixture-company','BILL',{client_id:'client',distributor_id:'ignore'},client),client);
+ } finally {
+  await db.query('ROLLBACK');
+  await db.end();
+ }
+});
+
+test('Receive / Pay projects the investor from the cash or bank journal line', {
+ skip: connectionString ? false : 'Set SOURCE_POSTING_TEST_DATABASE_URL to run the read-only PostgreSQL check',
+}, async () => {
+ const base=readFileSync('prisma/migrations/20261201120000_accountant_money_sources/migration.sql','utf8').replaceAll('\r\n','\n');
+ const start=base.indexOf('CREATE FUNCTION accountant_v2_sync_money_source(');
+ const end=base.indexOf('END;\n$$;',start);
+ assert.ok(start>=0&&end>start);
+ const migration=readFileSync('prisma/migrations/20261221140000_money_source_investor_party/migration.sql','utf8');
+ const literal=value=>"convert_from(decode('"+Buffer.from(value).toString('hex')+"','hex'),'UTF8')";
+ const probe=migration.replace(/^  definition text := .*;$/m,`  definition text := ${literal(base.slice(start,end+8))};`)
+   .replace('EXECUTE definition;', "RAISE NOTICE '%',definition;");
+ assert.ok(!probe.includes('EXECUTE') && !probe.includes('pg_get_functiondef'));
+ const db=new Client({connectionString,connectionTimeoutMillis:5000,query_timeout:15000});
+ const notices=[];
+ db.on('notice',notice=>notices.push(notice.message));
+ await db.connect();
+ try {
+  await db.query('BEGIN READ ONLY');
+  await db.query(probe);
+  const projected=notices.pop();
+  assert.match(projected,/money-source-investor-party-v1/);
+  assert.match(projected,/party_kind=EXCLUDED.party_kind/);
+  assert.match(projected,/party_id=EXCLUDED.party_id/);
+  const partyStart=projected.indexOf('  IF m.distributor_id IS NOT NULL THEN');
+  const partyEnd=projected.indexOf('  INSERT INTO accountant_v2_money_sources',partyStart);
+  assert.ok(partyStart>=0&&partyEnd>partyStart);
+  const cases=[
+   [{investor:{id:'i',name:'Investor'}},['investor','i','Investor']],
+   [{investor:{id:'i',name:'Investor'},user:{id:'u',name:'User'}},['user','u','User']],
+   [{client:{id:'c',name:'Client'}},['client','c','Client']],
+   [{investor:{name:'Incomplete'}},[null,null,null]],
+  ];
+  for(const [tags,expected] of cases) {
+   await db.query(`DO $fixture$ DECLARE m record; j record; v_kind text; v_person_id text; v_name text;
+    BEGIN
+      SELECT NULL::text AS distributor_id,NULL::text AS party_id,${literal(JSON.stringify(tags))}::jsonb AS source_parties INTO m;
+      ${projected.slice(partyStart,partyEnd)}
+      RAISE NOTICE '%',jsonb_build_array(v_kind,v_person_id,v_name);
+    END $fixture$;`);
+   assert.deepEqual(JSON.parse(notices.pop()),expected);
+  }
+ } finally {
+  await db.query('ROLLBACK');
+  await db.end();
+ }
+});

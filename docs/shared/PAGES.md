@@ -30,6 +30,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | `/settings/products` | [pages/settings/products.vue](<../../pages/settings/products.vue>) | [settings/products](<../../features/settings/products/README.md>) | Screen / redirect |
 | `/settings/requests` | [pages/settings/requests.vue](<../../pages/settings/requests.vue>) | [settings/requests](<../../features/settings/requests/README.md>) | Screen / redirect |
 | `/settings/sidebar` | [pages/settings/sidebar.vue](<../../pages/settings/sidebar.vue>) | [settings/sidebar](<../../features/settings/sidebar/README.md>) | Screen / redirect |
+| `/settings/staff-access` | [pages/settings/staff-access.vue](<../../pages/settings/staff-access.vue>) | [settings/staff-access](<../../features/settings/staff-access/README.md>) | Screen / redirect |
 | `/settings/store` | [pages/settings/store.vue](<../../pages/settings/store.vue>) | [settings/store](<../../features/settings/store/README.md>) | Screen / redirect |
 | `/storelanding` | [pages/storelanding.vue](<../../pages/storelanding.vue>) | [storelanding/index](<../../features/storelanding/index/README.md>) | Screen / redirect |
 | `/terms` | [pages/terms.vue](<../../pages/terms.vue>) | [terms/index](<../../features/terms/index/README.md>) | Screen / redirect |

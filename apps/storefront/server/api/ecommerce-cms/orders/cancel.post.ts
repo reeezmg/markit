@@ -74,6 +74,7 @@ export default defineEventHandler(async (event) => {
   try {
     await client.query('BEGIN')
     const result = await cancelEcommOrder(client, companyId, orderId, {
+      actorId: session.data.id,
       source: 'seller',
       note: body?.reason?.trim()
         ? `Cancelled by seller — ${body.reason.trim()}`

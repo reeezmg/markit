@@ -1,6 +1,6 @@
 # Storetools internal apps
 
-**Looking for a feature? Start with [Master contents and keyword lookup](<../ARCH-INDEX.md>).** This README explains app terminology, organization and maintenance.
+**Looking for a feature? Start with [Master contents and keyword lookup](<../ARCH-INDEX.md>).** To build or change an app, start with the [Storetools App Builder Guide](APP-BUILDER.md).
 
 Here, **app** means a module inside `storetools/apps/`, built into the Storetools Nuxt host. When a user says **build a new app**, default to a new Storetools app; do not create an Ionic/Capacitor/mobile project or a separately deployed service unless explicitly requested.
 
@@ -12,6 +12,7 @@ Here, **app** means a module inside `storetools/apps/`, built into the Storetool
 | CRM | [CRM](crm/README.md) | [apps/crm](../../apps/crm/README.md) |
 | Storefront (Storetools sidebar tab) | [Storefront](storefront/README.md) | [apps/storefront](../../apps/storefront/README.md) |
 | Connect | [Connect](connect/README.md) | [apps/connect](../../apps/connect/README.md) |
+| Rentals | [Rentals](rentals/README.md) | [apps/rentals](../../apps/rentals/) |
 
 Shared settings, clients, users, companies, login and registration are indexed separately in [shared features](<../shared/README.md>). Shared entry points may open an app-owned page; they do not duplicate its implementation.
 
@@ -24,11 +25,15 @@ Shared settings, clients, users, companies, login and registration are indexed s
 
 ## Add a new internal app
 
-Each app README links its generated `PAGES.md` for that app's routes and owned API handlers. The [shared page/API index](<../shared/PAGES.md>) covers host routes and shared/authentication handlers. `npm run docs:pages` regenerates all of these from the same source inventory; `npm run docs:pages:check` detects stale indexes. Keep business topics in the app folder and generated dependency details in the linked feature guides.
+Follow the [Storetools App Builder Guide](APP-BUILDER.md) from the initial workflow through layer and route registration, implementation, branch setup, and verification.
 
-Use the existing [layer contract](../../apps/README.md) and [organization guide](<../architecture/ORGANIZATION.md>): place source in `storetools/apps/<app>/`, register its local Nuxt layer in the host config, and add navigation using the existing shared sidebar contracts. Reuse shared identity, company scope and server authorization. Layer registration alone does not grant access or make the app visible in the sidebar.
+### Register staff access and sidebar settings
 
-Add `storetools/docs/apps/<app>/README.md` and relevant topic files, link them here and in the master index, and maintain generated page guides when source relationships change. Do not create a separate package, mobile shell, authentication system or database merely because the feature is called an app.
+Use the [manifest, grants and sidebar checklist](APP-BUILDER.md#4-register-staff-access-and-sidebar-settings).
+
+### Apply required branch data changes
+
+Use the [branch rollout procedure](APP-BUILDER.md#5-apply-required-branch-data-changes) for Sidebar, Staff access, Finance accounts and app mappings.
 
 ## Distinguish other projects
 
@@ -55,4 +60,4 @@ apps/erp/
   PAGES.md                Generated source inventory
 ```
 
-Each sidebar group in all six apps has a README listing its current screen labels, URLs, source entries and detailed guides. Use the actual menu catalogs in `utils/sidebar-menu.ts` and their imports to maintain this structure. Do not create duplicate folders for flattened plan-specific shortcuts. Keep non-sidebar workflows explicitly labelled and preserve their actual source ownership.
+Use the actual menu catalogs in `utils/sidebar-menu.ts` and their imports to maintain sidebar group READMEs. Do not create duplicate folders for flattened plan-specific shortcuts. Keep non-sidebar workflows explicitly labelled and preserve their actual source ownership.

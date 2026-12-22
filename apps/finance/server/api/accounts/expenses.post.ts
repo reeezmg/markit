@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { expenseTaxAmounts } from '~/apps/erp/features/erp/expenses/shared/utils/expense-tax';
 import { requireRequestCompanyId } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, readBody, createError } from 'h3'
@@ -23,6 +24,8 @@ export default defineEventHandler(async (event) => {
   const id = crypto.randomUUID()
   const paymentMode = body.paymentMode || 'CASH'
   const status = body.status || 'Pending'
+  if (String(status).toUpperCase() === 'PENDING') await requireSalesAction(event, companyId, 'viewExpenses', 'createExpenses')
+  else await requireSalesAction(event, companyId, 'viewExpenses', 'createExpenses', 'settleExpenses')
   const expenseDate = body.expenseDate || body.date ? new Date(body.expenseDate || body.date) : new Date()
 
   const client = await pool.connect()

@@ -13,6 +13,11 @@ The list uses `apps/erp/features/erp/shared/components/ErpDocumentTable.vue`: su
 search, order-date/status/amount filters, sorts, paging, persisted columns and PDF/Excel.
 Its statuses are the existing SalesOrderStatus values DRAFT, CONFIRMED, CLOSED, CANCELLED.
 
+The branch access editor grants viewing, creating/editing, status changes,
+deletion, and preference/design management independently. The order writer
+checks status changes against the saved order under its transaction lock.
+Read-only staff can inspect and print saved orders. [Sales order source](<../../../../apps/erp/server/features/erp/sales-orders/sales-orders.ts>)
+
 Add/edit reuse `apps/erp/features/erp/shared/components/QuotesEditor.vue` in sales-order mode: customer and prepared-by search,
 catalogue field priorities, custom lines, tax-inclusive prices/discounts/adjustments,
 order date, expected shipment date, reference, subject, payment terms, delivery method,

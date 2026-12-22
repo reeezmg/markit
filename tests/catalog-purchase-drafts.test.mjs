@@ -14,9 +14,15 @@ function javascript(code) {
   return result.outputText.replace(/^import .*;?\r?\n/gm, '').replace(/export default /, 'return ').replace(/export /g, '')
 }
 function load(file, bindings, tail = '') {
-  return new Function(...Object.keys(bindings), javascript(source(file)) + tail)(...Object.values(bindings))
+  const dependencies = {
+    requireSalesAction: async () => ({ role: 'admin', userId: 'user' }),
+    filterErpCompanies: async (_event, ids) => ids,
+    ...bindings,
+  }
+  return new Function(...Object.keys(dependencies), javascript(source(file)) + tail)(...Object.values(dependencies))
 }
 const links = load('apps/erp/server/features/distributor/shared/purchase-product-links.ts', { createError }, '\nreturn {purchaseProductIds,linkPurchaseProducts}')
+const depreciation = load('apps/rentals/utils/rental-fee-depreciation.ts', {}, '\nreturn {rentalDepreciationDraft,rentalDepreciationDraftResult}')
 const result = rows => ({ rows, rowCount: rows.length })
 
 test('link validation rejects malformed, missing, foreign and reassigned products before writing', async () => {
@@ -150,7 +156,7 @@ test('product readers return saved catalog numbers without changing stock or PO 
   }
 })
 
-async function editor(query = {}, failSave = false) {
+async function editor(query = {}, failSave = false, rentalMode = false) {
   const calls = [], toasts = [], invalidations = []
   const product = { id: 'saved', companyId: 'owner', productNo: 12, purchaseorderId: null, name: 'Shirt', variants: [
     { id: 'variant', variantNo: 18, name: 'Blue', pprice: 20, images: [], items: [{ id: 'item', qty: 2, initialQty: 5 }] },
@@ -167,7 +173,13 @@ async function editor(query = {}, failSave = false) {
       if (url === '/api/purchaseorder/po') return structuredClone(po)
       if (url === '/api/products/category-tax') return null
       if (url === '/api/products/save-batch') {
-        if (failSave) throw { data: { statusMessage: 'A product was linked elsewhere' } }
+        if (typeof failSave === 'function' ? failSave() : failSave) throw { data: { statusMessage: 'A product was linked elsewhere' } }
+        if (options.body.rental) {
+          const products = structuredClone(options.body.products)
+          const rentalLabels = products.flatMap(p => p.variants.flatMap(v => v.items.flatMap(item =>
+            Array.from({ length: item.qty }, (_, index) => ({ itemId: item.id, barcode: item.id + '-' + index, fee: p.rental.fee })))))
+          return { products, rentalLabels }
+        }
         if (options.body.poId) po.products = [structuredClone(product)]
         return { success: true, poId: 'po', products: [] }
       }
@@ -176,6 +188,7 @@ async function editor(query = {}, failSave = false) {
     },
   }
   const bindings = { ref, computed, reactive, watch, nextTick, onMounted: () => {}, onBeforeUnmount: () => {},
+    defineProps: () => ({ rentalMode }), clearNuxtData: () => {}, maxRentalPieces: 50, ...depreciation,
     useCompanyScope: () => company, usePrint: () => ({ printLabel() {} }), useRouter: () => ({}), useRoute: () => route,
     useToast: () => ({ add: t => toasts.push(t) }), useOrganizationActions: () => ({ selectOwnerAndReload: async () => true }),
     useProductDraft: () => draft, useModelCache: () => ({ invalidateModels: async (...models) => invalidations.push(models) }),
@@ -186,7 +199,7 @@ async function editor(query = {}, failSave = false) {
   const fn = Object.getPrototypeOf(async function () {}).constructor
   const scope = effectScope()
   const ready = scope.run(() => new fn(...Object.keys(bindings), javascript(code) + `
-    return {addExistingProduct,onDraftProductDeleted,tableProducts,existingProducts,stagedProducts,handleSaveWithPO,handleSaveEditedPurchaseOrder,handleAdd,name,category,variants,editPurchaseOrder,selectingExisting,isSave,productIsService,createValue,applyDraftToForm,persistDraftForm};
+    return {addExistingProduct,onDraftProductDeleted,tableProducts,existingProducts,stagedProducts,handleSaveWithPO,handleSaveEditedPurchaseOrder,handleSaveNoPO,handleAdd,name,category,variants,editPurchaseOrder,selectingExisting,isSave,productIsService,createValue,applyDraftToForm,persistDraftForm,rentalFee,rentalDeposit,rentalDepreciation,barcodes};
   `)(...Object.values(bindings)))
   const page = await ready
   draft.isReady.value = true
@@ -253,6 +266,39 @@ test('service products reuse normal product drafts and staging without a separat
   assert.equal(e.page.stagedProducts.value[0].isServiceProduct, true)
   assert.equal(e.page.stagedProducts.value[0].variants[0].items[0].qty, 2)
   assert.ok(!e.calls.some(c => /save|create|update/.test(c.url)), 'Adding still stages until normal Save')
+  e.stop()
+})
+
+test('Rentals stages products in the shared editor and previews the returned labels only after Save', async () => {
+  let attempts = 0
+  const e = await editor({}, () => attempts++ === 0, true)
+  for (const [index, fee] of [250, 400].entries()) {
+    e.page.createValue({ name: 'Dress ' + index, category: { id: 'category', name: 'Dresses' } })
+    e.page.rentalFee.value = fee
+    e.page.rentalDeposit.value = 500
+    if (index === 0) e.page.rentalDepreciation.value = { mode: 'percent', amount: 5, minimumFee: 100 }
+    e.page.variants.value = [{ id: 'variant-' + index, name: 'Red', sprice: 500, dprice: 500, pprice: 200,
+      items: [{ id: 'item-' + index, size: 'M', qty: index + 1 }], images: [] }]
+    await e.page.handleAdd({ preventDefault() {} })
+  }
+  assert.equal(e.page.stagedProducts.value.length, 2)
+  assert.ok(!e.calls.some(call => call.url === '/api/products/save-batch'))
+  assert.deepEqual(e.page.barcodes.value, [])
+
+  await e.page.handleSaveNoPO()
+  assert.equal(e.page.stagedProducts.value.length, 2)
+  assert.deepEqual(e.page.barcodes.value, [])
+  await e.page.handleSaveNoPO()
+  const saves = e.calls.filter(call => call.url === '/api/products/save-batch')
+  assert.equal(saves.length, 2)
+  assert.deepEqual(saves[0].body, saves[1].body)
+  assert.deepEqual(saves[1].body.products.map(product => product.rental), [
+    { fee: 250, deposit: 500, depreciation: { mode: 'percent', amount: 5, minimumFee: 100 } }, { fee: 400, deposit: 500 },
+  ])
+  assert.equal('barcode' in saves[1].body.rental, false)
+  assert.equal(e.page.stagedProducts.value.length, 0)
+  assert.deepEqual(e.page.barcodes.value.map(label => label.barcode), ['item-0-0', 'item-1-0', 'item-1-1'])
+  assert.deepEqual(e.page.barcodes.value.map(label => label.sprice), [250, 400, 400])
   e.stop()
 })
 

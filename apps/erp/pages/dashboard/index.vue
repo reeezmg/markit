@@ -1,6 +1,18 @@
 <template>
   <UDashboardPanelContent>
-    <div class="p-6 space-y-6">
+    <UAlert v-if="!allows('viewDashboard')" color="red" title="Dashboard access is required for this branch." />
+    <div v-else-if="!showDetail" class="p-6">
+      <h1 class="mb-4 text-2xl font-bold">Store Overview</h1>
+      <UAlert v-if="summaryError" color="red" title="Could not load the dashboard" :description="summaryError.message" />
+      <div v-else-if="summary" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <UCard v-for="metric in summaryMetrics" :key="metric.label">
+          <p class="text-sm text-gray-500">{{ metric.label }}</p>
+          <p class="text-lg font-semibold">{{ metric.value }}</p>
+        </UCard>
+      </div>
+      <p v-else class="text-sm text-gray-500">Loading overview…</p>
+    </div>
+    <div v-else class="p-6 space-y-6">
 
       <!-- ── Header ────────────────────────────────────────────── -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -18,6 +30,7 @@
             @click="handleRefresh"
           />
           <UButton
+            v-if="allows('viewDailyReport')"
             icon="i-heroicons-document-chart-bar"
             variant="soft"
             color="gray"
@@ -27,6 +40,7 @@
             Reports
           </UButton>
           <UButton
+            v-if="allows('payNow') || allows('issueInvoice')"
             icon="i-heroicons-plus"
             color="primary"
             size="sm"
@@ -435,7 +449,24 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useCompanyDashboard } from '@/lib/api/useDashboardData'
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope();
+const allows = await useErpAccess(companyScope)
+const showDetail = computed(() => allows.sales() === 'branch' && allows('viewOnlineSales') &&
+  allows('viewProducts') && allows('viewStock') && allows('viewExpenses'))
+const { data: summary, error: summaryError } = await useAsyncData(
+  `erp-dashboard-summary:${companyScope.companyId.value}`,
+  () => allows('viewDashboard') && !showDetail.value
+    ? companyScope.fetch<{ totalSales: number; totalExpenses: number; totalTax: number; totalItems: number }>('/api/report/dashboard')
+    : Promise.resolve(null),
+  { watch: [companyScope.companyId, () => allows('viewDashboard'), showDetail] },
+)
+const summaryMetrics = computed(() => summary.value ? [
+  { label: 'Paid sales', value: formatCompact(summary.value.totalSales) },
+  { label: 'Expenses', value: formatCompact(summary.value.totalExpenses) },
+  { label: 'Tax', value: formatCompact(summary.value.totalTax) },
+  { label: 'Stock items', value: summary.value.totalItems.toLocaleString('en-IN') },
+] : [])
 
 onMounted(() => {
   useEChartsSetup()

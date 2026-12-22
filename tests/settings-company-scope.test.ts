@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { ref } from 'vue';
+import { createSSRApp, getCurrentInstance, h, ref } from 'vue';
+import { renderToString } from '@vue/server-renderer';
+import { useErpAccess } from '../apps/erp/features/erp/shared/composables/useErpAccess';
 
 function harness(target: string, active = 'head') {
   const calls: any[] = [];
@@ -63,4 +65,46 @@ test('failed settings refresh rejects instead of reporting a successful save', a
   h.scope.refreshSettings = async () => { throw new Error('Refresh rejected'); };
   await assert.rejects(settings.updatePrefixes({ billPrefix: 'B' }), /Refresh rejected/);
   assert.equal(h.auth.session.value.billPrefix, 'HEAD');
+});
+
+test('ERP Settings registers the permission query during SSR setup and waits for the selected branch', async t => {
+    const companyId = ref('head');
+    const calls: string[] = [];
+    let resolveBranch!: () => void;
+    const ready = new Promise<void>(resolve => { resolveBranch = resolve; });
+    const globals = globalThis as any;
+    const originalUseAsyncData = globals.useAsyncData;
+    globals.useAsyncData = (_key: string, fetchAccess: () => Promise<unknown>) => {
+        assert.ok(getCurrentInstance(), 'Nuxt data composables must register inside Vue setup');
+        return fetchAccess().then(data => ({ data: ref(data) }));
+    };
+    t.after(() => { globals.useAsyncData = originalUseAsyncData; });
+
+    const scope = {
+        companyId, readIds: ref(['head']), ready,
+        async fetch<T>(url: string): Promise<T> {
+            assert.equal(url, '/api/erp-sales-access');
+            calls.push(companyId.value);
+            return { companies: [{ id: companyId.value, sales: 'branch', actions: ['manageErpAccounts'], canManage: true }] } as T;
+        },
+    };
+    const app = createSSRApp({
+        async setup() {
+            const access = await useErpAccess(scope);
+            return () => h('nav', [
+                access('manageErpAccounts') ? h('a', { href: '/erp/settings?section=accounts' }, 'Accounts') : null,
+                access.manage() ? h('a', { href: '/settings/staff-access' }, 'Staff access') : null,
+            ]);
+        },
+    });
+    const rendered = renderToString(app);
+    assert.deepEqual(calls, []);
+    companyId.value = 'branch';
+    scope.readIds.value = ['branch'];
+    resolveBranch();
+
+    const html = await rendered;
+    assert.match(html, /section=accounts/);
+    assert.match(html, /\/settings\/staff-access/);
+    assert.deepEqual(calls, ['branch']);
 });

@@ -116,7 +116,11 @@ function invoiceFixture(job: any) {
     if (sql.includes('FROM accountant_v2_erp_settings')) return result([{ company_id: 'company' }])
     if (sql.includes('FROM items i') && sql.includes('FOR UPDATE OF i')) return result([{ id: args[2], category_id: null }])
     if (sql.includes('RETURNING invoice_number')) return result([{ invoice_number: 12, created_at: '2026-10-30' }])
-    if (sql.includes('INSERT INTO entries')) { entries.push(...JSON.parse(args[0])); return result() }
+    if (sql.includes('INSERT INTO entries')) {
+      const added = JSON.parse(args[0])
+      entries.push(...added)
+      return result(added.map((entry: any) => ({ item_id: entry.item?.connect.id, qty: entry.qty, return: !!entry.return })))
+    }
     if (sql.startsWith('SELECT item_id, qty, return')) return result(entries.map(e => ({ item_id: e.item?.connect.id, qty: e.qty, return: false })))
     if (sql.startsWith('SELECT id FROM items')) return result(args[0].map((id: string) => ({ id })))
     if (sql.includes('UPDATE items i')) { args[0].forEach((id: string, i: number) => stock[id] = (stock[id] || 0) + args[1][i]); return result() }

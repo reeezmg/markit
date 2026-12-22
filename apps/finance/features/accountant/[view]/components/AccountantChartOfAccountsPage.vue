@@ -7,7 +7,7 @@
       </div>
       <div class="flex gap-2">
         <UButton color="gray" variant="outline" icon="i-heroicons-arrow-path" :loading="loading || ledgerLoading" @click="load">Refresh</UButton>
-        <UButton icon="i-heroicons-plus" @click="openCreate">New account</UButton>
+        <UButton v-if="canFinance('finance.accounts.edit')" icon="i-heroicons-plus" @click="openCreate">New account</UButton>
       </div>
     </div>
     <UAlert v-if="accountsQuery.isError.value" color="red" title="Could not load accounts" :description="accountsQuery.error.value?.message" />
@@ -54,8 +54,8 @@
             <UDropdown :items="downloadActions">
               <UButton color="gray" variant="outline" icon="i-heroicons-arrow-down-tray" :loading="exporting" :disabled="!ledger || ledgerLoading || exporting || ledgerQuery.isError.value" label="Download" />
             </UDropdown>
-            <UButton color="gray" variant="outline" icon="i-heroicons-pencil-square" :disabled="!ledger || ledgerLoading" @click="openEdit(selected)">Edit account</UButton>
-            <UDropdown :items="accountActions">
+            <UButton v-if="canFinance('finance.accounts.edit')" color="gray" variant="outline" icon="i-heroicons-pencil-square" :disabled="!ledger || ledgerLoading" @click="openEdit(selected)">Edit account</UButton>
+            <UDropdown v-if="canFinance('finance.accounts.edit')" :items="accountActions">
               <UButton color="gray" variant="outline" icon="i-heroicons-ellipsis-horizontal" aria-label="Account actions" />
             </UDropdown>
           </div>
@@ -146,7 +146,7 @@
       :ui="{ content: 'max-w-2xl' }"
     >
       <template #body>
-        <form class="space-y-4" @submit.prevent="saveAccount">
+        <form v-if="canFinance('finance.accounts.edit')" class="space-y-4" @submit.prevent="saveAccount">
           <div class="grid gap-4 sm:grid-cols-2">
             <UFormGroup label="Account Type" required>
               <USelectMenu
@@ -279,6 +279,7 @@
 </template>
 
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { computed, reactive, ref, watch } from "vue";
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { refDebounced } from '@vueuse/core';

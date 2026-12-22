@@ -51,9 +51,9 @@ function fixture() {
         accountantTransactionLock: { findFirst: async () => locked ? { lockDate: new Date('2099-01-01'), reason: 'Closed books' } : null },
         accountantManualJournal: {
             count: async () => state.journals.length,
-            create: async ({ data }: any) => { const j = { ...data, id: randomUUID(), deletedAt: null, lines: data.lines.create }; state.journals.push(j); return j; },
+            create: async ({ data }: any) => { const j = { ...data, id: randomUUID(), deletedAt: null, reversals: [], lines: data.lines.create }; state.journals.push(j); return j; },
             findFirst: async ({ where }: any) => state.journals.find(j => matches(j, where)),
-            update: async ({ where, data }: any) => { const j = state.journals.find(j => matches(j, where)); Object.assign(j, data); return j; },
+            update: async ({ where, data }: any) => { const j = state.journals.find(j => matches(j, where)); Object.assign(j, data); for (const e of state.investorEvents.filter(e => e.journal_id === j.id)) e.journal_deleted = j.deletedAt; return j; },
         },
         accountantAudit: { create: async ({ data }: any) => { state.audits.push(data); return data; } },
         $queryRawUnsafe: async (sql: string, companyId: string, id: string) => {
@@ -87,7 +87,7 @@ function fixture() {
                 state.events.push({ id, company_id: companyId, loan_id: args[2], event_date: args[3], kind: args[4], principal: args[5], interest: args[6], fees: args[7], journal_id: args[8], request_id: args[9], details: JSON.parse(args[10]) }); return 1;
             }
             if (sql.includes('INSERT INTO accountant_v2_investor_events')) {
-                state.investorEvents.push({ id, company_id: companyId, investor_id: args[2], event_date: args[3], kind: args[4], amount: args[5], journal_id: args[6], request_id: args[7], reversed_id: args[8], details: JSON.parse(args[9]), journal_status: 'PUBLISHED' }); return 1;
+                state.investorEvents.push({ id, company_id: companyId, investor_id: args[2], event_date: args[3], kind: args[4], amount: args[5], journal_id: args[6], request_id: args[7], reversed_id: args[8], details: JSON.parse(args[9]), journal_status: args[6] ? 'PUBLISHED' : null }); return 1;
             }
             if (sql.includes('UPDATE accountant_v2_loans SET status=')) { state.loans.find(l => l.company_id === companyId && l.id === id).status = args[2]; return 1; }
             if (sql.includes('UPDATE accountant_v2_loans SET investor_id=')) {
@@ -121,7 +121,8 @@ test('loan lifecycle posts balanced due entries, splits repayments, reverses saf
     assert.equal(f.state.journals.length, n, 'due processing and save retries are idempotent');
     const events = f.state.events;
     assert.equal(events.filter(e => e.kind === 'INSTALMENT').length, 3);
-    assert.equal(events.filter(e => e.kind === 'RECLASS').length, events.filter(e => e.kind === 'RECLASS_REVERSAL').length);
+    assert.equal(events.filter(e => e.kind === 'RECLASS').length, 1);
+    assert.equal(events.filter(e => e.kind === 'RECLASS_REVERSAL').length, 0);
     assert.equal(investorTotals(f.state.investorEvents).loan, 1000, 'scheduled principal is not cash repayment');
     for (const j of f.state.journals) assert.equal(j.lines.filter((l: any) => l.side === 'DEBIT').reduce((s: number, l: any) => s + Math.round(l.amount * 100), 0), j.lines.filter((l: any) => l.side === 'CREDIT').reduce((s: number, l: any) => s + Math.round(l.amount * 100), 0));
     const payment = { requestId: randomUUID(), date: '2021-01-01', bankAccountId: 'bank', allocations: [{ number: 1, principal: 100, interest: 10 }], fees: 5 };
@@ -133,13 +134,17 @@ test('loan lifecycle posts balanced due entries, splits repayments, reverses saf
     assert.equal(investorTotals(f.state.investorEvents).loan, 900);
     await assert.rejects(f.dispatch('POST', `/${loan.id}/pay`, { ...payment, fees: 6 }), /different data/);
     await assert.rejects(f.dispatch('POST', `/${loan.id}/pay`, { ...payment, requestId: randomUUID(), allocations: [{ number: 1, principal: 500, interest: 0 }] }), /exceeds/);
+    const beforeRemoval = f.state.journals.length;
     await f.dispatch('POST', `/${loan.id}/reverse-payment`, { requestId: randomUUID(), date: '2021-01-02', eventId: paid.id, reason: 'Wrong payment' });
+    assert.equal(f.state.journals.length, beforeRemoval);
+    assert.ok(f.state.journals.find(j => j.id === paid.journalId).deletedAt);
+    assert.equal(loanPosition(loan.schedule, f.state.events, '2021-01-01').principal, 1000);
     assert.equal(investorTotals(f.state.investorEvents).loan, 1000);
     const position = loanPosition(loan.schedule, f.state.events, '2021-01-02');
     await f.dispatch('POST', `/${loan.id}/pay`, { ...payment, requestId: randomUUID(), date: '2021-01-03', fees: 0, allocations: position.rows.map(r => ({ number: r.number, principal: r.principalDue, interest: r.interestDue })) });
     assert.equal(f.state.loans[0].status, 'CLOSED');
     assert.equal(investorTotals(f.state.investorEvents).loan, 0);
-    const net = (account: string) => f.state.journals.flatMap(j => j.lines).filter(l => l.accountId === account).reduce((s, l) => s + Math.round(l.amount * 100) * (l.side === 'DEBIT' ? 1 : -1), 0);
+    const net = (account: string) => f.state.journals.filter(j => !j.deletedAt).flatMap(j => j.lines).filter(l => l.accountId === account).reduce((s, l) => s + Math.round(l.amount * 100) * (l.side === 'DEBIT' ? 1 : -1), 0);
     assert.equal(net('long'), 0); assert.equal(net('current'), 0);
 });
 
@@ -153,21 +158,59 @@ test('loan list and individual history use unambiguous chronological SQL', async
     assert.equal(typeof detail.events[0].event_date, 'string');
 });
 
-test('early settlement clears liabilities and permanently waives future unearned interest', async () => {
+test('loan maturity rolls forward without reversal journals or zero-value postings', async () => {
+    const f = fixture();
+    const input = f.draft();
+    input.terms = { ...input.terms, annualRate: 0, periods: 18 };
+    const loan = await f.dispatch('POST', '/', input);
+    const events = f.state.events;
+    assert.equal(events.filter(event => event.kind === 'RECLASS').length, 1);
+    assert.equal(events.filter(event => event.kind === 'RECLASS_REVERSAL').length, 0);
+    const instalments = events.filter(event => event.kind === 'INSTALMENT');
+    assert.equal(instalments.length, 18);
+    assert.ok(instalments.slice(0, 6).every(event => event.journal_id));
+    assert.ok(instalments.slice(6).every(event => event.journal_id === null));
+    assert.equal(loanPosition(loan.schedule, events, '2022-01-01').principal, 1000);
+    const balance = (id: string) => f.state.journals.flatMap(journal => journal.lines).filter(line => line.accountId === id)
+        .reduce((sum, line) => sum + Math.round(line.amount * 100) * (line.side === 'CREDIT' ? 1 : -1), 0);
+    assert.equal(balance('long'), 0);
+    assert.equal(balance('current'), 100000);
+});
+
+test('early settlement closes the loan and removing it restores the principal, interest and maturity classification', async () => {
     const f = fixture(), current = new Date().toISOString().slice(0, 10), start = current.slice(0, 7) + '-01';
     const input = f.draft({ terms: { ...terms, amount: 1000, periods: 12, startDate: start, firstDueDate: loanMonth(start, 1) } });
     const loan = await f.dispatch('POST', '/', input);
     await assert.rejects(f.dispatch('POST', `/${loan.id}/pay`, { requestId: randomUUID(), date: current, bankAccountId: 'bank', allocations: [{ number: 1, principal: 1, interest: 0 }] }), /early settlement/);
     const body = { requestId: randomUUID(), date: current, bankAccountId: 'bank', extraInterest: 3.25, fees: 5, note: 'Lender payoff quote' };
-    await f.dispatch('POST', `/${loan.id}/settle`, body);
+    const settlement = await f.dispatch('POST', `/${loan.id}/settle`, body);
     const count = f.state.journals.length;
     await f.dispatch('POST', `/${loan.id}/settle`, body);
     assert.equal(f.state.journals.length, count);
     assert.equal(f.state.loans[0].status, 'CLOSED');
     const position = loanPosition(loan.schedule, f.state.events, '2099-01-01');
     assert.equal(position.principal, 0); assert.equal(position.interestDue, 0); assert.equal(position.futureInterest, 0);
-    const net = (id: string) => f.state.journals.flatMap(j => j.lines).filter(l => l.accountId === id).reduce((s, l) => s + Math.round(l.amount * 100) * (l.side === 'DEBIT' ? 1 : -1), 0);
+    const net = (id: string) => f.state.journals.filter(j => !j.deletedAt).flatMap(j => j.lines).filter(l => l.accountId === id).reduce((s, l) => s + Math.round(l.amount * 100) * (l.side === 'DEBIT' ? 1 : -1), 0);
     assert.equal(net('long'), 0); assert.equal(net('current'), 0); assert.equal(net('interest'), 325); assert.equal(net('fees'), 500);
+    const removal = { requestId: randomUUID(), date: current, eventId: settlement.id, reason: 'Settlement failed at the bank' };
+    f.setLocked(true);
+    await assert.rejects(f.dispatch('POST', `/${loan.id}/reverse-payment`, removal), /locked/);
+    assert.equal(f.state.loans[0].status, 'CLOSED');
+    f.setLocked(false);
+    const reversed = await f.dispatch('POST', `/${loan.id}/reverse-payment`, removal);
+    assert.equal((await f.dispatch('POST', `/${loan.id}/reverse-payment`, removal)).id, reversed.id);
+    assert.equal(f.state.loans[0].status, 'OPEN');
+    const reopened = loanPosition(loan.schedule, f.state.events, current);
+    assert.equal(reopened.principal, 1000);
+    assert.ok(reopened.futureInterest > 0);
+    assert.equal(investorTotals(f.state.investorEvents).loan, 1000);
+    assert.equal(net('long') + net('current'), -100000);
+    assert.equal(net('interest'), 0);
+    assert.equal(net('fees'), 0);
+    await f.dispatch('POST', `/${loan.id}/settle`, { ...body, requestId: randomUUID() });
+    assert.equal(f.state.loans[0].status, 'CLOSED');
+    assert.equal(net('long'), 0);
+    assert.equal(net('current'), 0);
 });
 
 test('tenant/role/account/date protections and failed transactions preserve all records', async () => {
@@ -219,7 +262,7 @@ test('loans use their own liability account without requiring or changing the in
 
 test('loan UI components compile and all schema models deny generated CRUD', () => {
     for (const name of ['LoanForm', 'LoanPaymentModal', 'LoansPage', 'LoanAccountPage', 'LoanHistoryPage', 'LoanRepaymentsPage', 'LoanSettingsPage']) {
-        const filename = componentFiles['Investments' + name], { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename });
+        const filename = `apps/finance/${componentFiles['Investments' + name]}`, { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename });
         assert.deepEqual(errors, []); const script = compileScript(descriptor, { id: name });
         assert.deepEqual(compileTemplate({ source: descriptor.template!.content, filename, id: name, compilerOptions: { bindingMetadata: script.bindings } }).errors, []);
     }

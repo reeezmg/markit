@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
 import { defineEventHandler, createError } from 'h3'
 import { pool } from '~/server/db'
 
@@ -6,9 +8,8 @@ import { pool } from '~/server/db'
 // shipment for the same order, so details stay keyed by the stored
 // "<orderId>:<kind>" shipment reference rather than being collapsed by order.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewOrderPickups')
 
   const { rows } = await pool.query(
     `SELECT id, location, carrier,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { useAfterSalesSearch } from "~/apps/erp/features/after-sales/shared/composables/useAfterSalesSearch"
 import { serviceLabel, serviceDate, serviceMatches } from '~/apps/erp/features/after-sales/shared/utils/after-sales-display'
 import { defaultServiceRules, type ServiceKind } from '~/apps/erp/features/after-sales/shared/utils/after-sales'
@@ -6,6 +7,7 @@ import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/util
 const props = defineProps<{ kind: ServiceKind }>()
 const scope = useCompanyScope('form', true)
 await scope.ready
+const allows = await useErpAccess(scope)
 const loading = ref(false)
 const rows = ref<any[]>([]), search = ref(''), archived = ref(false), error = ref(''), success = ref(''), busy = ref(false)
 const form = ref<any>(null), applyTo = ref(''), reason = ref(''), preview = ref<any>(null), selected = ref<string[]>([])
@@ -24,7 +26,10 @@ watch(form,()=>{preview.value=null;selected.value=[]},{deep:true})
 watch(applyTo,()=>{preview.value=null;selected.value=[]})
 const columns=[{key:'name',label:'Name',sortable:true},{key:'provider',label:'Provider'},{key:'activation',label:'Starts from'},{key:'revision',label:'Revision',sortable:true},{key:'status',label:'Status'},{key:'actions',label:''}]
 const filtered=computed(()=>rows.value.filter(row=>serviceMatches(row,search.value)))
-const actions=(row:any)=>[[{label:'Duplicate',icon:'i-heroicons-document-duplicate',click:()=>edit(row,true)},{label:row.archived?'Restore':'Archive',icon:row.archived?'i-heroicons-arrow-uturn-left':'i-heroicons-archive-box',click:()=>toggle(row)}]]
+const actions = (row: any) => [[
+  ...(allows('manageServicePlans') ? [{ label: 'Duplicate', icon: 'i-heroicons-document-duplicate', click: () => edit(row, true) }] : []),
+  ...(allows('archiveServicePlans') ? [{ label: row.archived ? 'Restore' : 'Archive', icon: 'i-heroicons-archive-box', click: () => toggle(row) }] : []),
+]]
 const changes=computed(()=>{
  if(!preview.value)return []
  const before={name:preview.value.before?.name,...preview.value.before?.rules},after={name:preview.value.after?.name,...preview.value.after?.rules}
@@ -35,7 +40,7 @@ const changes=computed(()=>{
 <template>
   <UDashboardPanelContent class="pb-24">
     <CompanyFormField toolbar :locked="!!form||busy"/>
-    <div class="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{title}} plans</h1><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create reusable {{title.toLowerCase()}} plans and link them to your products.</p></div><UButton v-if="!form" icon="i-heroicons-plus" :disabled="busy" @click="edit()">New {{title.toLowerCase()}}</UButton><UButton v-else color="gray" variant="ghost" icon="i-heroicons-arrow-left" :disabled="busy" @click="form=null">Back to plans</UButton></div>
+    <div class="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{title}} plans</h1><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create reusable {{title.toLowerCase()}} plans and link them to your products.</p></div><UButton v-if="!form && allows('manageServicePlans')" icon="i-heroicons-plus" :disabled="busy" @click="edit()">New {{title.toLowerCase()}}</UButton><UButton v-else-if="form" color="gray" variant="ghost" icon="i-heroicons-arrow-left" :disabled="busy" @click="form=null">Back to plans</UButton></div>
     <UAlert v-if="error" role="alert" color="red" variant="soft" icon="i-heroicons-exclamation-circle" :title="error" class="mb-4"/>
     <UAlert v-if="success" role="status" color="green" variant="soft" icon="i-heroicons-check-circle" :title="success" class="mb-4"/>
     <form v-if="form" @submit.prevent="save">
@@ -59,7 +64,7 @@ const changes=computed(()=>{
     </form>
     <AfterSalesRecordTable v-else v-model:search="search" :rows="filtered" :columns="columns" :loading="loading" search-placeholder="Search configurations" :empty-label="'No '+title.toLowerCase()+' plans found'" empty-description="Create a reusable plan, then assign it to your products." @refresh="load" @search="load"><template #filters><UCheckbox v-model="archived" label="Include archived" @update:model-value="load"/></template>
       <template #name-data="{row}"><p class="font-medium text-gray-900 dark:text-white">{{row.name}}</p></template><template #provider-data="{row}">{{row.rules.provider||'-'}}</template><template #activation-data="{row}">{{row.rules.activation==='DEFAULT'?'Sale / delivery':serviceLabel(row.rules.activation)}}</template><template #revision-data="{row}"><UBadge color="gray" variant="subtle">{{row.revision}}</UBadge></template><template #status-data="{row}"><UBadge :color="row.archived?'gray':'green'" variant="subtle" size="xs">{{row.archived?'Archived':'Active'}}</UBadge></template>
-      <template #actions-data="{row}"><div class="flex items-center justify-end gap-1"><UButton color="gray" variant="ghost" icon="i-heroicons-pencil-square" :disabled="busy" @click="edit(row)">Edit</UButton><UDropdown :items="actions(row)"><UButton color="gray" variant="ghost" icon="i-heroicons-ellipsis-horizontal" aria-label="Plan actions" :disabled="busy"/></UDropdown></div></template><template #empty-actions><UButton icon="i-heroicons-plus" @click="edit()">New {{title.toLowerCase()}}</UButton></template>
+      <template #actions-data="{row}"><div class="flex items-center justify-end gap-1"><UButton v-if="allows('manageServicePlans')" color="gray" variant="ghost" icon="i-heroicons-pencil-square" :disabled="busy" @click="edit(row)">Edit</UButton><UDropdown v-if="actions(row)[0].length" :items="actions(row)"><UButton color="gray" variant="ghost" icon="i-heroicons-ellipsis-horizontal" aria-label="Plan actions" :disabled="busy"/></UDropdown></div></template><template #empty-actions><UButton v-if="allows('manageServicePlans')" icon="i-heroicons-plus" @click="edit()">New {{title.toLowerCase()}}</UButton></template>
     </AfterSalesRecordTable>
   </UDashboardPanelContent>
 </template>

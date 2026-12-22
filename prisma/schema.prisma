@@ -726,6 +726,8 @@ model Company {
   recurringInvoices                     RecurringInvoice[]
   recurringInvoiceOccurrences           RecurringInvoiceOccurrence[]
   retainerInvoices                      RetainerInvoice[]
+  rentalUnits                           RentalUnit[]
+  rentalOrders                          RentalOrder[]
   retainerEvents                        RetainerEvent[]
   recurringExpenses                     RecurringExpense[]
   accountantStockControl                AccountantStockControl?
@@ -1170,6 +1172,7 @@ model DistributorPayment {
   purchaseReturn     PurchaseReturn?                @relation(fields: [purchaseReturnId], references: [id])
   allocations        DistributorPaymentAllocation[]
 
+  @@index([purchaseOrderId, companyId], map: "distributor_payments_po_company_idx")
   @@map("distributor_payments")
 }
 
@@ -1867,6 +1870,7 @@ model Product {
   @@index([subcategoryId])
   @@index([collectionId])
   @@index([companyId])
+  @@index([purchaseorderId, companyId], map: "products_po_company_idx")
   @@map("products")
 }
 
@@ -2142,6 +2146,7 @@ model Item {
   soldQty           Int?                  @default(0) @map("sold_qty")
   transferredInQty  Int                   @default(0) @map("transferred_in_qty")
   transferredOutQty Int                   @default(0) @map("transferred_out_qty")
+  adjustedQty       Int                   @default(0) @map("adjusted_qty")
   weight            Float?
   length            Float?
   width             Float?
@@ -2156,7 +2161,50 @@ model Item {
   returnedItems     TrynbuyReturnedItem[]
 
   @@index([barcode, companyId])
+  @@index([variantId, companyId], map: "items_variant_company_idx")
   @@map("items")
+}
+
+model ItemStockMovement {
+  id              String   @id() @default(dbgenerated("gen_random_uuid()")) @db.Uuid()
+  companyId       String   @map("company_id")
+  productId       String   @map("product_id")
+  variantId       String   @map("variant_id")
+  itemId          String   @map("item_id")
+  variantName     String   @map("variant_name")
+  barcode         String?
+  size            String?
+  kind            String
+  sourceId        String   @default("") @map("source_id")
+  sourceReference String?  @map("source_reference")
+  actorId         String?  @map("actor_id")
+  reason          String?
+  beforeQty       Int      @map("before_qty")
+  afterQty        Int      @map("after_qty")
+  transactionId   String   @map("transaction_id")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([companyId, productId, variantId, itemId, transactionId, kind, sourceId], map: "item_stock_movements_transaction_key")
+  @@index([companyId, productId, createdAt, id], map: "item_stock_movements_product_idx")
+  @@map("item_stock_movements")
+}
+
+model StockAdjustment {
+  id           String   @id() @default(uuid())
+  companyId    String   @map("company_id")
+  requestKey   String   @map("request_key")
+  createdBy    String   @map("created_by")
+  itemId       String   @map("item_id")
+  delta        Int
+  reason       String
+  beforeQty    Int      @map("before_qty")
+  afterQty     Int      @map("after_qty")
+  itemSnapshot Json     @map("item_snapshot")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([companyId, requestKey])
+  @@index([companyId, createdAt])
+  @@map("stock_adjustments")
 }
 
 model StockTransfer {
@@ -2703,6 +2751,21 @@ model DocumentStatusHistory {
   @@map("document_status_history")
 }
 
+model ErpRecordSnapshot {
+  id            String   @id() @default(dbgenerated("gen_random_uuid()")) @db.Uuid()
+  companyId     String   @map("company_id")
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id")
+  transactionId String   @map("transaction_id")
+  operation     String
+  changedAt     DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+  data          Json
+
+  @@unique([companyId, entityType, entityId, transactionId], map: "erp_record_snapshots_transaction_key")
+  @@index([companyId, entityType, entityId, changedAt, id], map: "erp_record_snapshots_history_idx")
+  @@map("erp_record_snapshots")
+}
+
 model BillHistory {
   id         String    @id() @unique() @default(uuid())
   createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -2880,6 +2943,97 @@ model RetainerInvoice {
   @@map("retainer_invoices")
 }
 
+model RentalUnit {
+  id              String       @id() @default(uuid())
+  companyId       String       @map("company_id")
+  company         Company      @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  catalogItemId   String       @map("catalog_item_id")
+  productId       String       @map("product_id")
+  productName     String       @map("product_name")
+  label           String
+  barcode         String
+  currency        String
+  purchaseCost    Decimal      @map("purchase_cost") @db.Decimal(18, 2)
+  rentalFee       Decimal      @map("rental_fee") @db.Decimal(18, 2)
+  feeDepreciation Json?        @map("fee_depreciation")
+  deposit         Decimal      @db.Decimal(18, 2)
+  condition       String       @default("AVAILABLE")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String       @map("created_by")
+  lines           RentalLine[]
+  costs           RentalCost[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, barcode])
+  @@index([companyId, productId])
+  @@map("rental_units")
+}
+
+model RentalOrder {
+  id               String       @id() @default(uuid())
+  companyId        String       @map("company_id")
+  company          Company      @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clientId         String       @map("client_id")
+  customerName     String       @map("customer_name")
+  customerPhone    String       @map("customer_phone")
+  number           Int
+  currency         String
+  incomeAccountId  String       @map("income_account_id")
+  depositAccountId String?      @map("deposit_account_id")
+  paymentAccountId String       @map("payment_account_id")
+  paymentReference String       @default("") @map("payment_reference")
+  checkoutDetails  Json?        @map("checkout_details")
+  issuedAt         DateTime     @default(now()) @map("issued_at") @db.Timestamptz(3)
+  dueAt            DateTime     @map("due_at") @db.Timestamptz(3)
+  createdBy        String       @map("created_by")
+  lines            RentalLine[]
+
+  @@unique([companyId, id])
+  @@unique([companyId, number])
+  @@index([companyId, dueAt])
+  @@map("rental_orders")
+}
+
+model RentalLine {
+  id              String      @id() @default(uuid())
+  companyId       String      @map("company_id")
+  orderId         String      @map("order_id")
+  order           RentalOrder @relation(fields: [companyId, orderId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  unitId          String      @map("unit_id")
+  unit            RentalUnit  @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  rentalFee       Decimal     @map("rental_fee") @db.Decimal(18, 2)
+  tax             Decimal     @default(0) @db.Decimal(18, 2)
+  deposit         Decimal     @db.Decimal(18, 2)
+  returnedAt      DateTime?   @map("returned_at") @db.Timestamptz(3)
+  returnedBy      String?     @map("returned_by")
+  returnNotes     String      @default("") @map("return_notes")
+  returnCondition String?     @map("return_condition")
+  retained        Decimal     @default(0) @db.Decimal(18, 2)
+  refundedAt      DateTime?   @map("refunded_at") @db.Timestamptz(3)
+  refundedBy      String?     @map("refunded_by")
+  refundAccountId String?     @map("refund_account_id")
+  refundReference String      @default("") @map("refund_reference")
+
+  @@unique([companyId, orderId, unitId])
+  @@index([companyId, unitId])
+  @@map("rental_lines")
+}
+
+model RentalCost {
+  id        String     @id() @default(uuid())
+  companyId String     @map("company_id")
+  unitId    String     @map("unit_id")
+  unit      RentalUnit @relation(fields: [companyId, unitId], references: [companyId, id], onDelete: Restrict, onUpdate: NoAction)
+  amount    Decimal    @db.Decimal(18, 2)
+  kind      String
+  notes     String     @default("")
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String     @map("created_by")
+
+  @@index([companyId, unitId])
+  @@map("rental_costs")
+}
+
 model RetainerEvent {
   updatedAt     DateTime?                    @default(now()) @updatedAt() @map("updated_at") @db.Timestamptz(3)
   id            String                       @id() @default(uuid())
@@ -2898,8 +3052,8 @@ model RetainerEvent {
   bill          Bill?                        @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   paymentId     String?                      @unique() @map("payment_id")
   payment       Payment?                     @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  journalId     String                       @unique() @map("journal_id")
-  journal       AccountantManualJournal      @relation(fields: [journalId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  journalId     String?                      @unique() @map("journal_id")
+  journal       AccountantManualJournal?     @relation(fields: [journalId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   reversesId    String?                      @unique() @map("reverses_id")
   reverses      RetainerEvent?               @relation("RetainerReversal", fields: [reversesId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   reversal      RetainerEvent?               @relation("RetainerReversal")
@@ -4931,7 +5085,7 @@ model AccountantLoanEvent {
   principal Decimal        @default(0) @db.Decimal(16, 2)
   interest  Decimal        @default(0) @db.Decimal(16, 2)
   fees      Decimal        @default(0) @db.Decimal(16, 2)
-  journalId String         @map("journal_id")
+  journalId String?        @map("journal_id")
   requestId String         @map("request_id")
   details   Json           @default("{}")
   createdAt DateTime       @default(now()) @map("created_at")

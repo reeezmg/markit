@@ -47,7 +47,7 @@
             color="primary"
             label="Add Brand"
             class="w-full sm:w-40"
-            @click="() => router.push('brands/add')"
+            v-if="allows('manageBrands')" @click="() => router.push('brands/add')"
           />
 
         </div>
@@ -356,7 +356,9 @@
   </UDashboardPanelContent>
 </template>
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 
 import { ref, computed, watch } from 'vue'
@@ -656,7 +658,7 @@ const removeBrand = async () => {
   }
 }
 
-const action = (row: any) => [
+const action = (row: any) => allows('manageBrands', row.companyId) ? [
   [
     {
       label: 'Edit',
@@ -675,7 +677,7 @@ const action = (row: any) => [
       }
     }
   ]
-]
+] : []
 
 /* -------------------------------------------------
    ROW SELECT

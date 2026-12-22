@@ -41,7 +41,7 @@ test('party-only changes invalidate the native signature and posting precedes di
   assert.match(calls[2][0], /NOT EXISTS.*distributor_payments/s);
   assert.deepEqual(calls[2][1],['company',['expense']]);
 });
-test('expenses are source linked, include tax, and do not settle purchase dues', () => {
+test('ordinary expenses stay out of the supplier payable statement and cannot settle purchase dues', () => {
   const ledger = [
     {id:'po',side:'CREDIT',amount:1000,account_type:'ACCOUNTS_PAYABLE',journal_date:'2026-01-01'},
     {id:'expense',side:'DEBIT',amount:100,account_type:'EXPENSE',journal_date:'2026-01-02'},
@@ -50,9 +50,8 @@ test('expenses are source linked, include tax, and do not settle purchase dues',
     {id:'old-expense',side:'DEBIT',amount:200,account_type:'EXPENSE',journal_date:'2026-01-02'},
   ];
   const rows=distributorAccountingTransactions({ledger,sources:[{journal_id:'po',source_key:'purchase:p'},{journal_id:'expense',source_key:'expense:e'}],events:[{source_key:'purchase:p',kind:'PURCHASE'},{source_key:'expense:e',kind:'EXPENSE',source_reference:'EXP-9'}]});
-  assert.equal(rows.length,2);
-  assert.equal(rows[1].sourceKey,'expense:e');
-  assert.equal(rows[1].reference,'EXP-9');
-  assert.equal(rows[1].debit,118);
-  assert.equal(rows[1].due,1000);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].sourceKey,'purchase:p');
+  assert.equal(rows[0].credit,1000);
+  assert.equal(rows[0].due,1000);
 });

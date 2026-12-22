@@ -37,6 +37,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: `Unknown status "${status}"` })
   }
 
+  if (status === 'CANCELLED' && event.context.storefrontGrant?.apps?.includes('storefront') &&
+      !event.context.storefrontGrant.actions.includes('storefront.orders.cancel')) {
+    throw createError({ statusCode: 403, statusMessage: 'Storefront order cancellation requires permission.' })
+  }
+
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -44,6 +49,7 @@ export default defineEventHandler(async (event) => {
 
     if (status === 'CANCELLED') {
       const result = await cancelEcommOrder(client, companyId, orderId, {
+        actorId: session.data.id,
         source: 'manual',
         note: note ? `Cancelled manually — ${note}` : 'Cancelled manually',
       })
@@ -52,7 +58,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const { rows } = await client.query(
-      `SELECT status, payment_method, checkout_id, bill_id
+      `SELECT status
        FROM ecomm_orders WHERE id = $1 AND company_id = $2 FOR UPDATE`,
       [orderId, companyId],
     )
@@ -80,32 +86,6 @@ export default defineEventHandler(async (event) => {
       source: 'manual',
       note: note || `Set to ${ORDER_STATUS[status].label} by the seller`,
     })
-
-    // Delivery confirms COD collection. Keep the order, checkout and bill in
-    // sync in the same transaction as the manual status change.
-    if (status === 'DELIVERED' && String(rows[0].payment_method || '').toUpperCase() === 'COD') {
-      await client.query(
-        `UPDATE ecomm_orders SET payment_status = 'PAID', updated_at = now()
-         WHERE id = $1 AND company_id = $2 AND payment_status = 'PENDING'`,
-        [orderId, companyId],
-      )
-      if (rows[0].checkout_id) {
-        await client.query(
-          `UPDATE ecomm_checkouts SET payment_status = 'PAID', status = 'PAID', updated_at = now()
-           WHERE id = $1 AND company_id = $2 AND UPPER(COALESCE(payment_method, '')) = 'COD'
-             AND payment_status = 'PENDING'`,
-          [rows[0].checkout_id, companyId],
-        )
-      }
-      if (rows[0].bill_id) {
-        await client.query(
-          `UPDATE bills SET payment_status = 'PAID', updated_at = now()
-           WHERE id = $1 AND company_id = $2 AND UPPER(COALESCE(payment_method, '')) = 'COD'
-             AND payment_status = 'PENDING'`,
-          [rows[0].bill_id, companyId],
-        )
-      }
-    }
 
     if (status === 'DELIVERED') await deliveredBillServices(client, companyId, orderId)
     await client.query('COMMIT')

@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
 
@@ -8,9 +10,8 @@ import { pool } from '~/server/db'
 // pickup screen next. Excluded parcels still appear in the pickup list — just
 // unticked — so the choice can always be reversed there too.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewOrderPickups', 'scheduleOrderPickups')
 
   const { orderId, excluded } = await readBody<{ orderId?: string; excluded?: boolean }>(event)
   if (!orderId) throw createError({ statusCode: 400, statusMessage: 'orderId is required' })

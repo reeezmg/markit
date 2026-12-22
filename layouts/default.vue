@@ -2,7 +2,12 @@
 import { ref, computed, watch } from 'vue';
 import { useDashboard } from '~/composables/useDashboard';
 import { buildSidebarMenu } from '~/utils/sidebar-menu';
+import { appSidebar } from '~/utils/app-settings';
 import { sidebarSections, sidebarSectionLabels, filterSidebarLinks, type SidebarSection, type SidebarLink } from '~/utils/sidebar-navigation';
+import { filterErpSidebar } from '~/apps/erp/features/erp/shared/utils/erp-sidebar-access';
+import type { SalesAccess } from '~/apps/erp/features/erp/shared/utils/sales-access';
+import { financePageActions } from '~/apps/finance/utils/finance-permissions';
+import { storefrontPageActions } from '~/apps/storefront/utils/storefront-permissions';
 import AiChatChatBox from '~/components/AiChat/ChatBox.vue';
 
 const route = useRoute();
@@ -19,12 +24,21 @@ const sidebarSection = computed({
   set: (section: SidebarSection) => { selectedSections.value[auth.session.value?.companyId || ''] = section },
 })
 const sectionLabel = (section:SidebarSection) => sidebarSectionLabels[section]
-const sectionIcon = (section:string) => (({erp:'i-heroicons-credit-card',finance:'i-heroicons-banknotes',payroll:'i-heroicons-identification',crm:'i-heroicons-user-group',storefront:'i-heroicons-globe-alt',connect:'i-heroicons-link'} as Record<string,string>)[section] || 'i-heroicons-squares-2x2')
+const sectionIcon = (section: SidebarSection) => appSidebar[section].icon
 
 
 const { isHelpSlideoverOpen } = useDashboard();
 
 const auth = useAuth();
+const request = useRequestFetch();
+const companyId = computed(() => auth.session.value?.companyId || '');
+const staffId = computed(() => auth.session.value?.id || '');
+const { data: erpAccess } = await useAsyncData('sidebar-erp-access', () => companyId.value && showSidebar.value
+  ? request<{ companyId: string; access: SalesAccess; canManage: boolean; configured: boolean }>('/api/erp-sales-access', {
+    headers: { 'x-company-id': companyId.value },
+  })
+  : Promise.resolve({ companyId: '', access: { sales: 'none' as const, actions: [] }, canManage: false, configured: false }),
+{ watch: [companyId, staffId, showSidebar] });
 const salesWorkflow = useSalesWorkflow(computed(() => auth.session.value?.companyId || ''));
 const sidebarPreferences = useSidebarPreferences(computed(() => auth.session.value?.companyId || ''));
 await sidebarPreferences.ready;
@@ -45,8 +59,38 @@ const toggleSidebar = () => {
 
 
 
-const menus = computed(() => Object.fromEntries(sidebarSections.map(section => [section, buildSidebarMenu(section, auth.session.value || {}, salesWorkflow.preferences.value)])) as Record<SidebarSection, SidebarLink[]>);
-const visibleMenus = computed(() => Object.fromEntries(sidebarSections.map(section => [section, filterSidebarLinks(menus.value[section], section, sidebarPreferences.preferences.value)])) as Record<SidebarSection, SidebarLink[]>);
+const menus = computed(() => {
+  const current = erpAccess.value;
+  const active = current?.companyId === companyId.value ? current : undefined;
+  const session = { ...auth.session.value, erpAccessConfigured: active?.configured, crmAccessConfigured: active?.access.apps?.includes('crm'), financeAccessConfigured: active?.access.apps?.includes('finance') };
+  return Object.fromEntries(sidebarSections.map(section => [section,
+    buildSidebarMenu(section, session, salesWorkflow.preferences.value, { actions: active?.access.actions ?? [] }),
+  ])) as Record<SidebarSection, SidebarLink[]>;
+});
+function filterStaffPageLinks(links: SidebarLink[], canOpen: (path: string) => boolean): SidebarLink[] {
+  return links.flatMap(link => {
+    const allowed = typeof link.to !== 'string' || canOpen(link.to);
+    if (!link.children?.length) return allowed ? [link] : [];
+    const children = filterStaffPageLinks(link.children, canOpen);
+    if (!children.length) return [];
+    return [{ ...link, to: allowed ? link.to : undefined, children }];
+  });
+}
+const visibleMenus = computed(() => Object.fromEntries(sidebarSections.map(section => {
+  const links = filterSidebarLinks(menus.value[section], section, sidebarPreferences.preferences.value);
+  const current = erpAccess.value?.companyId === companyId.value ? erpAccess.value : undefined;
+  if (section === 'storefront') {
+    const access = current?.access ?? { sales: 'none' as const, actions: [] };
+    return [section, filterStaffPageLinks(filterErpSidebar(links, access, current?.canManage === true),
+      path => !access.apps?.includes('storefront') || (storefrontPageActions(path)?.every(action => access.actions.includes(action)) ?? true))];
+  }
+  if (section === 'finance' && current?.access.apps?.includes('finance')) {
+    return [section, filterStaffPageLinks(links,
+      path => financePageActions(path)?.every(action => current.access.actions.includes(action)) ?? true)];
+  }
+  if (section !== 'erp') return [section, links];
+  return [section, filterErpSidebar(links, current?.access ?? { sales: 'none', actions: [] }, current?.canManage === true)];
+})) as Record<SidebarSection, SidebarLink[]>);
 const links = computed(() => visibleMenus.value[sidebarSection.value]);
 
 const availableSections = computed(() => sidebarSections.filter(section => visibleMenus.value[section].length));
@@ -71,10 +115,7 @@ watch(() => [route.path, route.query.from, auth.session.value?.companyId, availa
     return (path === target.pathname || path.startsWith(`${target.pathname}/`)) &&
       [...target.searchParams].every(([key, value]) => route.query[key] === value);
   });
-  const desired: SidebarSection = /^\/(accountant|accounts|investments|loans)(\/|$)/.test(path) ? 'finance'
-    : /^\/users(\/|$)/.test(path) ? 'payroll'
-    : path.startsWith('/crm') || path === '/client' && route.query.from === 'crm' ? 'crm'
-    : path.startsWith('/connect') ? 'connect' : path.startsWith('/storefront/') || path.startsWith('/ecommerce-cms/') || path.startsWith('/ai/') ? 'storefront' : 'erp';
+  const desired = sidebarSections.find(section => appSidebar[section].matchesRoute?.(path, route.query)) ?? 'erp';
   // Global Settings and Client shortcuts keep their originating section.
   const sharedDestination = path.startsWith('/settings') || path === '/client' && from !== 'crm';
   const currentMatches = matchesRoute(visibleMenus.value[sidebarSection.value]);
@@ -134,8 +175,8 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
 
             <UDashboardSidebar :ui="{ header: 'px-0.5', body: 'overflow-hidden' }">
                 <template v-if="availableSections.length > 1" #header>
-                    <div class="flex w-full items-center justify-between" role="tablist" aria-label="Sidebar section" aria-orientation="horizontal">
-                        <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)" :ui="{ wrapper: 'relative inline-flex min-w-0 flex-1 max-w-10' }">
+                    <div class="flex w-full flex-wrap items-center justify-between" role="tablist" aria-label="Sidebar section" aria-orientation="horizontal">
+                        <UTooltip v-for="section in availableSections" :key="section" :text="sectionLabel(section)" :ui="{ wrapper: 'relative inline-flex min-w-8 basis-8 grow max-w-10' }">
                             <button
                                 type="button"
                                 role="tab"
@@ -257,6 +298,7 @@ const expandedSidebarLinks = computed(() => links.value.map(link =>
                     :icon="link.icon || 'i-heroicons-squares-2x2'"
                     color="gray"
                     :variant="isRouteActive(link.to) ? 'soft' : 'ghost'"
+                    :aria-label="link.label"
                     class="w-10 h-10 justify-center"
                   />
                 </UTooltip>

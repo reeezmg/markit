@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { PICKUP_SHIPMENTS_SQL } from '~/apps/storefront/server/features/order/pickup/pickup-shipments'
@@ -6,9 +8,8 @@ import { PICKUP_SHIPMENTS_SQL } from '~/apps/storefront/server/features/order/pi
 // forward parcels plus exchange (REPL) replacements. See
 // apps/storefront/server/features/order/pickup/pickup-shipments.ts for what qualifies and why a return does not.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewOrderPickups')
 
   const { location = '', carrier } = getQuery(event) as { location?: string; carrier?: string }
   if (!carrier) return { count: 0 }

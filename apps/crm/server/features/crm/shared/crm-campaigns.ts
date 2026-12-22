@@ -1,12 +1,13 @@
 import type { H3Event } from 'h3'
-import { crmRequireManager, crmError, type CrmActor } from './crm-access'
+import { crmRequireAccess, crmError, type CrmActor } from './crm-access'
 import { crmTableReady } from './crm'
 import { pool } from '../../../../../../server/db'
 
 export async function crmCampaigns(event:H3Event,actor:CrmActor,path:string[]){
-  crmRequireManager(actor)
+  crmRequireAccess(actor,'viewCrmCampaigns')
+  if(event.method!=='GET')crmRequireAccess(actor,path[2]==='queue'?'sendCrmCampaigns':'manageCrmCampaigns')
   for(const table of ['ecomm_marketing_campaigns','ecomm_marketing_automations','ecomm_marketing_jobs','ecomm_marketing_audit'])if(!await crmTableReady(pool,table))throw crmError('Email marketing database setup is pending.',503)
-  // Set only after company access, current membership, manager role and origin checks.
+  // The CRM dispatcher authorizes this specific campaign action before delegating.
   // Existing writers retain their recipient consent and delivery rules.
   event.context.crmActor=actor
   event.context.params={...event.context.params,id:path[1]}

@@ -1,3 +1,4 @@
+import { assertSalesActions, filterErpCompanies, readSalesGrants } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError, setHeader } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyId, getReadCompanyIds } from '~/server/utils/organizationReadScope'
@@ -8,11 +9,15 @@ export default defineEventHandler(async (event) => {
 
   /* ── AUTH ── */
   const requestedCompanyId = getQuery(event).companyId as string | undefined
-  const companyIds = requestedCompanyId
+  const scoped = requestedCompanyId
     ? [await getReadCompanyId(event, requestedCompanyId)]
     : await getReadCompanyIds(event)
 
   /* ── PARAMS ── */
+  const companyIds = await filterErpCompanies(event, scoped, 'viewDistributorPayments')
+  const grants = await readSalesGrants(event, companyIds)
+  for (const id of companyIds) assertSalesActions(grants.get(id), 'exportPurchasing')
+
   const query = getQuery(event)
 
   const startDate = query.startDate ? new Date(query.startDate as string) : new Date(0)

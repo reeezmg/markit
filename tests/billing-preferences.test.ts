@@ -81,7 +81,7 @@ test('preference storage separates companies/documents and backs up the precedin
 })
 
 test('preference save requires management role, authorized company and its payment term; writes lock and back up atomically', async () => {
-  const originalAuth = (globalThis as any).requireAuthSession, originalConnect = pool.connect
+  const originalAuth = (globalThis as any).requireAuthSession, originalConnect = pool.connect, originalQuery = pool.query
   const handler = (await import('../server/api/settings/billing-preferences.put')).default as any
   const f = database(); let role = 'viewer', connects = 0
   function event(company = 'company', document = 'invoice', patch: any = {}) {
@@ -92,6 +92,7 @@ test('preference save requires management role, authorized company and its payme
   }
   try {
     ;(globalThis as any).requireAuthSession = async () => ({ data: { id: 'staff', companyId: 'company', role } })
+    pool.query = (async (_sql: string, values: any[]) => ({ rows: values[1].map((id: string) => ({ id, role })) })) as any
     pool.connect = (async () => { connects++; return f.db }) as any
     await assert.rejects(handler(event()), { statusCode: 403 }); assert.equal(connects, 0)
     role = 'admin'; await assert.rejects(handler(event('foreign')), { statusCode: 403 }); assert.equal(connects, 0)
@@ -110,7 +111,7 @@ test('preference save requires management role, authorized company and its payme
     await assert.rejects(handler(event('company', 'sale', { billPolicy: defaultBillPolicy() })), { statusCode: 403 })
     await handler(event('company', 'sale', { customerNotes: 'Updated by manager' }))
     assert.deepEqual((await readBillingPreferences(f.db, 'company', 'sale')).preferences.billPolicy, restricted)
-  } finally { (globalThis as any).requireAuthSession = originalAuth; pool.connect = originalConnect }
+  } finally { (globalThis as any).requireAuthSession = originalAuth; pool.connect = originalConnect; pool.query = originalQuery }
 })
 
 test('generated preference CRUD cannot bypass management permissions for invoices or sales', async () => {

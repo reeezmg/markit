@@ -2,7 +2,9 @@ import { createError } from 'h3'
 import { invoiceSendStatusSql } from './invoice-flow'
 import { documentAmountSql, documentDateSql, documentListOptions } from '../../../../../../server/utils/document-list'
 
-export function invoiceListQuery(companyIds: string[], query: Record<string, any>, payments = false) {
+import { salesBillVisibility, type SalesGrant } from './sales-access'
+
+export function invoiceListQuery(companyIds: string[], query: Record<string, any>, payments = false, visibility?: Map<string, SalesGrant>) {
   const sorts = payments
     ? ['paymentDate','invoiceNumber','clientName','amount','paymentMethod','receivingAccount','reference','status']
     : ['invoiceNumber','clientName','invoiceDate','dueDate','grandTotal','amountReceived','balanceDue','invoicePaymentStatus','sendStatus']
@@ -16,8 +18,9 @@ export function invoiceListQuery(companyIds: string[], query: Record<string, any
     if (typeof query.clientId !== 'string' || query.clientId.length > 128) throw createError({statusCode:400,statusMessage:'Invalid customer.'})
     values.push(query.clientId); clientFilter = ` AND b.client_id=$${values.length}`
   }
+  const visible = visibility ? ' AND ' + salesBillVisibility(visibility, values) : ''
   const owner = `b.company_id=ANY($1::text[]) AND b.deleted=false AND b.precedence IS NOT TRUE
-    AND b.is_markit=false AND COALESCE(b.type::text,'BILL')='BILL' AND b.credit_user_id IS NULL ${clientFilter}`
+    AND b.is_markit=false AND COALESCE(b.type::text,'BILL')='BILL' AND b.credit_user_id IS NULL ${clientFilter}${visible}`
   const matches = `(COALESCE(b.invoice_code,b.invoice_number::text) ILIKE $2 OR c.name ILIKE $2 OR c.phone ILIKE $2 OR b.subject ILIKE $2)`
   let select: string
   if (payments) {

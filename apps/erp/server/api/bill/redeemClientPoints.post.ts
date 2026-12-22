@@ -1,6 +1,8 @@
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { filterErpCompanies } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -13,17 +15,18 @@ export default defineEventHandler(async (event) => {
   } = body || {}
 
 if (
-  !companyId ||
-  !clientId ||
-  points === undefined ||
-  points === null ||
-  !mode
+  typeof companyId !== 'string' || !companyId ||
+  typeof clientId !== 'string' || !clientId ||
+  !Number.isFinite(Number(points)) || Number(points) <= 0 ||
+  !['redeem', 'revert'].includes(mode)
 ) {
   throw createError({
     statusCode: 400,
     statusMessage: 'companyId, clientId, points and mode are required',
   })
 }
+  const owner = await getReadCompanyId(event, companyId)
+  await filterErpCompanies(event, [owner], 'payNow', 'issueInvoice', 'editBill')
 
   const client = await pool.connect()
 
@@ -50,7 +53,7 @@ if (
         `
 
     const res = await client.query(query, [
-      companyId,
+      owner,
       clientId,
       points,
     ])

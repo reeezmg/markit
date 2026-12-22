@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError, setHeader } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyId } from '~/server/utils/organizationReadScope'
@@ -7,6 +8,7 @@ export default defineEventHandler(async (event) => {
 
   /* ── AUTH ── */
   const companyId = await getReadCompanyId(event, getQuery(event).companyId as string | undefined)
+  await requireSalesAction(event, companyId, 'viewPurchaseOrders', 'exportPurchasing')
 
   /* ── PARAMS ── */
   const query = getQuery(event)

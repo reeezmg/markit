@@ -2,6 +2,7 @@ import { cancelBillServices } from '../../../../../erp/server/features/after-sal
 import { randomUUID } from 'node:crypto'
 import { createError } from 'h3'
 import type { PoolClient } from 'pg'
+import { setStockMovementContext } from '../../../../../../server/utils/stock-movement-context'
 
 /**
  * Cancelling an ecommerce order, owned by storetools.
@@ -27,6 +28,7 @@ import type { PoolClient } from 'pg'
 const TERMINAL = new Set(['CANCELLED', 'DELIVERED', 'RTO_DELIVERED', 'RETURNED'])
 
 export interface CancelOptions {
+  actorId?: string
   /** Free text stored on the status-history row. */
   note?: string
   /** Who asked for it — 'seller' from the orders table, 'customer' from a request. */
@@ -102,6 +104,8 @@ export async function cancelEcommOrder(
   }
 
   const restored: { itemId: string; quantity: number }[] = []
+  if (quantities.size) await setStockMovementContext(db, { kind: 'sale_cancel', id: orderId, actorId: opts.actorId,
+    reference: order.order_number != null ? `Order ${order.order_number}` : undefined })
   for (const [itemId, quantity] of quantities) {
     // Restore both counters equally, including legacy net returns.
     // Clamping only sold_qty breaks initial - sold - supplier returns.

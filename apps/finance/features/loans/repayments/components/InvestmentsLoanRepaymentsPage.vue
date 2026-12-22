@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { investmentMoney, investmentToday } from '~/apps/finance/utils/investments';
 const api = useAccountantApi(), route = useRoute();
 const loans = ref<any[]>([]), loading = ref(true), ready = ref(false), error = ref(''), currency = ref('INR');
@@ -27,7 +28,7 @@ onMounted(load);
             <template #loanName-data="{ row }"><NuxtLink :to="location(row)" class="text-primary-500">{{ row.loanName }}</NuxtLink></template>
             <template v-for="key in ['principalDue', 'interestDue', 'totalDue']" :key="key" #[`${key}-data`]="{ row }">{{ investmentMoney(row[key], currency) }}</template>
             <template #status-data="{ row }"><UBadge :color="row.status === 'OVERDUE' ? 'red' : 'gray'" variant="subtle">{{ row.status }}</UBadge></template>
-            <template #actions-data="{ row }"><UButton v-if="row.date <= today" size="xs" :to="location(row, true)">Record repayment</UButton><UButton v-else size="xs" variant="ghost" :to="location(row)">View loan</UButton></template>
+            <template #actions-data="{ row }"><UButton v-if="row.date <= today && canFinance('finance.loans.repay')" size="xs" :to="location(row, true)">Record repayment</UButton><UButton v-else size="xs" variant="ghost" :to="location(row)">View loan</UButton></template>
         </UTable>
         <p class="text-xs text-gray-500 mt-3">Payments already recorded are shown in each loan's payment history. Upcoming instalments become payable on their due date.</p>
     </UCard>

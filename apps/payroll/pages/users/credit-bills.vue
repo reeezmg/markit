@@ -351,7 +351,7 @@ watch(companyScope.companyId, () => { if (!editingCredit.value) form.userId = ''
                   variant="ghost"
                   size="xs"
                   icon="i-heroicons-trash"
-                  aria-label="Delete money movement" @click="confirmDelete(row, userRow)"
+                  :aria-label="isCreditPayment(row.type) ? 'Remove repayment' : 'Delete money movement'" @click="confirmDelete(row, userRow)"
                 />
               </div>
               <span v-else class="text-xs text-gray-400">{{ row.sourceType === 'MANUAL' ? 'View only' : 'Managed in the source bill or payroll' }}</span>
@@ -403,7 +403,7 @@ watch(companyScope.companyId, () => { if (!editingCredit.value) form.userId = ''
           </UFormGroup>
           <div class="grid grid-cols-2 gap-3">
             <UFormGroup label="Movement" help="Money given increases staff debt and reduces cash/bank. Repayment reduces staff debt and increases cash/bank.">
-              <USelect v-model="form.type" :options="[
+              <USelect v-model="form.type" :disabled="!!editingCredit || isSaving" :options="[
                 { label: 'Money given to staff', value: 'CREDIT' },
                 { label: 'Repayment received', value: 'PAYMENT' },
               ]" value-attribute="value" option-attribute="label" />
@@ -435,12 +435,12 @@ watch(companyScope.companyId, () => { if (!editingCredit.value) form.userId = ''
     </UModal>
     <UModal v-model="deleteOpen" :prevent-close="deleting">
       <UCard>
-        <template #header><h3 class="font-semibold">Delete this money movement?</h3></template>
+        <template #header><h3 class="font-semibold">{{ isCreditPayment(deleteTarget?.type) ? 'Remove this repayment?' : 'Delete this money movement?' }}</h3></template>
         <p class="text-sm">{{ deleteTarget?.staffName }} - {{ money(deleteTarget?.amount) }} on {{ formatDate(deleteTarget?.createdAt) }}.</p>
         <p class="mt-2 text-sm text-gray-500">This removes the staff credit entry and its linked {{ deleteTarget?.paymentMode === 'BANK' ? 'primary bank' : 'cash' }} transaction. {{ deleteTarget?.type === 'CREDIT_BILL_PAYMENT' ? 'Staff debt will increase and the recorded repayment will be removed.' : 'Staff debt will decrease and the recorded money given will be removed.' }} Balances will be recalculated.</p>
         <template #footer><div class="flex justify-end gap-2">
           <UButton label="Keep entry" color="gray" :disabled="deleting" @click="deleteOpen = false" />
-          <UButton label="Delete entry and money transaction" color="red" :loading="deleting" @click="deleteManualCredit" />
+          <UButton :label="isCreditPayment(deleteTarget?.type) ? 'Remove repayment' : 'Delete entry and money transaction'" color="red" :loading="deleting" @click="deleteManualCredit" />
         </div></template>
       </UCard>
     </UModal>

@@ -1,15 +1,16 @@
 <script setup lang="ts">
+import { financePageActions } from "../utils/finance-permissions";
+import { useErpAccess } from "~/apps/erp/features/erp/shared/composables/useErpAccess";
 import { investmentPages } from '~/apps/finance/utils/investments';
 definePageMeta({ auth: true });
 const scope = useCompanyScope('form');
 const route = useRoute();
 if (typeof route.query.entryCompany === 'string')
     await scope.selectOwner(route.query.entryCompany);
-const allowed = computed(() =>
-    ['admin', 'manager', 'accountant'].includes(
-        scope.auth.session.value?.role || ''
-    )
-);
+const access = await useErpAccess(scope);
+const allowed = computed(() => access.configured('finance')
+    ? (financePageActions(route.path)?.every(action => access(action)) ?? false)
+    : ['admin', 'manager', 'accountant'].includes(scope.auth.session.value?.role || ''));
 const title = computed(
     () =>
         investmentPages.find(
@@ -29,7 +30,7 @@ const title = computed(
                 /></main>
             </template>
             <p v-else class="p-6"
-                >Investments requires an admin, manager or accountant role.</p
+                >Finance access is required to open this page.</p
             >
         </UDashboardPanel></UDashboardPage
     >

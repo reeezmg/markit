@@ -75,15 +75,16 @@ test('foreign references, stale revisions and terminal edit locks reject before 
   assert.equal(f.state.order.status,'CONFIRMED')
 })
 test('sales order API rolls back a failed line save and rejects inaccessible companies',async()=>{
-  const originalAuth=(globalThis as any).requireAuthSession,originalConnect=pool.connect
+  const originalAuth=(globalThis as any).requireAuthSession,originalConnect=pool.connect,originalQuery=pool.query
   const handler=(await import('../apps/erp/server/api/sales-orders/index.post')).default as any
   const f=fixture({failItems:true})
   const event=(company='company')=>{const json=JSON.stringify(input()),req:any=Readable.from([Buffer.from(json)]);req.url='/api/sales-orders';req.method='POST';req.headers={'content-type':'application/json','content-length':String(Buffer.byteLength(json)),'x-company-id':company};const e=createEvent(req,{} as any);e.context.authorizedCompanyIds=Promise.resolve(['company']);return e}
   try{
     ;(globalThis as any).requireAuthSession=async()=>({data:{companyId:'company',id:'staff',role:'admin'}});pool.connect=(async()=>f.db) as any
+    pool.query = (async () => ({ rows: [{ id: 'company', role: 'admin' }] })) as any
     await assert.rejects(handler(event()),/Line save failed/);assert.equal(f.calls.at(-1).sql,'ROLLBACK');assert.equal(f.state.order,null)
     await assert.rejects(handler(event('foreign')),{statusCode:403})
-  }finally{(globalThis as any).requireAuthSession=originalAuth;pool.connect=originalConnect}
+  }finally{(globalThis as any).requireAuthSession=originalAuth;pool.connect=originalConnect;pool.query=originalQuery}
 })
 test('list filters and local drafts use their document and company boundaries',()=>{
   const query=salesOrderListQuery('company',{q:'customer',status:'CONFIRMED',sort:'total',from:'2026-10-01',min:'10'})

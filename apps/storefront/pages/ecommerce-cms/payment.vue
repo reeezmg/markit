@@ -118,10 +118,19 @@ function toggleSecretVisibility(fieldKey: string) {
   visibleSecrets.value[id] = !visibleSecrets.value[id];
 }
 
+const canStorefront = await useStaffPermission('storefront', true)
+const mayEditConfig = computed(() => canStorefront('storefront.payment.edit'))
+const { data: publicConfig, pending: publicPending } = await useFetch<{
+  value: Partial<PaymentConfig>
+}>('/api/ecommerce-cms/configuration/payment', {
+  immediate: !mayEditConfig.value,
+  watch: false,
+})
 const preferenceQuery = useFindFirstGeneralPreference({
   where: { companyId: companyId.value, pageName: PAGE_NAME, key: PREF_KEY },
-});
-const { data: prefData, isLoading } = preferenceQuery;
+}, { enabled: mayEditConfig });
+const prefData = computed(() => mayEditConfig.value ? preferenceQuery.data.value : publicConfig.value);
+const isLoading = computed(() => mayEditConfig.value ? preferenceQuery.isLoading.value : publicPending.value);
 if (import.meta.server && companyId.value && preferenceQuery.isFetching.value) {
   await preferenceQuery.suspense().catch(() => {});
 }
@@ -284,7 +293,7 @@ async function saveCredentials() {
               </p>
               <p class="text-xs text-green-600 dark:text-green-400">Customers can now complete purchases online</p>
             </div>
-            <UButton size="xs" variant="ghost" color="green" icon="i-heroicons-x-mark" :loading="isSaving" @click="disablePayments" />
+            <UButton v-if="canStorefront('storefront.payment.edit')" size="xs" variant="ghost" color="green" icon="i-heroicons-x-mark" :loading="isSaving" @click="disablePayments" />
           </div>
         </Transition>
 
@@ -369,7 +378,7 @@ async function saveCredentials() {
 
               <!-- Actions -->
               <div class="flex items-center gap-2">
-                <UButton
+                <UButton v-if="canStorefront('storefront.payment.edit')"
                   size="sm"
                   variant="outline"
                   color="gray"
@@ -382,7 +391,7 @@ async function saveCredentials() {
 
                 <template v-if="!isActive(gw.id)">
                   <UButton
-                    v-if="isConfigured(gw.id)"
+                    v-if="canStorefront('storefront.payment.edit') && (isConfigured(gw.id))"
                     size="sm"
                     icon="i-heroicons-bolt"
                     variant="soft"
@@ -595,7 +604,7 @@ async function saveCredentials() {
 
       <template #footer>
         <div class="flex justify-between items-center">
-          <UButton
+          <UButton v-if="canStorefront('storefront.payment.edit')"
             variant="ghost"
             color="gray"
             icon="i-heroicons-signal"
@@ -607,7 +616,7 @@ async function saveCredentials() {
           </UButton>
           <div class="flex gap-2">
             <UButton variant="ghost" color="gray" @click="modalOpen = false">Cancel</UButton>
-            <UButton
+            <UButton v-if="canStorefront('storefront.payment.edit')"
               :loading="testStatus === 'testing' || isSaving"
               :disabled="!isFormValid || testStatus === 'testing'"
               icon="i-heroicons-check"

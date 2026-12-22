@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { format } from 'date-fns';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { useFindManyEcommPickupLocation, useCreateEcommPickupLocation, useUpdateEcommPickupLocation, useUpdateManyEcommPickupLocation, useDeleteEcommPickupLocation } from '~/lib/hooks/ecomm-pickup-location';
 
 definePageMeta({ auth: true });
@@ -9,6 +10,7 @@ const useAuth = () => auth;
 const toast = useToast();
 const { printLabels, downloadLabels } = useShippingLabels();
 const companyId = computed(() => useAuth().session.value?.companyId || '');
+const allows = await useErpAccess(useCompanyScope());
 
 // ─── Pickup locations (warehouses) ──────────────────────────────────────────
 const locationRead = useFindManyEcommPickupLocation(
@@ -378,7 +380,7 @@ function requestActions(req: any) {
     { label: 'Print labels', icon: 'i-heroicons-printer-20-solid', click: () => printPickupLabels(req) },
     { label: 'Download labels', icon: 'i-heroicons-arrow-down-tray-20-solid', click: () => downloadPickupLabels(req) },
   ];
-  if (req.status !== 'CANCELLED' && req.status !== 'PICKED') {
+  if (allows('scheduleOrderPickups', companyId.value) && req.status !== 'CANCELLED' && req.status !== 'PICKED') {
     if (req.carrierPickupId) {
       actions.push(
         { label: 'Add orders', icon: 'i-heroicons-plus-20-solid', click: () => { addOrdersPickup.value = req; addOrdersOpen.value = true; } },
@@ -423,7 +425,7 @@ onMounted(() => {
           Raise carrier pickups for your shipped orders and track each request. Manage pickup locations below.
         </p>
       </div>
-      <UButton icon="i-heroicons-plus" color="gray" variant="soft" @click="openCreate">Add Location</UButton>
+      <UButton v-if="allows('managePickupLocations', companyId)" icon="i-heroicons-plus" color="gray" variant="soft" @click="openCreate">Add Location</UButton>
     </div>
 
     <UAlert v-if="providerError" color="red" title="Couldn’t load shipping carriers" :description="providerError">
@@ -475,7 +477,7 @@ onMounted(() => {
         </p>
         <UButton
           icon="i-heroicons-truck"
-          :disabled="!pickupForm.carriers.length || !pickupForm.location || !pickupForm.date"
+          :disabled="!allows('scheduleOrderPickups', companyId) || !pickupForm.carriers.length || !pickupForm.location || !pickupForm.date"
           @click="openConfirm"
         >
           Raise Pickup
@@ -777,7 +779,7 @@ onMounted(() => {
       <div v-else-if="!(locations || []).length" class="flex flex-col items-center gap-3 py-16 text-center">
         <UIcon name="i-heroicons-building-storefront" class="h-10 w-10 text-gray-400" />
         <p class="text-sm font-medium text-gray-900 dark:text-white">No pickup locations yet</p>
-        <UButton size="sm" variant="soft" icon="i-heroicons-plus" @click="openCreate">Add your first location</UButton>
+        <UButton v-if="allows('managePickupLocations', companyId)" size="sm" variant="soft" icon="i-heroicons-plus" @click="openCreate">Add your first location</UButton>
       </div>
 
       <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -804,7 +806,7 @@ onMounted(() => {
             {{ [loc.address, loc.city, loc.state, loc.pincode].filter(Boolean).join(', ') }}
           </p>
 
-          <div class="mt-auto flex flex-wrap gap-2">
+          <div v-if="allows('managePickupLocations', companyId)" class="mt-auto flex flex-wrap gap-2">
             <UButton
               size="xs"
               :color="loc.registeredWithCarrier ? 'gray' : 'primary'"

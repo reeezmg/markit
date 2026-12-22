@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { useAfterSalesSearch } from "~/apps/erp/features/after-sales/shared/composables/useAfterSalesSearch"
 import { serviceJobTotal } from '~/apps/erp/features/after-sales/shared/utils/service-items'
 import { serviceToday } from '~/apps/erp/features/after-sales/shared/utils/after-sales'
 import { serviceLabel, serviceStatusColor, serviceDate, serviceCurrency, serviceMatches } from '~/apps/erp/features/after-sales/shared/utils/after-sales-display'
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error'
 const scope = useCompanyScope('form', true); await scope.ready
+const allows = await useErpAccess(scope)
 const route = useRoute(), tab = ref('products'), rows = ref<any[]>([]), due = ref<any[]>([]), jobs = ref<any[]>([]), configs = ref<any[]>([])
 const q = ref(''), status = ref(''), error = ref(''), busy = ref(false), processing = ref(false), saving = ref(false), success = ref(''), manual = ref<any>(null)
 let version = 0
@@ -12,7 +14,7 @@ async function load() {
   const token = ++version; error.value = ''; busy.value = true
   try {
     const context = { clientId: route.query.clientId, billId: route.query.billId, orderId: route.query.orderId }
-    const result = await Promise.all([scope.fetch<any[]>('/api/after-sales/products', { query: { ...context, q:tab.value==='products'?q.value:'' } }), scope.fetch<any[]>('/api/after-sales/maintenance', { query: { ...context, q:tab.value==='maintenance'?q.value:'', status: 'DUE' } }), scope.fetch<any[]>('/api/after-sales/jobs', { query: { ...context, q:tab.value==='jobs'?q.value:'' } }), scope.fetch<any[]>('/api/after-sales/configurations')])
+    const result = await Promise.all([scope.fetch<any[]>('/api/after-sales/products', { query: { ...context, q:tab.value==='products'?q.value:'' } }), scope.fetch<any[]>('/api/after-sales/maintenance', { query: { ...context, q:tab.value==='maintenance'?q.value:'', status: 'DUE' } }), scope.fetch<any[]>('/api/after-sales/jobs', { query: { ...context, q:tab.value==='jobs'?q.value:'' } }), allows('manageServiceUnits') ? scope.fetch<any[]>('/api/after-sales/configurations') : Promise.resolve([])])
     if (token !== version) return
     rows.value = result[0]; due.value = result[1]; jobs.value = result[2]; configs.value = result[3]
   } catch (e) { if (token === version) error.value = billingErrorMessage(e) } finally { if (token === version) busy.value = false }
@@ -42,7 +44,7 @@ const currency = computed(() => scope.auth.session.value?.currency || 'INR')
     <CompanyFormField toolbar :locked="!!manual || saving || processing"/>
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div><h1 class="text-xl font-semibold text-gray-900 dark:text-white">Service workspace</h1><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage client coverage, maintenance visits and claims.</p></div>
-      <div class="flex flex-wrap gap-2"><UButton v-if="['admin','manager'].includes(scope.auth.session.value?.role||'')" color="gray" :to="{path:'/connect/whatsapp',query:{entryCompany:scope.companyId.value,tab:'Notifications'}}">WhatsApp notifications</UButton><UButton color="gray" icon="i-heroicons-arrow-path" :loading="processing" :disabled="busy || saving" @click="refresh">Refresh due services</UButton><UButton icon="i-heroicons-plus" :disabled="saving" @click="newManual">Register earlier purchase</UButton></div>
+      <div class="flex flex-wrap gap-2"><UButton v-if="['admin','manager'].includes(scope.auth.session.value?.role||'')" color="gray" :to="{path:'/connect/whatsapp',query:{entryCompany:scope.companyId.value,tab:'Notifications'}}">WhatsApp notifications</UButton><UButton v-if="allows('processAfterSales')" color="gray" icon="i-heroicons-arrow-path" :loading="processing" :disabled="busy || saving" @click="refresh">Refresh due services</UButton><UButton v-if="allows('manageServiceUnits')" icon="i-heroicons-plus" :disabled="saving" @click="newManual">Register earlier purchase</UButton></div>
     </div>
     <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <button v-for="card in cards" :key="card.label" type="button" class="rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400" :class="tab===card.tab && (status||undefined)===card.status?'border-primary-400 bg-primary-50 dark:bg-primary-950 ring-1 ring-primary-400':'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-gray-400'" @click="tab=card.tab;status=card.status||''">
@@ -64,7 +66,7 @@ const currency = computed(() => scope.auth.session.value?.currency || 'INR')
       <template #status-data="{row}"><UBadge :color="serviceStatusColor(row.status)" variant="subtle" size="xs">{{serviceLabel(row.status)}}</UBadge></template>
       <template #total-data="{row}"><span class="tabular-nums">{{serviceCurrency(serviceJobTotal(row),currency)}}</span></template>
       <template #actions-data="{row}"><UButton :to="tab==='products'?link(row.id):tab==='maintenance'?link(row.customer_product_id,{occurrenceId:row.id,agreementId:row.agreement_id,jobId:row.job_id}):link(row.customer_product_id,{jobId:row.id})" color="gray" variant="ghost" trailing-icon="i-heroicons-arrow-right">{{tab==='maintenance'?(row.job_id?'Open visit':'Book visit'):tab==='jobs'?'View job':'View product'}}</UButton></template>
-      <template v-if="tab==='products'" #empty-actions><UButton icon="i-heroicons-plus" @click="newManual">Register earlier purchase</UButton></template>
+      <template v-if="tab==='products' && allows('manageServiceUnits')" #empty-actions><UButton icon="i-heroicons-plus" @click="newManual">Register earlier purchase</UButton></template>
     </AfterSalesRecordTable>
     <UModal :model-value="!!manual" :prevent-close="saving" :ui="{width:'sm:max-w-2xl'}" @update:model-value="value=>{if(!value&&!saving)manual=null}">
       <UCard v-if="manual"><template #header><div class="flex items-center justify-between"><div><h2 class="font-semibold">Register an earlier purchase</h2><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">One registration for each physical client product.</p></div><UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" aria-label="Close registration" :disabled="saving" @click="manual=null"/></div></template>

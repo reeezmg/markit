@@ -4,7 +4,7 @@ import { accountantPrisma as db, context, logActivity } from './context';
 import { Router, requireAuth, rbac, badRequest, notFound } from './router';
 import { investor, investorDate, writeInvestorJournal } from './investors';
 import { cents, assertAccountingDateUnlocked } from './posting';
-import { computeLoanSchedule, validateLoanSchedule, loanMonth, loanNextDay, loanPosition, type LoanScheduleRow } from '../../../../features/loans/shared/utils/loan-schedule';
+import { computeLoanSchedule, validateLoanSchedule, loanMonth, loanPosition, type LoanScheduleRow } from '../../../../features/loans/shared/utils/loan-schedule';
 
 export const loanRouter = Router();
 loanRouter.use(requireAuth, rbac('ACCOUNT', 'WRITE'));
@@ -85,36 +85,52 @@ async function retry(requestId: string, loanId: string, canonical: string) {
     return event;
 }
 async function post(loan: any, kind: string, value: string, requestId: string, lines: any[], amounts: any, details: any = {}) {
-    const eventId = randomUUID(), p = await investor(loan.investor_id);
+    const eventId = randomUUID();
+    if (!lines.length) {
+        await assertAccountingDateUnlocked(context().companyId, investorDate(value));
+        return recordLoanEvent(loan, kind, value, requestId, eventId, null, amounts, details);
+    }
+    const p = await investor(loan.investor_id);
     const amount = lines.filter(l => l.side === 'DEBIT').reduce((s, l) => s + cents(l.amount), 0) / 100;
     const journal = await writeInvestorJournal(p, eventId, investorDate(value), amount, lines,
         details.note || `${loan.name}: ${kind.toLowerCase()}`, loan.name, 'LOAN');
+    return recordLoanEvent(loan, kind, value, requestId, eventId, journal.id, amounts, details);
+}
+async function recordLoanEvent(loan: any, kind: string, value: string, requestId: string, eventId: string, journalId: string | null, amounts: any, details: any) {
     await execute(`INSERT INTO accountant_v2_loan_events(id,company_id,loan_id,event_date,kind,principal,interest,fees,journal_id,request_id,details)
         VALUES($2,$1,$3,$4::date,$5,$6,$7,$8,$9,$10,$11::jsonb)`, eventId, loan.id, value, kind,
-        amounts.principal || 0, amounts.interest || 0, amounts.fees || 0, journal.id, requestId, JSON.stringify(details));
+        amounts.principal || 0, amounts.interest || 0, amounts.fees || 0, journalId, requestId, JSON.stringify(details));
     // Investor principal totals must reflect actual cash movements, never scheduled charges.
     if (amounts.principal && ['RECEIPT', 'PAYMENT', 'SETTLEMENT', 'PAYMENT_REVERSAL'].includes(kind)) {
         const originalKind = kind === 'RECEIPT' ? 'LOAN_IN' : 'LOAN_OUT';
         await execute(`INSERT INTO accountant_v2_investor_events(id,company_id,investor_id,event_date,kind,amount,journal_id,request_id,reversed_id,details)
             VALUES($2,$1,$3,$4::date,$5,$6,$7,$8,$9,$10::jsonb)`, eventId, loan.investor_id, value,
-            kind === 'PAYMENT_REVERSAL' ? 'REVERSAL' : originalKind, amounts.principal, journal.id, `loan:${requestId}`,
+            kind === 'PAYMENT_REVERSAL' ? 'REVERSAL' : originalKind, amounts.principal, kind === 'PAYMENT_REVERSAL' ? null : journalId, `loan:${requestId}`,
             kind === 'PAYMENT_REVERSAL' ? details.originalId : null,
             JSON.stringify({ loanId: loan.id, originalKind, note: details.note || loan.name }));
     }
-    return { id: eventId, journalId: journal.id };
+    return { id: eventId, journalId };
 }
 const line = (accountId: string, side: string, amount: number) => ({ accountId, side, amount });
+const maturityCents = (loan: any, date: string) => loan.schedule
+    .filter((row: LoanScheduleRow) => row.date > date && row.date <= loanMonth(date, 12))
+    .reduce((sum: number, row: LoanScheduleRow) => sum + cents(row.principal), 0);
+
+function classifiedCents(events: any[], through: string) {
+    const withdrawn = new Set(events.filter(event => event.kind === 'PAYMENT_REVERSAL' && event.details.withdrawnJournalId)
+        .map(event => event.details.originalId));
+    return events.filter(event => event.event_date <= through).reduce((sum, event) => {
+        if (withdrawn.has(event.id)) return sum;
+        if (event.kind === 'RECLASS') return sum + cents(event.principal);
+        if (event.kind === 'RECLASS_REVERSAL') return sum - cents(event.principal);
+        return sum + (event.details?.classificationDeltaCents ?? 0);
+    }, 0);
+}
 async function reclassify(loan: any, value: string, key: string) {
-    const amount = loan.schedule.filter((r: any) => r.date > value && r.date <= loanMonth(value, 12))
-        .reduce((s: number, r: any) => s + cents(r.principal), 0) / 100;
+    const amount = maturityCents(loan, value) / 100;
     if (!amount) return;
     await post(loan, 'RECLASS', value, key, [line(loan.accounts.longTerm, 'DEBIT', amount), line(loan.accounts.shortTerm, 'CREDIT', amount)],
-        { principal: amount }, { reverseDate: loanNextDay(value) });
-}
-async function reverseReclass(loan: any, original: any, value: string) {
-    await post(loan, 'RECLASS_REVERSAL', value, `loan:${loan.id}:reclass-reverse:${original.id}`,
-        [line(loan.accounts.shortTerm, 'DEBIT', Number(original.principal)), line(loan.accounts.longTerm, 'CREDIT', Number(original.principal))],
-        { principal: Number(original.principal) }, { originalId: original.id });
+        { principal: amount });
 }
 /** Process chronologically; future entries never affect today's books. Safe to retry. */
 export async function postLoanDue(loan: any, through: string) {
@@ -123,21 +139,20 @@ export async function postLoanDue(loan: any, through: string) {
     const events = await loanEvents(loan.id);
     chronological(events, through);
     const pending = loan.schedule.filter((r: any) => r.date <= through && !events.some(e => e.kind === 'INSTALMENT' && e.details.number === r.number));
-    const reversals = events.filter(e => e.kind === 'RECLASS' && e.details.reverseDate <= through && !events.some(r => r.kind === 'RECLASS_REVERSAL' && r.details.originalId === e.id));
-    const timeline = [...pending.map((row: any) => ({ date: row.date, row })), ...reversals.map(original => ({ date: original.details.reverseDate, original }))]
-        .sort((a, b) => a.date.localeCompare(b.date) || ('original' in a ? -1 : 1));
-    for (const item of timeline) {
-        if ('original' in item) { await reverseReclass(loan, item.original, item.date); continue; }
-        const row = item.row, lines: ReturnType<typeof line>[] = [];
-        if (row.principal) lines.push(line(loan.accounts.longTerm, 'DEBIT', row.principal));
-        if (row.interest) lines.push(line(loan.accounts.interestExpense, 'DEBIT', row.interest));
-        lines.push(line(loan.accounts.shortTerm, 'CREDIT', (cents(row.principal) + cents(row.interest)) / 100));
-        await post(loan, 'INSTALMENT', row.date, `loan:${loan.id}:instalment:${row.number}`, lines, row, { number: row.number });
-        await reclassify(loan, row.date, `loan:${loan.id}:reclass:${row.number}`);
-        // Newly generated reversals must also catch up, before the next instalment.
-        const current = await loanEvents(loan.id);
-        const recent = current.find(e => e.request_id === `loan:${loan.id}:reclass:${row.number}`);
-        if (recent && recent.details.reverseDate <= through) await reverseReclass(loan, recent, recent.details.reverseDate);
+    let postedDelta = 0;
+    for (const row of pending as LoanScheduleRow[]) {
+        const classified = classifiedCents(events, row.date) + postedDelta;
+        const classificationDeltaCents = maturityCents(loan, row.date) - classified;
+        const transfer = cents(row.principal) + classificationDeltaCents;
+        const interest = cents(row.interest);
+        const currentMovement = transfer + interest;
+        const lines = [
+            ...(transfer ? [line(loan.accounts.longTerm, transfer > 0 ? 'DEBIT' : 'CREDIT', Math.abs(transfer) / 100)] : []),
+            ...(interest ? [line(loan.accounts.interestExpense, 'DEBIT', interest / 100)] : []),
+            ...(currentMovement ? [line(loan.accounts.shortTerm, currentMovement > 0 ? 'CREDIT' : 'DEBIT', Math.abs(currentMovement) / 100)] : []),
+        ];
+        await post(loan, 'INSTALMENT', row.date, `loan:${loan.id}:instalment:${row.number}`, lines, row, { number: row.number, classificationDeltaCents });
+        postedDelta += classificationDeltaCents;
     }
 }
 async function setStatus(loan: any, status: string) {
@@ -262,21 +277,20 @@ loanRouter.post('/:id/settle', async (req, res) => {
     await account(b.bankAccountId, 'ASSET', ['CASH', 'BANK']);
     await assertAccountingDateUnlocked(context().companyId, investorDate(b.date), 'BANKING');
     await postLoanDue(loan, b.date);
-    let events = await loanEvents(loan.id);
-    for (const event of events.filter(e => e.kind === 'RECLASS' && !events.some(r => r.kind === 'RECLASS_REVERSAL' && r.details.originalId === e.id)))
-        await reverseReclass(loan, event, b.date);
-    events = await loanEvents(loan.id);
+    const events = await loanEvents(loan.id);
     const position = loanPosition(loan.schedule, events, b.date), duePrincipal = position.rows.filter(r => r.date <= b.date).reduce((s, r) => s + cents(r.principalDue), 0);
+    const classified = classifiedCents(events, b.date);
     const futurePrincipal = cents(position.principal) - duePrincipal, dueInterest = cents(position.interestDue), extraInterest = cents(b.extraInterest), fees = cents(b.fees);
+    if (classified < 0 || classified > futurePrincipal) throw badRequest('Review the loan maturity postings before settling');
     const total = duePrincipal + futurePrincipal + dueInterest + extraInterest + fees, lines: ReturnType<typeof line>[] = [];
     if (!total) throw badRequest('No outstanding balance to settle');
-    if (duePrincipal + dueInterest) lines.push(line(loan.accounts.shortTerm, 'DEBIT', (duePrincipal + dueInterest) / 100));
-    if (futurePrincipal) lines.push(line(loan.accounts.longTerm, 'DEBIT', futurePrincipal / 100));
+    if (duePrincipal + dueInterest + classified) lines.push(line(loan.accounts.shortTerm, 'DEBIT', (duePrincipal + dueInterest + classified) / 100));
+    if (futurePrincipal > classified) lines.push(line(loan.accounts.longTerm, 'DEBIT', (futurePrincipal - classified) / 100));
     if (extraInterest) lines.push(line(loan.accounts.interestExpense, 'DEBIT', extraInterest / 100));
     if (fees) lines.push(line(loan.accounts.feesExpense, 'DEBIT', fees / 100));
     lines.push(line(b.bankAccountId, 'CREDIT', total / 100));
     const result = await post(loan, 'SETTLEMENT', b.date, b.requestId, lines, { principal: position.principal, interest: (dueInterest + extraInterest) / 100, fees: fees / 100 },
-        { request: canonical, note: b.note, waivedFutureInterest: position.futureInterest,
+        { request: canonical, note: b.note, waivedFutureInterest: position.futureInterest, classificationDeltaCents: -classified,
             allocations: position.rows.map(r => ({ number: r.number, principal: r.principalDue, interest: r.date <= b.date ? r.interestDue : 0 })) });
     await setStatus(loan, 'CLOSED'); res.json(result);
 });
@@ -285,20 +299,19 @@ loanRouter.post('/:id/reverse-payment', async (req, res) => {
     const b = actionSchema.extend({ eventId: z.string().uuid(), reason: z.string().trim().min(1).max(1000) }).parse(req.body), canonical = JSON.stringify(b);
     const existing = await retry(b.requestId, loan.id, canonical); if (existing) return res.json(existing);
     const events = await loanEvents(loan.id), original = events.find(e => e.id === b.eventId);
-    if (!original || original.kind !== 'PAYMENT' || events.some(e => e.kind === 'PAYMENT_REVERSAL' && e.details.originalId === original.id)) throw badRequest('Choose an unreversed regular repayment');
+    if (!original || !['PAYMENT', 'SETTLEMENT'].includes(original.kind) || events.some(e => e.kind === 'PAYMENT_REVERSAL' && e.details.originalId === original.id)) throw badRequest('Choose an active repayment or early settlement');
     if (events.some(e => ['PAYMENT', 'SETTLEMENT'].includes(e.kind) && !events.some(r => r.kind === 'PAYMENT_REVERSAL' && r.details.originalId === e.id) && events.indexOf(e) > events.indexOf(original))) throw badRequest('Reverse later payments first');
     chronological(events, b.date); date(b.date);
     for (const value of [b.date, original.event_date]) {
         await assertAccountingDateUnlocked(context().companyId, investorDate(value));
         await assertAccountingDateUnlocked(context().companyId, investorDate(value), 'BANKING');
     }
-    const journal = await db.manualJournal.findFirst({ where: { id: original.journal_id }, include: { lines: true } });
-    if (!journal || journal.status !== 'PUBLISHED') throw badRequest('Original journal is missing');
-    const result = await post(loan, 'PAYMENT_REVERSAL', b.date, b.requestId,
-        journal.lines.map((l: any) => line(l.accountId, l.side === 'DEBIT' ? 'CREDIT' : 'DEBIT', Number(l.amount))),
+    const journal = await db.manualJournal.findFirst({ where: { id: original.journal_id }, include: { reversals: { where: { deletedAt: null }, select: { id: true } } } });
+    if (!journal || journal.status !== 'PUBLISHED' || journal.deletedAt || journal.reversals.length) throw badRequest('Original journal is missing or already reversed');
+    await db.manualJournal.update({ where: { id: journal.id }, data: { deletedAt: new Date() } });
+    const result = await recordLoanEvent(loan, 'PAYMENT_REVERSAL', b.date, b.requestId, randomUUID(), journal.id,
         { principal: Number(original.principal), interest: Number(original.interest), fees: Number(original.fees) },
-        { request: canonical, originalId: original.id, note: b.reason });
-    await db.manualJournal.update({ where: { id: result.journalId }, data: { reversedFromId: journal.id } });
+        { request: canonical, originalId: original.id, withdrawnJournalId: journal.id, note: b.reason });
     await setStatus(loan, 'OPEN'); res.json(result);
 });
 loanRouter.post('/:id/cancel', async (req, res) => {

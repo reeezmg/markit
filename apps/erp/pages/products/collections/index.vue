@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 
 import { Switch } from '@headlessui/vue';
@@ -28,7 +30,7 @@ const displayColumns = computed(() => useAuth().session.value?.allStores
   ? [{ key: 'company.name', label: 'Store' }, ...columns]
   : columns);
 
-const action = (row: any) => [
+const action = (row: any) => allows('manageCollections', row.companyId) ? [
   [
     {
       label: 'Edit',
@@ -47,7 +49,7 @@ const action = (row: any) => [
       },
     },
   ],
-];
+] : [];
 
 const todoStatus = [
   { key: 'inactive', label: 'Inactive', value: false },
@@ -160,7 +162,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
           <USelectMenu v-model="selectedStatus" :options="todoStatus" multiple placeholder="Status" class="w-full sm:w-60" />
         </div>
         <div class="w-full flex flex-col gap-2 sm:flex-row sm:justify-end sm:items-center">
-          <UButton icon="i-heroicons-plus" size="sm" color="primary" variant="solid" label="Add Collection" class="w-full sm:w-40" @click="() => router.push('/products/collections/add')" />
+          <UButton icon="i-heroicons-plus" size="sm" color="primary" variant="solid" v-if="allows('manageCollections')" label="Add Collection" class="w-full sm:w-40" @click="() => router.push('/products/collections/add')" />
         </div>
       </div>
 

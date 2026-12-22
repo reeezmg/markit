@@ -2,6 +2,12 @@
 
 This internal app appears as **Storetools** in the sidebar. It is the seller's ecommerce workspace: storefront source/editor, CMS, AI configuration, order operations, shipping and cleanup. It is distinct from the customer-facing storefront, the customer ecommerce API, and the independent Builder platform.
 
+## Staff access
+
+Branch administrators assign Storefront grants from [Settings > Staff access](../../shared/settings/SETTINGS.md#staff-access). Enable Storefront on a profile or individual assignment to replace the branch role defaults for this app. [The Storefront permission catalog](../../../apps/storefront/utils/storefront-permissions.ts) maps the editor, content, customer operations, commerce, orders, AI and settings to page and API permissions. Pickup, delivery exceptions, returns, exchanges and requests use the existing shared ERP fulfillment grants.
+
+The editor distinguishes draft writes, publishing and AI. Storefront marketing uses separate campaign management and delivery grants. Order updates, cancellations, shipment actions and carrier documents have separate permissions. Payment and carrier configuration summaries expose connection status for viewers. Staff who edit integrations can manage the saved credentials. The [seller API middleware](../../../server/middleware/storefront-access.ts) resolves live branch membership and the [model route](../../../server/api/model/%5B...%5D.ts) applies branch restrictions to the generated data endpoints.
+
 ## Start from the actual screen
 
 - [/order](../../../apps/storefront/pages/order/index.vue) redirects to `/order/ecomorders`; editing the redirect will not change the orders table.

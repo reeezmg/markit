@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { DailyReportBlock } from '~/apps/erp/server/features/reports/daily/report-daily-blocks';
 import {
@@ -11,6 +12,9 @@ import {
 } from 'date-fns';
 
 const companyScope = useCompanyScope();
+const reportAllows = await useErpAccess(companyScope)
+const canExport = computed(() => reportAllows('viewDailyReport') && reportAllows('exportErpReports'))
+
 const $fetch = companyScope.fetch;
 const auth = companyScope.auth;
 const toast = useToast();
@@ -380,7 +384,7 @@ async function download(kind: 'pdf' | 'excel') {
     }
 }
 async function print() {
-    if (!dashboard.value || loading.value || initialBlocks.some(block => !ready(block))) return;
+    if (!canExport.value || !dashboard.value || loading.value || initialBlocks.some(block => !ready(block))) return;
     const printVersion = version;
     exportLoading.value = 'print';
     try {
@@ -488,7 +492,7 @@ const exportActions = [
                         aria-label="Refresh report"
                         @click="refresh"
                     />
-                    <UDropdown :items="exportActions"
+                    <UDropdown v-if="canExport" :items="exportActions"
                         ><UButton
                             label="Export"
                             icon="i-lucide-download"

@@ -85,7 +85,8 @@ export function importLoanSchedule(csv: string): LoanScheduleRow[] {
 }
 export function loanPosition(schedule: LoanScheduleRow[], events: any[], asOf: string) {
     const live = events.filter(e => String(e.event_date).slice(0, 10) <= asOf);
-    const reversed = new Set(live.filter(e => e.kind === 'PAYMENT_REVERSAL').map(e => e.details.originalId));
+    const reversed = new Set(events.filter(e => e.kind === 'PAYMENT_REVERSAL' &&
+        (e.details.withdrawnJournalId || String(e.event_date).slice(0, 10) <= asOf)).map(e => e.details.originalId));
     const payments = live.filter(e => ['PAYMENT', 'SETTLEMENT'].includes(e.kind) && !reversed.has(e.id));
     const settlement = payments.find(e => e.kind === 'SETTLEMENT');
     const rows = schedule.map(row => {

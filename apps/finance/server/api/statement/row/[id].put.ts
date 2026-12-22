@@ -1,9 +1,10 @@
 import { defineEventHandler, readBody, createError } from 'h3'
+import { useCompanyRequestSession } from '~/server/utils/companyRequestScope'
 import { pool } from '~/server/db'
 import { assignStatementOperation } from '~/apps/finance/server/features/statement/shared/statement-execution'
 
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
+  const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId as string | undefined
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Not authenticated' })
 

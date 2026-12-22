@@ -1,3 +1,4 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { afterSalesAvailable } from '../../features/after-sales/shared/after-sales-lifecycle'
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { pool } from '~/server/db'
@@ -7,7 +8,7 @@ import { getAuthorizedCompanyIds } from '~/server/utils/organizationReadScope'
 // Returns the product with brand/category/subcategory + variants + items,
 // mapped to the camelCase shape the page expects from ZenStack.
 export default defineEventHandler(async (event) => {
-  const companyIds = await getAuthorizedCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getAuthorizedCompanyIds(event), 'viewProducts')
 
   const id = getRouterParam(event, 'id')
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing product id' })

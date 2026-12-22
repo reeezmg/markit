@@ -14,6 +14,14 @@ async function selectCompany(id: string) {
     await router.push({ path: route.path, query: { ...route.query, entryCompany: id } });
 }
 const { data: companyStructure } = await useFetch<{ parentCompanyId: string | null }>('/api/branches');
+const request = useRequestFetch();
+const { data: staffAccess } = await useAsyncData(
+    computed(() => `settings-staff-access:${scope.auth.session.value?.id ?? ''}:${selectedCompany.value}`),
+    () => request<{ companyId: string; canManage: boolean }>('/api/erp-sales-access', {
+        headers: { 'x-company-id': selectedCompany.value },
+    }),
+);
+const canManageStaffAccess = computed(() => staffAccess.value?.companyId === selectedCompany.value && staffAccess.value?.canManage === true);
 const links = computed(() => [
     [
         {
@@ -31,6 +39,11 @@ const links = computed(() => [
             label: 'Company & Branches',
             icon: 'i-heroicons-building-office-2',
             to: '/settings/branches',
+        }] : []),
+        ...(canManageStaffAccess.value ? [{
+            label: 'Staff access',
+            icon: 'i-heroicons-shield-check',
+            to: '/settings/staff-access',
         }] : []),
         { label: 'Printer connections', icon: 'i-heroicons-printer', to: '/settings/printer' },
         { label: 'Sidebar', icon: 'i-heroicons-bars-3', to: '/settings/sidebar' },

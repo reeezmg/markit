@@ -21,7 +21,7 @@
 
     <form @submit.prevent class="space-y-6 p-6">
       <div v-if="!editing" class="flex flex-wrap gap-3 items-end">
-        <UFormGroup label="Journal template"><USelect v-model="templateId" :options="templateOptions" /></UFormGroup>
+        <UFormGroup v-if="canUseTemplates" label="Journal template"><USelect v-model="templateId" :options="templateOptions" /></UFormGroup>
         <UFormGroup v-if="selectedTemplate?.templateMode === 'PERCENTAGE'" label="Journal total"><UInput v-model.number="templateTotal" type="number" step="0.01" min="0.01" /></UFormGroup>
         <UButton color="gray" :disabled="!selectedTemplate" @click="applyTemplate">Use template</UButton>
       </div>
@@ -191,14 +191,14 @@
       >
 
       <div class="flex gap-2 border-t border-gray-200 dark:border-gray-700 pt-5">
-        <UButton
+        <UButton v-if="canFinance('finance.journals.edit')"
           :loading="saving"
           color="gray"
           variant="soft"
           @click="save('DRAFT')"
           >Save as Draft</UButton
         >
-        <UButton
+        <UButton v-if="canFinance('finance.journals.post')"
           :loading="saving"
           icon="i-lucide-send"
           :disabled="!balanced"
@@ -217,6 +217,7 @@
 </template>
 
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { computed, reactive, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
@@ -256,13 +257,15 @@ const { data: accountsData } = useQuery({
   queryKey: ["accountant-v2", api.companyId, "accounting-accounts"],
   queryFn: () => api.get<{ data: any[] }>("/accounting-accounts"),
 });
+const canUseTemplates = computed(() => canFinance('finance.templates.view'));
 const templateId = ref(''), templateTotal = ref(0);
 const { data: templatesData } = useQuery({
   queryKey: ['accountant-v2', api.companyId, 'journal-templates'],
+  enabled: canUseTemplates,
   queryFn: () => api.get<{ data: any[] }>('/accountant-management/journal-templates'),
 });
 const templateOptions = computed(() => [{ label: 'No template', value: '' }, ...(templatesData.value?.data || []).map(t => ({ label: t.name, value: t.id }))]);
-const selectedTemplate = computed(() => templatesData.value?.data.find(t => t.id === templateId.value));
+const selectedTemplate = computed(() => canUseTemplates.value ? templatesData.value?.data.find(t => t.id === templateId.value) : undefined);
 function applyTemplate() {
   const template = selectedTemplate.value;
   if (!template) return;

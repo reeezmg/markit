@@ -2,6 +2,7 @@ import { createError } from 'h3';
 
 export type AccountantRequest = {
   user: { companyId: string; userId: string; role: string };
+  financeAuthorized?: boolean;
   body: any;
   query: Record<string, any>;
   params: Record<string, string>;
@@ -15,7 +16,7 @@ export const requireAuth: Handler = (req) => {
   if (!req.user.companyId || !req.user.userId) throw createError({ statusCode: 401 });
 };
 export const rbac = (_resource: string, _action: string): Handler => req => {
-  if (!['admin', 'manager', 'accountant'].includes(req.user.role)) {
+  if (!req.financeAuthorized && !['admin', 'manager', 'accountant'].includes(req.user.role)) {
     throw createError({ statusCode: 403, statusMessage: 'Accountant access requires an admin, manager or accountant role' });
   }
 };

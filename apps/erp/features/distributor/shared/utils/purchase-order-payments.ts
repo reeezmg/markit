@@ -13,7 +13,17 @@ export function purchaseOrderPayments(po: any) {
   return [
     ...(po?.distributorPayment || []),
     ...(po?.paymentAllocations || []).map((a: any) => ({ ...a.payment, amount: Number(a.amount), allocated: true })),
-  ];
+  ].filter(payment => !payment.purchaseReturnId);
+}
+
+function purchaseOrderReturnCents(po: any): number {
+  return (po?.purchaseReturns || [])
+    .filter((entry: any) => entry.companyId === po.companyId && entry.distributorId === po.distributorId)
+    .reduce((sum: number, entry: any) => sum + Math.round(Number(entry.totalAmount) * 100), 0);
+}
+
+export function purchaseOrderReturned(po: any) {
+  return purchaseOrderReturnCents(po) / 100;
 }
 
 /** Payment method records how a PO began; outstanding due follows actual settlements. */
@@ -22,5 +32,5 @@ export function purchaseOrderDue(po: any, excludingPaymentId?: string) {
   const paid = purchaseOrderPayments(po)
     .filter((payment: any) => !excludingPaymentId || payment.id !== excludingPaymentId)
     .reduce((sum: number, payment: any) => sum + Math.round(Number(payment.amount || 0) * 100), 0);
-  return (Math.round(Number(po?.totalAmount || 0) * 100) - paid) / 100;
+  return (Math.round(Number(po?.totalAmount || 0) * 100) - paid - purchaseOrderReturnCents(po)) / 100;
 }

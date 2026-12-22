@@ -121,12 +121,18 @@ test('create/update handlers roll back failures and delete scopes its soft delet
   const originalAuth = (globalThis as any).requireAuthSession
   const originalConnect = pool.connect; const originalQuery = pool.query
   let role = 'biller'; let connections = 0
+  let policy: any
+  let deletion: any
   const event = (method: string, company = 'company') => {
     const json = JSON.stringify(input()); const req = Readable.from([Buffer.from(json)]) as any
     req.url = '/api/quotes/quote'; req.method = method; req.headers = { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(json)), 'x-company-id': company }
     const event = createEvent(req, {} as any); event.context.params = { quoteId: 'quote' }; event.context.authorizedCompanyIds = Promise.resolve(['company']); return event
   }
   ;(globalThis as any).requireAuthSession = async () => ({ data: { id: 'user', companyId: 'company', role } })
+  pool.query = (async (sql: string, values: any[]) => {
+    if (sql.includes('LEFT JOIN company_users m')) return { rows: [{ id: 'company', role, policy }] }
+    deletion = { sql, values }; return { rowCount: 1 }
+  }) as any
   try {
     for (const handler of [create, update]) {
       const fixture = database({ failItems: true })
@@ -139,10 +145,12 @@ test('create/update handlers roll back failures and delete scopes its soft delet
     await assert.rejects(create(event('POST')), { statusCode: 403 }); assert.equal(connections, 0)
     role = 'biller'
     await assert.rejects(create(event('POST', 'foreign')), { statusCode: 403 }); assert.equal(connections, 0)
-    let deletion: any
-    pool.query = (async (sql: string, values: any[]) => { deletion = { sql, values }; return { rowCount: 1 } }) as any
     await remove(event('DELETE')); assert.match(deletion.sql, /SET deleted=true WHERE id=\$1 AND company_id=\$2/)
     assert.deepEqual(deletion.values, ['quote', 'company'])
+    policy = { assignments: { user: { sales: 'branch', actions: ['viewQuotes'] } } }
+    deletion = null
+    await assert.rejects(remove(event('DELETE')), { statusCode: 403 })
+    assert.equal(deletion, null)
   } finally { (globalThis as any).requireAuthSession = originalAuth; pool.connect = originalConnect; pool.query = originalQuery }
 })
 

@@ -4,7 +4,9 @@
 
 ### `apps/erp/pages/offline/index.vue`
 
-Offline billing category reads use the company-scoped adapter in form mode, keeping the current company restriction and awaiting active category reads during SSR.
+The **Open the simplified Offline Sales page** grant enables the category and
+barcode lookups for the selected branch. **Record offline stock sales and
+returns** enables Save and is checked again by the server before updating stock.
 A **simplified billing page** for free/lite plan users — no customer tracking, no payment types, no points, no tax. Only captures item + qty + category for stock deduction.
 
 **Purpose:** Allow stock to be marked as sold without creating a full bill record (no `bills` table entry).

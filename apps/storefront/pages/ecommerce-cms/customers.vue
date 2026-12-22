@@ -85,6 +85,7 @@ async function completeTask(id: string) {
     toast.add({ title: 'Could not complete task', description: e?.data?.statusMessage || e.message, color: 'red' })
   }
 }
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -163,7 +164,7 @@ async function completeTask(id: string) {
           </section>
           <section class="mt-6"><h3 class="font-semibold">Feedback</h3><p v-if="!detail.data.value.feedback.length" class="text-sm text-gray-500">No feedback.</p><p v-for="item in detail.data.value.feedback" :key="item.id" class="mt-2 text-sm">{{ item.title }} · {{ item.rating }}/5 · {{ date(item.createdAt) }}</p></section>
           <section class="mt-6 space-y-3"><h3 class="font-semibold">Notes and follow-ups</h3>
-            <form class="grid gap-2" @submit.prevent="addActivity">
+            <form v-if="canStorefront('storefront.customers.edit')" class="grid gap-2" @submit.prevent="addActivity">
               <select v-model="activity.kind" class="rounded border bg-transparent px-2 py-2"><option value="note">Note</option><option value="task">Follow-up task</option></select>
               <textarea v-model="activity.body" required maxlength="2000" rows="2" placeholder="What needs follow-up?" class="rounded border bg-transparent px-2 py-2" />
               <label v-if="activity.kind === 'task'" class="text-sm">Due date <input v-model="activity.dueAt" type="datetime-local" class="rounded border bg-transparent px-2 py-1"></label>
@@ -172,7 +173,7 @@ async function completeTask(id: string) {
             <div v-for="item in detail.data.value.activities" :key="item.id" class="rounded border p-3 text-sm dark:border-gray-700">
               <div class="flex justify-between"><span class="font-medium capitalize">{{ item.kind }} {{ item.completedAt ? '· Done' : '' }}</span><span class="text-gray-500">{{ date(item.createdAt) }}</span></div>
               <p class="whitespace-pre-wrap">{{ item.body }}</p><p v-if="item.dueAt" class="text-gray-500">Due {{ date(item.dueAt) }}</p>
-              <button v-if="item.kind === 'task' && !item.completedAt" class="mt-2 rounded border px-2 py-1" @click="completeTask(item.id)">Mark done</button>
+              <button v-if="canStorefront('storefront.customers.edit') && (item.kind === 'task' && !item.completedAt)" class="mt-2 rounded border px-2 py-1" @click="completeTask(item.id)">Mark done</button>
             </div>
           </section>
         </template>

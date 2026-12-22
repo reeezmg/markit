@@ -5,6 +5,7 @@ import { verifyReceiptShare } from '~/apps/erp/server/features/receipt/shared/re
 import { pool } from '~/server/db'
 import { randomUUID } from 'node:crypto'
 import { requireManualWhatsAppOrigin } from '../../features/connect/whatsapp/whatsapp-send-policy'
+import { requireSalesBill } from '~/apps/erp/server/features/erp/billing/sales-access'
 
 // ✅ Safe date formatter (DD/MM/YYYY)
 const formatDate = (date: string) => {
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
   if (share.companyId !== companyId || encodeURIComponent(share.billId) !== billId || !share.documentKey || params.get('pdf') !== '1') {
     throw createError({ statusCode: 400, statusMessage: 'A stored receipt PDF link is required' })
   }
+  await requireSalesBill(event, [companyId], share.billId, 'shareSalesReceipts')
 
   const {
     phone,

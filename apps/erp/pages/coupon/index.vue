@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { ref } from 'vue';
 import CouponForm from '~/apps/erp/features/coupon/index/components/CouponForm.vue';
 import CouponList from '~/apps/erp/features/coupon/index/components/CouponList.vue';
 import CouponDetail from '~/apps/erp/features/coupon/index/components/CouponDetail.vue';
 import { useCreateCoupon, useUpdateCoupon, useDeleteCoupon } from '~/lib/hooks/coupon';
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 
 const createCoupon = useCreateCoupon({ optimisticUpdate: true });
 const updateCoupon = useUpdateCoupon({ optimisticUpdate: true });
@@ -174,6 +176,7 @@ const saveCoupon = async (form: any) => {
             >
                 <CouponList
                     :selected-coupon="selectedCoupon"
+                    :allow-action="allows"
                     @edit="openForm"
                     @delete="deleteCouponRow"
                     @open="openForm"
@@ -193,6 +196,7 @@ const saveCoupon = async (form: any) => {
                 <CouponDetail
                     v-if="selectedCoupon"
                     :coupon="selectedCoupon"
+                    :can-assign="allows('assignCoupons', selectedCoupon.companyId)"
                     @close="closeDetail"
                 />
             </Transition>

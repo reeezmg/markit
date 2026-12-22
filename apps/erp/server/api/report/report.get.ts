@@ -3,11 +3,12 @@ import { dailyReportBlock, dailyReportBlocks, type DailyReportBlock } from '~/ap
 import { defineEventHandler, getQuery, createError } from 'h3';
 import { pool } from '~/server/db';
 import { reportWindow } from '~/apps/erp/server/features/reports/shared/report-accounting';
-import { getReadCompanyId } from '~/server/utils/organizationReadScope';
+import { reportCompany } from '~/apps/erp/server/features/reports/shared/report-access';
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event);
-  const companyId = await getReadCompanyId(event);
+  const query = getQuery(event);
+  const companyId = await reportCompany(event, 'viewDailyReport', query.block === 'print');
   const cleanup = session.data.cleanup ?? false;
 
   if (!companyId) {
@@ -17,7 +18,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const query = getQuery(event);
   const showCleanedValues = String(query.showCleanedValues) === 'true';
   const useOriginalCleanupValues = cleanup && !showCleanedValues;
   const includeCleanupPrecedence = cleanup && !showCleanedValues;

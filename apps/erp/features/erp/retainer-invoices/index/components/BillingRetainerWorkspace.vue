@@ -8,6 +8,8 @@ import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/util
 const scope = useCompanyScope('form', true)
 await scope.ready
 const rows = ref<any[]>([]), accounts = ref<any[]>([]), selected = ref<any>(null), editor = ref(false), busy = ref(false), loading = ref(false), error = ref(''), search = ref(''), filter = ref('')
+const permissions = ref<string[]>([])
+const allowed = (permission: string) => permissions.value.includes(permission)
 const editId = ref(''), revision = ref(''), customerName = ref(''), printing = ref(false)
 const currency = computed(() => selected.value?.currency || scope.auth.session.value?.currency || 'INR')
 const money = (n: any) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency.value }).format(Number(n || 0))
@@ -23,8 +25,8 @@ async function load() {
   const token = ++version; loading.value = true; error.value = ''
   try {
     const [result, options] = await Promise.all([scope.fetch<any>('/api/retainer-invoices', { query: { q: search.value, status: filter.value } }), scope.fetch<any>('/api/retainer-invoices/options')])
-    if (token === version) { rows.value = result.rows; accounts.value = options.accounts }
-  } catch (e) { if (token === version) error.value = billingErrorMessage(e) }
+    if (token === version) { rows.value = result.rows; accounts.value = options.accounts; permissions.value = result.permissions ?? [] }
+  } catch (e) { if (token === version) { rows.value = []; accounts.value = []; selected.value = null; permissions.value = []; error.value = billingErrorMessage(e) } }
   finally { if (token === version) loading.value = false }
 }
 async function detail(id: string) {
@@ -87,7 +89,7 @@ watch(() => payment.value.paymentMethod, () => { if (!cashAccounts.value.some(a=
 watch(() => payment.value.billId, id => { const invoice=invoices.value.find(i=>i.id===id); if(invoice) payment.value.amount=Math.min(Number(selected.value.available),Number(invoice.balanceDue)) })
 watch(invoiceSearch, () => { clearTimeout(invoiceTimer); if(actionName.value==='apply') invoiceTimer = setTimeout(loadInvoices,250) })
 watch([search, filter], () => { clearTimeout(searchTimer); searchTimer = setTimeout(load,250) })
-watch(scope.companyId, () => { ++detailVersion; ++choiceVersion; selected.value=null; editor.value=false; actionName.value=''; rows.value=[]; void load() })
+watch(scope.companyId, () => { ++detailVersion; ++choiceVersion; selected.value=null; editor.value=false; actionName.value=''; rows.value=[]; permissions.value=[]; void load() })
 onMounted(load)
 onBeforeUnmount(() => { ++version; ++detailVersion; ++choiceVersion; clearTimeout(searchTimer); clearTimeout(invoiceTimer) })
 </script>
@@ -95,7 +97,7 @@ onBeforeUnmount(() => { ++version; ++detailVersion; ++choiceVersion; clearTimeou
   <UDashboardPanelContent class="pb-8">
   <CompanyFormField toolbar :locked="busy || editor || !!selected" />
   <div class="invoice-programs">
-    <div class="program-heading"><div><h1>Retainer invoices</h1><p class="program-muted">Request an advance, collect payment, then apply it to your customer's invoices.</p></div><button class="program-primary" :disabled="busy" @click="create">+ New retainer invoice</button></div>
+    <div class="program-heading"><div><h1>Retainer invoices</h1><p class="program-muted">Request an advance, collect payment, then apply it to your customer's invoices.</p></div><button v-if="allowed('editRetainers')" class="program-primary" :disabled="busy" @click="create">+ New retainer invoice</button></div>
     <p v-if="error" class="program-error" role="alert">{{ error }}</p>
     <form v-if="editor" class="program-panel" @submit.prevent="save">
       <div class="program-heading"><h2>{{ editId?'Edit retainer invoice':'New retainer invoice' }}</h2><button class="program-link" type="button" :disabled="busy" @click="editor=false">Close</button></div>
@@ -120,11 +122,11 @@ onBeforeUnmount(() => { ++version; ++detailVersion; ++choiceVersion; clearTimeou
         <p class="whitespace-pre-wrap">{{ selected.description }}</p>
         <div class="program-cards"><div><small>Requested</small><strong>{{ money(selected.amount) }}</strong></div><div><small>Collected</small><strong>{{ money(selected.collected) }}</strong></div><div><small>Applied</small><strong>{{ money(selected.applied) }}</strong></div><div><small>Refunded</small><strong>{{ money(selected.refunded) }}</strong></div><div><small>Available advance</small><strong>{{ money(selected.available) }}</strong></div></div>
         <div class="program-actions"><div class="program-history-actions flex-wrap">
-          <template v-if="selected.status!=='VOID'"><button v-if="selected.collected<selected.amount" class="program-primary" :disabled="busy" @click="begin('collect')">Record payment</button><button v-if="selected.available>0" class="program-secondary" :disabled="busy" @click="begin('apply')">Apply to invoice</button><button v-if="selected.available>0" class="program-secondary" :disabled="busy" @click="begin('refund')">Refund</button><button v-if="!selected.events.length" class="program-secondary" :disabled="busy" @click="edit">Edit</button><button v-if="selected.status==='DRAFT'" class="program-secondary" :disabled="busy" @click="begin('sent')">Mark as sent</button><button v-if="!selected.events.length" class="program-link" :disabled="busy" @click="begin('void')">Void</button></template>
+          <template v-if="selected.status!=='VOID'"><button v-if="allowed('collectRetainers') && selected.collected<selected.amount" class="program-primary" :disabled="busy" @click="begin('collect')">Record payment</button><button v-if="allowed('applyRetainers') && selected.available>0" class="program-secondary" :disabled="busy" @click="begin('apply')">Apply to invoice</button><button v-if="allowed('refundRetainers') && selected.available>0" class="program-secondary" :disabled="busy" @click="begin('refund')">Refund</button><button v-if="allowed('editRetainers') && !selected.events.length" class="program-secondary" :disabled="busy" @click="edit">Edit</button><button v-if="allowed('sendRetainers') && selected.status==='DRAFT'" class="program-secondary" :disabled="busy" @click="begin('sent')">Mark as sent</button><button v-if="allowed('voidRetainers') && !selected.events.length" class="program-link" :disabled="busy" @click="begin('void')">Void</button></template>
           <button class="program-secondary" :disabled="busy" @click="printing=true">Print / PDF</button>
         </div></div>
         <div class="program-scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Invoice / reference</th><th>Account / method</th><th>Amount</th><th></th></tr></thead><tbody>
-          <tr v-for="event in selected.events" :key="event.id"><td>{{ event.eventDate }}</td><td>{{ event.kind==='UNAPPLY'?'Application removed':event.kind.toLowerCase() }}</td><td>{{ event.invoiceCode || event.reference }}</td><td>{{ event.accountName }} {{ event.payment_method }}</td><td>{{ money(event.amount) }}</td><td><button v-if="event.kind==='APPLY' && !event.reversalId" class="program-link" :disabled="busy" @click="begin('unapply',event)">Remove application</button><span v-if="event.reversalId" class="program-muted">Removed</span></td></tr>
+          <tr v-for="event in selected.events" :key="event.id"><td>{{ event.eventDate }}</td><td>{{ event.kind==='UNAPPLY'?'Application removed':event.kind.toLowerCase() }}</td><td>{{ event.invoiceCode || event.reference }}</td><td>{{ event.accountName }} {{ event.payment_method }}</td><td>{{ money(event.amount) }}</td><td><button v-if="allowed('reverseRetainers') && event.kind==='APPLY' && !event.reversalId" class="program-link" :disabled="busy" @click="begin('unapply',event)">Remove application</button><span v-if="event.reversalId" class="program-muted">Removed</span></td></tr>
           <tr v-if="!selected.events.length"><td colspan="6">No payments recorded yet.</td></tr>
         </tbody></table></div>
       </section>

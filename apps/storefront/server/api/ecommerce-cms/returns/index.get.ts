@@ -1,13 +1,13 @@
-import { defineEventHandler, createError } from 'h3'
+import { defineEventHandler, getQuery } from 'h3'
 import { pool } from '~/server/db'
+import { orderRequestAccess } from '../../../features/order/shared/order-request-access'
 
 // Return / exchange requests from storefront customers, joined with their
 // order (forward + reverse shipping meta) so the returns page can approve,
 // create the reverse pickup, and track it.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const { type } = getQuery(event)
+  const { companyId, types } = await orderRequestAccess(event, false, typeof type === 'string' ? type : undefined)
 
   const { rows } = await pool.query(
     `SELECT r.id, r.type, r.status, r.reason, r.items, r.fee, r.meta,
@@ -17,10 +17,10 @@ export default defineEventHandler(async (event) => {
             o.meta->'shipping' AS shipping
      FROM ecomm_order_requests r
      JOIN ecomm_orders o ON o.id = r.order_id AND o.company_id = r.company_id
-     WHERE r.company_id = $1 AND r.type IN ('return', 'exchange')
+     WHERE r.company_id = $1 AND r.type = ANY($2::text[])
      ORDER BY r.created_at DESC
      LIMIT 100`,
-    [companyId],
+    [companyId, types],
   )
   return { requests: rows }
 })

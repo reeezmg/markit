@@ -1,19 +1,21 @@
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { filterErpCompanies } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   /* -------------------------------
      READ QUERY
   -------------------------------- */
   const query = getQuery(event)
-  const companyId = query.companyId as string | undefined
-
-  if (!companyId) {
+  if (typeof query.companyId !== 'string' || !query.companyId) {
     throw createError({
       statusCode: 400,
       statusMessage: 'companyId is required',
     })
   }
+  const companyId = await getReadCompanyId(event, query.companyId)
+  await filterErpCompanies(event, [companyId], 'applyCoupons', 'viewCoupons')
 
   const now = new Date()
   const client = await pool.connect()

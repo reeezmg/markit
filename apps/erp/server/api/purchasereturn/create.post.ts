@@ -1,5 +1,7 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { selectDistributorAccounts } from '../../features/distributor/shared/distributor-account-selection';
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { pool } from '~/server/db'
 import crypto from 'crypto'
@@ -7,6 +9,7 @@ import crypto from 'crypto'
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const sessionCompanyId = session.data.companyId
+  await requireSalesAction(event, sessionCompanyId, 'viewPurchaseReturns', 'editPurchaseReturns');
   if (!sessionCompanyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
 
   const body = await readBody(event)
@@ -64,6 +67,7 @@ export default defineEventHandler(async (event) => {
         [companyId]
       )
       const returnNo = counterRes.rows[0].return_counter
+      await setStockMovementContext(client, { kind: 'supplier_return', id: returnId, reference: `PR-${returnNo}`, actorId: session.data.id })
 
       /* 2. Insert purchase_returns header */
       await client.query(

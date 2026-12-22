@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { financePageActions } from "../utils/finance-permissions";
+import { useErpAccess } from "~/apps/erp/features/erp/shared/composables/useErpAccess";
 definePageMeta({ auth: true });
 const scope = useCompanyScope('form');
 const route = useRoute();
 if (typeof route.query.entryCompany === 'string') await scope.selectOwner(route.query.entryCompany);
-const allowed = computed(() => ['admin', 'manager', 'accountant'].includes(scope.auth.session.value?.role || ''));
+const access = await useErpAccess(scope);
+const allowed = computed(() => access.configured('finance')
+    ? (financePageActions(route.path)?.every(action => access(action)) ?? false)
+    : ['admin', 'manager', 'accountant'].includes(scope.auth.session.value?.role || ''));
 </script>
 <template>
   <UDashboardPage>
@@ -15,7 +20,7 @@ const allowed = computed(() => ['admin', 'manager', 'accountant'].includes(scope
           <NuxtPage :key="`${scope.companyId.value}:${route.fullPath}`" />
         </main>
       </div>
-      <p v-else class="p-6">Accountant access requires an admin, manager or accountant role.</p>
+      <p v-else class="p-6">Finance access is required to open this page.</p>
     </UDashboardPanel>
   </UDashboardPage>
 </template>

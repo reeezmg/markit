@@ -1,6 +1,6 @@
 import { reportSections } from '~/apps/erp/server/features/reports/shared/report-query';
 import { taxAccountingReport, reportWindow } from '~/apps/erp/server/features/reports/shared/report-accounting';
-import { getReadCompanyId } from '~/server/utils/organizationReadScope';
+import { reportCompany } from '~/apps/erp/server/features/reports/shared/report-access';
 import { defineEventHandler, getQuery, createError } from 'h3';
 import { pool } from '~/server/db';
 
@@ -18,7 +18,7 @@ import { pool } from '~/server/db';
  */
 export default defineEventHandler(async (event) => {
   /* ── AUTH ── */
-  const companyId = await getReadCompanyId(event);
+  const companyId = await reportCompany(event, 'viewGstReport');
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
 
   /* ── DATE FILTER ── */

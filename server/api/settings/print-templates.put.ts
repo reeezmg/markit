@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { createError, defineEventHandler, readBody } from 'h3';
 import { prisma } from '~/server/prisma';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
@@ -6,7 +7,7 @@ import { MAX_PRINT_SETTINGS_BYTES, printSettingsSchema } from '~/apps/erp/featur
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);
-  if (!['admin', 'manager'].includes(session.data.role)) throw createError({ statusCode: 403, statusMessage: 'Only administrators and managers can save print designs' });
+  await requireSalesAction(event, session.data.companyId, 'managePrinterSettings');
   const body = await readBody(event);
   if (Buffer.byteLength(JSON.stringify(body) ?? '') > MAX_PRINT_SETTINGS_BYTES) throw createError({ statusCode: 413, statusMessage: 'Print designs are too large. Use smaller logos.' });
   const parsed = printSettingsSchema.safeParse(body);

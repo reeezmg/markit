@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { randomUUID } from 'node:crypto';
 import { createError, defineEventHandler, readBody } from 'h3';
 import { pool } from '~/server/db';
@@ -6,6 +7,7 @@ import { recurringExpenseInput } from '~/apps/erp/features/erp/recurring-expense
 
 export default defineEventHandler(async event => {
   const session = await useCompanyRequestSession(event);
+  await requireSalesAction(event, session.data.companyId, 'viewRecurringExpenses', 'editRecurringExpenses');
   let input;
   try { input = recurringExpenseInput(await readBody(event)); }
   catch (error: any) { throw createError({ statusCode: 400, statusMessage: error.message }); }

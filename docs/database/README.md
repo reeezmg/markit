@@ -13,7 +13,7 @@
 The generator parses all model and enum blocks, materializes inherited fields, and retains model/field attributes. It merges the editable explanations into both catalogs without overwriting existing wording. Newly discovered models and fields receive empty explanation strings in `dbExplanations.json`; fill those after checking their callers. The catalog's code-reference paths are search matches, not proof that a particular runtime branch executes.
 
 Source references include the shared Storetools server and the server directories
-of the six local app layers under `storetools/apps/`, plus the existing Express
+of the local app layers under `storetools/apps/`, plus the existing Express
 and ecommerce API roots. Regeneration is local file generation, not a database operation.
 
 ```bash

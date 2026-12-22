@@ -60,7 +60,9 @@ test('settings routes enforce roles and selected company without changing the lo
   const originalAuth = (globalThis as any).requireAuthSession, originalConnect = pool.connect, originalQuery = pool.query
   ;(globalThis as any).requireAuthSession = async () => auth
   ;(pool as any).connect = async () => ({ ...f.db, release() {} })
-  ;(pool as any).query = f.db.query
+  ;(pool as any).query = async (sql: string, values: any[]) => sql.includes("preference_key=$4")
+    ? { rows: values[1].map((id: string) => ({ id, role: auth.data.role })) }
+    : f.db.query(sql, values)
   try {
     const get = (await import('../server/api/settings/customer-product-numbering.get')).default
     const put = (await import('../server/api/settings/customer-product-numbering.put')).default

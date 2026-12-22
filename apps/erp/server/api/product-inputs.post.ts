@@ -1,11 +1,12 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { defineEventHandler, readBody } from 'h3'
 import { pool } from '~/server/db'
 
 // Update the dimension input toggles (product-level + size-level) for the company.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await getReadCompanyId(event)
+  await requireSalesAction(event, companyId, 'manageProductSettings')
 
   const body = await readBody<{ productDimension?: boolean; sizeDimension?: boolean }>(event)
 

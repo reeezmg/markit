@@ -1,3 +1,4 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
@@ -6,7 +7,7 @@ import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
 // company. Optional ?type=box|product filter. Reads shipping_boxes directly so
 // no ZenStack regen/restart is needed for the `type` discriminator.
 export default defineEventHandler(async (event) => {
-  const companyIds = await getReadCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getReadCompanyIds(event), 'viewBoxes', 'editProducts')
 
   const { type } = getQuery(event) as { type?: string }
   const params: any[] = [companyIds]

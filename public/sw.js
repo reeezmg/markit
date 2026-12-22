@@ -1,12 +1,15 @@
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `markit-${CACHE_VERSION}`;
 const OFFLINE_URL = '/nonetwork.html';
+const OFFLINE_BILLING_URL = '/billing-offline/index.html';
+const OFFLINE_BILLING_ASSETS = [OFFLINE_BILLING_URL, '/billing-offline/storage.mjs', '/billing-offline/till.mjs', '/billing-offline/till.css'];
 
 const PRECACHE_URLS = [
   OFFLINE_URL,
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/manifest.json',
+  ...OFFLINE_BILLING_ASSETS,
 ];
 
 // ===================================================
@@ -80,6 +83,9 @@ self.addEventListener('fetch', (event) => {
       try {
         // Try network first
         const networkResponse = await fetch(request);
+        if (isDocument && url.pathname === '/erp/billing' && networkResponse.status >= 500) {
+          return (await cache.match(OFFLINE_BILLING_URL)) || networkResponse;
+        }
         if (!isDocument && networkResponse && networkResponse.status === 200) {
           await cache.put(request, networkResponse.clone());
         }
@@ -87,6 +93,10 @@ self.addEventListener('fetch', (event) => {
       } catch (error) {
         // On network failure, fallback to cache or offline page
         if (isDocument) {
+          if (url.pathname === '/erp/billing' || url.pathname === OFFLINE_BILLING_URL) {
+            const till = await cache.match(OFFLINE_BILLING_URL);
+            if (till) return till;
+          }
           console.warn('[SW] Network failed, showing offline page');
           return await cache.match(OFFLINE_URL);
         }
@@ -95,6 +105,7 @@ self.addEventListener('fetch', (event) => {
         if (cachedResponse) return cachedResponse;
 
         // For non-HTML assets (e.g., images), fallback to offline icon
+        if (OFFLINE_BILLING_ASSETS.includes(url.pathname)) return Response.error();
         return await cache.match('/icons/icon-192.png');
       }
     })()

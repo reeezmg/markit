@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { yearEndChecklist } from '../../shared/utils/financial-year';
 
 const api = useAccountantApi();
@@ -91,7 +92,7 @@ onMounted(load);
       <div class="flex flex-wrap items-end gap-4">
         <UFormGroup label="Financial year starts in" description="Set the calendar in Finance preferences before preparing your first year."><span class="block py-2">{{ new Date(Date.UTC(2000, startMonth - 1, 1)).toLocaleString('en', { month: 'long', timeZone: 'UTC' }) }}</span></UFormGroup>
         <UFormGroup label="Start year"><UInput v-model.number="year" type="number" min="2000" max="2200" :disabled="saving || loading" /></UFormGroup>
-        <UButton :loading="saving" :disabled="loading || !year" @click="prepare">Prepare financial year</UButton>
+        <UButton v-if="canFinance('finance.years.prepare')" :loading="saving" :disabled="loading || !year" @click="prepare">Prepare financial year</UButton>
         <UButton :to="link('/accountant/preferences')" variant="link">Calendar preferences</UButton>
       </div>
       <div v-if="years.length" class="mt-5"><UFormGroup label="Prepared financial years"><USelect v-model="selectedKey" :options="yearsOptions" :disabled="saving || loading" @change="open(selectedKey)" /></UFormGroup></div>
@@ -110,7 +111,7 @@ onMounted(load);
         <template #header><h3 class="font-semibold">Closing checklist</h3><p class="mt-1 text-sm text-gray-500">Confirm these checks against your supporting records. Automatic checks validate the posted books; they cannot confirm missing transactions or bank statements.</p></template>
         <div class="space-y-5"><div v-for="item in yearEndChecklist" :key="item.key" class="flex items-start justify-between gap-4"><div><UCheckbox v-model="checklist[item.key]" :label="item.label" :disabled="saving" /><p class="ml-6 mt-1 text-sm text-gray-500">{{ item.detail }}</p></div><UButton v-if="item.href" :to="link(item.href)" variant="link" size="xs">Review</UButton></div></div>
         <UFormGroup class="mt-5" label="Accountant review notes"><UTextarea v-model="notes" :disabled="saving" :maxlength="2000" /></UFormGroup>
-        <UButton class="mt-4" variant="outline" :loading="saving" @click="act('checklist')">Save checklist progress</UButton>
+        <UButton v-if="canFinance('finance.years.prepare')" class="mt-4" variant="outline" :loading="saving" @click="act('checklist')">Save checklist progress</UButton>
       </UCard>
 
       <UCard v-if="report">
@@ -128,12 +129,12 @@ onMounted(load);
         <template #header><h3 class="font-semibold">Approve and close</h3></template>
         <p class="mb-4 text-sm text-gray-500">{{ preview.policy.required }} distinct review approval(s) required. {{ preview.policy.allowSelf ? 'The preparer may approve.' : 'The preparer cannot approve their own review.' }} Final closing requires an administrator or manager.</p>
         <p class="mb-4 text-sm">Current approvals: {{ preview.reviewed ? detail.record.approvals.length : 0 }} / {{ preview.policy.required }}</p>
-        <div class="flex flex-wrap gap-3"><UButton :loading="saving" :disabled="!complete || !!preview.blockers.length" @click="act('review')">Approve reviewed statements</UButton><UButton color="red" :disabled="saving || !canClose || !enoughApprovals || !!preview.blockers.length" @click="closeModal = true">Close and lock year</UButton></div>
+        <div class="flex flex-wrap gap-3"><UButton v-if="canFinance('finance.years.prepare')" :loading="saving" :disabled="!complete || !!preview.blockers.length" @click="act('review')">Approve reviewed statements</UButton><UButton v-if="canFinance('finance.years.close')" color="red" :disabled="saving || !canClose || !enoughApprovals || !!preview.blockers.length" @click="closeModal = true">Close and lock year</UButton></div>
       </UCard>
-      <UButton v-else-if="role === 'admin'" color="amber" variant="outline" @click="reopenModal = true">Reopen for corrections</UButton>
+      <UButton v-else-if="canFinance('finance.years.reopen')"-if="role === 'admin'" color="amber" variant="outline" @click="reopenModal = true">Reopen for corrections</UButton>
       <UCard><template #header><h3 class="font-semibold">Closing history</h3></template><ul class="space-y-3 text-sm"><li v-for="event in detail.history" :key="event.id"><strong>{{ event.action }}</strong> · {{ event.createdAt }} · User {{ event.userId }}<p v-if="event.action === 'reopened'" class="text-gray-500">{{ event.after.reopenReason }}</p></li></ul></UCard>
     </template>
-    <UModal v-model="closeModal" :prevent-close="saving"><UCard><template #header><h3 class="font-semibold">Close {{ detail?.record.label }}</h3></template><p class="mb-4 text-sm">This locks accounting entries through {{ detail?.record.to }}. An administrator must reopen the year before corrections can be posted.</p><UFormGroup :label="`Type ${selectedKey} to confirm`"><UInput v-model="confirmation" :disabled="saving" /></UFormGroup><UAlert v-if="error" class="mt-3" color="red" :title="error" /><template #footer><div class="flex justify-end gap-3"><UButton color="gray" :disabled="saving" @click="closeModal = false">Cancel</UButton><UButton color="red" :loading="saving" :disabled="confirmation !== selectedKey" @click="act('close')">Confirm close and lock</UButton></div></template></UCard></UModal>
-    <UModal v-model="reopenModal" :prevent-close="saving"><UCard><template #header><h3 class="font-semibold">Reopen {{ detail?.record.label }}</h3></template><p class="mb-4 text-sm">Reopening clears review approvals and releases this year's closing lock. Other transaction locks remain in effect. Later closed years must be reopened first.</p><UFormGroup label="Reason for reopening (at least 8 characters)"><UTextarea v-model="reopenReason" :disabled="saving" :maxlength="2000" /></UFormGroup><UAlert v-if="error" class="mt-3" color="red" :title="error" /><template #footer><div class="flex justify-end gap-3"><UButton color="gray" :disabled="saving" @click="reopenModal = false">Cancel</UButton><UButton color="amber" :loading="saving" :disabled="reopenReason.trim().length < 8" @click="act('reopen')">Reopen year</UButton></div></template></UCard></UModal>
+    <UModal v-model="closeModal" :prevent-close="saving"><UCard><template #header><h3 class="font-semibold">Close {{ detail?.record.label }}</h3></template><p class="mb-4 text-sm">This locks accounting entries through {{ detail?.record.to }}. An administrator must reopen the year before corrections can be posted.</p><UFormGroup :label="`Type ${selectedKey} to confirm`"><UInput v-model="confirmation" :disabled="saving" /></UFormGroup><UAlert v-if="error" class="mt-3" color="red" :title="error" /><template #footer><div class="flex justify-end gap-3"><UButton color="gray" :disabled="saving" @click="closeModal = false">Cancel</UButton><UButton v-if="canFinance('finance.years.close')" color="red" :loading="saving" :disabled="confirmation !== selectedKey" @click="act('close')">Confirm close and lock</UButton></div></template></UCard></UModal>
+    <UModal v-model="reopenModal" :prevent-close="saving"><UCard><template #header><h3 class="font-semibold">Reopen {{ detail?.record.label }}</h3></template><p class="mb-4 text-sm">Reopening clears review approvals and releases this year's closing lock. Other transaction locks remain in effect. Later closed years must be reopened first.</p><UFormGroup label="Reason for reopening (at least 8 characters)"><UTextarea v-model="reopenReason" :disabled="saving" :maxlength="2000" /></UFormGroup><UAlert v-if="error" class="mt-3" color="red" :title="error" /><template #footer><div class="flex justify-end gap-3"><UButton color="gray" :disabled="saving" @click="reopenModal = false">Cancel</UButton><UButton v-if="canFinance('finance.years.reopen')" color="amber" :loading="saving" :disabled="reopenReason.trim().length < 8" @click="act('reopen')">Reopen year</UButton></div></template></UCard></UModal>
   </div>
 </template>

@@ -19,13 +19,16 @@ test('daily blocks start together, render independently, reject stale data and l
   const fetch = (url: string, options: any) => new Promise((resolve, reject) => requests.push({ url, options, resolve, reject }));
   const printed: any[] = [];
   const notices: any[] = [];
+  const allowExport = Vue.ref(true);
   const bindings = {
     useCompanyScope: () => ({ fetch, auth: { session: Vue.ref({ companyId: 'fixture', cleanup: true }) } }),
     useToast: () => ({ add(notice: any) { notices.push(notice); } }), usePrint: () => ({ printReport(report: any) { printed.push(report); } }), useRoute: () => ({ query: {} }),
   };
   const require = createRequire(import.meta.url), module = { exports: {} as any };
   new Function('require', 'exports', 'module', ...Object.keys(bindings), js)(
-    (name: string) => name === 'vue' ? Vue : require(name), module.exports, module, ...Object.values(bindings));
+    (name: string) => name === 'vue' ? Vue
+      : name.endsWith('/useErpAccess') ? { useErpAccess: async () => (action: string) => action === 'viewDailyReport' || allowExport.value }
+      : require(name), module.exports, module, ...Object.values(bindings));
   let state: any;
   const component = module.exports.default;
   component.render = function(this: any) { state = this.$.setupState; return Vue.h('div'); };
@@ -81,6 +84,10 @@ test('daily blocks start together, render independently, reject stale data and l
   assert.equal(state.summaryCards.find(card => card.name === 'Other transactions').amount, 7, 'unassigned source investments remain in the headline total');
   assert.equal(state.position.opening, undefined, 'screen movement does not claim an opening balance');
   const printStart = requests.length;
+  allowExport.value = false;
+  await state.print();
+  assert.equal(requests.length, printStart, 'viewing the report does not grant print access');
+  allowExport.value = true;
   const printing = state.print();
   assert.equal(requests.length - printStart, 1, 'printing requests only print-specific detail when salaries are already loaded');
   assert.ok(!requests.some(r => r.options.params.block === 'balances'), 'printing never requests opening/closing balances');

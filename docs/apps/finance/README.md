@@ -9,6 +9,7 @@ For another app or an ambiguous feature, use [the app contents and keyword index
 | Sidebar group | Documentation folder | Pages |
 |---|---|---|
 | Accounts | [accounts/](<accounts/README.md>) | Chart of accounts, Account details, Sub-accounts, Receive / Pay money, Account transactions, Transfers, Opening balances, Bulk updates, Ecommerce accounting |
+| Party accounts | [party-accounts/](<party-accounts/README.md>) | Party statements |
 | Journals | [journals/](<journals/README.md>) | Manual journals, Journal templates, Recurring journals, Reverse journals, Journal credits, Year-end adjustments |
 | Planning and controls | [planning-and-controls/](<planning-and-controls/README.md>) | Year-end closing, Budgets, Budget versus actual, Transaction locking, Base-currency adjustments, Currency adjustments |
 | Fixed assets | [fixed-assets/](<fixed-assets/README.md>) | Fixed assets, Asset categories, Depreciation, Asset disposal |

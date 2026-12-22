@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 const companyScope = useCompanyScope('form', true);
 const $fetch = companyScope.fetch;
 await companyScope.ready;
@@ -239,7 +240,7 @@ function opColor(operation: string | null): string {
       <ErpPageNavbar title="Bank Statement Processing">
         <template #right>
           <UButton
-            v-if="assignedNotExecuted > 0"
+            v-if="canFinance('finance.statements.post') && (assignedNotExecuted > 0)"
             label="Execute All"
             icon="i-heroicons-play"
             color="primary"
@@ -339,7 +340,7 @@ function opColor(operation: string | null): string {
                 @keyup.enter="findOperation(row.id)"
                 @keyup.escape="cancelEdit()"
               />
-              <UButton
+              <UButton v-if="canFinance('finance.statements.edit')"
                 label="Assign"
                 size="xs"
                 color="primary"
@@ -361,7 +362,7 @@ function opColor(operation: string | null): string {
               <UBadge :color="opColor(row.operation)" variant="subtle" size="xs">
                 {{ row.operationLabel || row.operation }}
               </UBadge>
-              <UButton
+              <UButton v-if="canFinance('finance.statements.edit')"
                 icon="i-heroicons-pencil-square"
                 size="xs"
                 color="gray"
@@ -375,14 +376,14 @@ function opColor(operation: string | null): string {
               <UBadge :color="opColor(row.operation)" variant="subtle" size="xs">
                 {{ row.operationLabel || row.operation }}
               </UBadge>
-              <UButton
+              <UButton v-if="canFinance('finance.statements.edit')"
                 icon="i-heroicons-pencil-square"
                 size="xs"
                 color="gray"
                 variant="ghost"
                 @click="startEdit(row.id, row.userInput)"
               />
-              <UButton
+              <UButton v-if="canFinance('finance.statements.post')"
                 label="Execute"
                 size="xs"
                 color="green"
@@ -401,7 +402,7 @@ function opColor(operation: string | null): string {
                 class="w-64"
                 @keyup.enter="findOperation(row.id)"
               />
-              <UButton
+              <UButton v-if="canFinance('finance.statements.edit')"
                 label="Assign"
                 size="xs"
                 color="primary"
@@ -409,7 +410,7 @@ function opColor(operation: string | null): string {
                 :loading="findingRow[row.id]"
                 @click="findOperation(row.id)"
               />
-              <UButton
+              <UButton v-if="canFinance('finance.statements.edit')"
                 label="Ignore"
                 size="xs"
                 color="gray"
@@ -421,7 +422,7 @@ function opColor(operation: string | null): string {
           </template>
 
           <template #actions-data="{ row }">
-            <UButton
+            <UButton v-if="canFinance('finance.statements.edit')"
               icon="i-heroicons-trash"
               size="xs"
               color="red"

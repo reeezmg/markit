@@ -1,0 +1,1 @@
+<template><RentalDresses /></template>

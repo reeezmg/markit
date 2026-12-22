@@ -1,4 +1,8 @@
 <script setup lang="ts">
+const editorAccess = await useStaffPermission('storefront', true)
+const canEdit = computed(() => editorAccess('storefront.editor.edit'))
+const canPublish = computed(() => canEdit.value && editorAccess('storefront.editor.publish'))
+const canUseAi = computed(() => editorAccess('storefront.editor.ai'))
 import { schemaMap } from '~/lib/ecom-engine-schemas'
 
 definePageMeta({ auth: true })
@@ -77,6 +81,7 @@ async function loadPage() {
 
 async function seedDefaults() {
   try {
+    if (!canEdit.value) return
     await $fetch('/api/ecommerce-cms/storefront-pages/seed-defaults', { method: 'POST' })
   } catch { /* non-fatal */ }
 }
@@ -189,6 +194,7 @@ onBeforeUnmount(() => {
 // ─── Save ─────────────────────────────────────────────────────────────────────
 
 async function save() {
+  if (!canEdit.value || (!canPublish.value && isPublished.value)) return
   isSaving.value = true
   try {
     if (config.value && isDirty.value) {
@@ -197,6 +203,10 @@ async function save() {
         body: { config: config.value, published: isPublished.value },
       })
       isDirty.value = false
+    }
+    if (!canPublish.value) {
+      toast.add({ title: 'Draft saved', color: 'green' })
+      return
     }
     const result = await $fetch<{ published: boolean; message: string }>(
       '/api/ecommerce-cms/storefront-source/publish',
@@ -424,7 +434,7 @@ onBeforeUnmount(() => {
             </div>
 
             <UButton
-              v-if="designStatus === 'SKIPPED' && !showDesignSetup"
+              v-if="canEdit && designStatus === 'SKIPPED' && !showDesignSetup"
               size="sm"
               icon="i-heroicons-swatch"
               variant="ghost"
@@ -435,13 +445,14 @@ onBeforeUnmount(() => {
               Design system
             </UButton>
 
-            <UToggle v-model="isPublished" @update:model-value="isDirty = true" />
+            <UToggle :disabled="!canPublish" v-model="isPublished" @update:model-value="isDirty = true" />
             <span class="text-xs text-gray-500">{{ isPublished ? 'Published' : 'Draft' }}</span>
             <UButton
               size="sm"
               icon="i-heroicons-sparkles"
               variant="soft"
               color="primary"
+              v-if="canUseAi"
               @click="openAi"
             >
               AI
@@ -450,9 +461,10 @@ onBeforeUnmount(() => {
               size="sm"
               :loading="isSaving"
               icon="i-heroicons-cloud-arrow-up"
+              v-if="canEdit && (canPublish || !isPublished)"
               @click="save"
             >
-              Save
+              {{ canPublish ? 'Save and publish' : 'Save draft' }}
             </UButton>
           </div>
         </template>
@@ -482,7 +494,7 @@ onBeforeUnmount(() => {
                 : 'Set up the workspace for your online store.' }}
           </p>
           <UButton
-            v-if="sourceStatus !== 'CREATING'"
+            v-if="canEdit && sourceStatus !== 'CREATING'"
             class="mt-6"
             icon="i-heroicons-plus"
             :loading="isCreatingStorefront"
@@ -491,7 +503,7 @@ onBeforeUnmount(() => {
             {{ sourceStatus === 'FAILED' ? 'Try again' : 'Create storefront' }}
           </UButton>
           <UIcon
-            v-else
+            v-else-if="sourceStatus === 'CREATING'"
             name="i-heroicons-arrow-path"
             class="mx-auto mt-6 h-5 w-5 animate-spin text-gray-400"
           />

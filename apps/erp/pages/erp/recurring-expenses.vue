@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { useQueryClient } from '@tanstack/vue-query';
 import { indiaExpenseDate, recurringExpenseInput } from '~/apps/erp/features/erp/recurring-expenses/utils/recurring-expenses';
 
 const scope = useCompanyScope('form');
+const allows = await useErpAccess(scope);
 const toast = useToast();
 const queryClient = useQueryClient();
 const { categories, loadCategories, createCategory } = useExpenseFormOptions();
@@ -86,8 +88,8 @@ watch(scope.companyId, () => { modal.value = false; form.value = defaults(); });
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div><h1 class="text-xl font-semibold">Recurring Expense</h1><p class="text-sm text-gray-500">Schedule fixed monthly expenses such as rent and salaries.</p></div>
       <div class="flex gap-2">
-        <UButton color="gray" :loading="processing" @click="processDue">Generate due expenses</UButton>
-        <UButton icon="i-heroicons-plus" @click="open()">Add recurring expense</UButton>
+        <UButton v-if="allows('generateRecurringExpenses')" color="gray" :loading="processing" @click="processDue">Generate due expenses</UButton>
+        <UButton v-if="allows('editRecurringExpenses')" icon="i-heroicons-plus" @click="open()">Add recurring expense</UButton>
       </div>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3"><CompanyFormField toolbar /></div>
@@ -98,7 +100,7 @@ watch(scope.companyId, () => { modal.value = false; form.value = defaults(); });
       <template #totalAmount-data="{ row }">{{ Number(row.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</template>
       <template #nextDueDate-data="{ row }">{{ row.nextDueDate }}<div class="text-xs text-gray-500">Day {{ row.dayOfMonth }} of each month</div></template>
       <template #active-data="{ row }"><UBadge :color="row.active ? 'green' : 'gray'" variant="subtle">{{ row.active ? 'Active' : 'Paused' }}</UBadge></template>
-      <template #actions-data="{ row }"><div class="flex gap-2"><UButton color="gray" variant="ghost" @click="open(row)">Edit</UButton><UButton color="gray" variant="ghost" :loading="toggling === row.id" :disabled="!!toggling" @click="toggle(row)">{{ row.active ? 'Pause' : 'Resume' }}</UButton></div></template>
+      <template #actions-data="{ row }"><div class="flex gap-2"><UButton v-if="allows('editRecurringExpenses')" color="gray" variant="ghost" @click="open(row)">Edit</UButton><UButton v-if="allows('toggleRecurringExpenses')" color="gray" variant="ghost" :loading="toggling === row.id" :disabled="!!toggling" @click="toggle(row)">{{ row.active ? 'Pause' : 'Resume' }}</UButton></div></template>
     </UTable>
     <UButton to="/erp/expenses" color="gray" variant="link">View Daily Expense</UButton>
     <UModal v-model="modal" :prevent-close="saving">
@@ -108,7 +110,7 @@ watch(scope.companyId, () => { modal.value = false; form.value = defaults(); });
           <UAlert v-if="formError" color="red" :title="formError" />
           <UFormGroup label="Name" required><UInput v-model="form.name" placeholder="Shop rent" maxlength="120" required /></UFormGroup>
           <UFormGroup label="Category" required><USelect v-model="form.categoryId" :options="categories" option-attribute="name" value-attribute="id" placeholder="Select category" required /></UFormGroup>
-          <div class="flex gap-2"><UInput v-model="newCategory" placeholder="New category name" class="flex-1" /><UButton type="button" color="gray" :loading="addingCategory" :disabled="!newCategory.trim()" @click="addCategory">Add category</UButton></div>
+          <div v-if="allows('manageExpenseCategories')" class="flex gap-2"><UInput v-model="newCategory" placeholder="New category name" class="flex-1" /><UButton type="button" color="gray" :loading="addingCategory" :disabled="!newCategory.trim()" @click="addCategory">Add category</UButton></div>
           <UFormGroup label="Monthly amount (including tax)" required><UInput v-model="form.totalAmount" type="number" min="0.01" step="0.01" required /></UFormGroup>
           <ExpenseTaxFields v-model:tax="form.taxAmount" v-model:recoverable="form.recoverableTaxAmount" />
           <div class="grid grid-cols-2 gap-3">
@@ -116,7 +118,7 @@ watch(scope.companyId, () => { modal.value = false; form.value = defaults(); });
             <UFormGroup label="Monthly day" required help="Shorter months use their last day."><UInput v-model="form.dayOfMonth" type="number" min="1" max="31" required /></UFormGroup>
           </div>
           <UFormGroup label="Note"><UTextarea v-model="form.note" maxlength="350" /></UFormGroup>
-          <UCheckbox v-model="form.active" label="Schedule active" />
+          <UCheckbox v-model="form.active" label="Schedule active" :disabled="!!editingId && !allows('toggleRecurringExpenses')" />
           <p class="text-xs text-gray-500">Changes apply to future generated entries. Existing expenses stay as recorded.</p>
           <div class="flex justify-end gap-2"><UButton type="button" color="gray" :disabled="saving" @click="modal = false">Cancel</UButton><UButton type="submit" :loading="saving">Save schedule</UButton></div>
         </form>

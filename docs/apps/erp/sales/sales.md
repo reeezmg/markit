@@ -6,6 +6,21 @@ This topic retains the existing detailed contracts. Dated deployment, migration 
 
 ## `apps/erp/pages/erp/sales.vue` — Sales List
 
+### Staff Sales access
+
+**ERP settings → ERP access** supports named branch profiles and individual
+staff grants. **Use existing role access** removes the assignment and restores
+the staff member's role defaults. See [ERP staff access](../ARCHITECTURE.md#erp-staff-access).
+
+**Own bills** matches the saved bill operator. **All bills in this branch**
+shows branch-wide history subject to the Sales filters. The Online Sales grant
+allows Markit-origin bills within that history scope. Lists, totals, direct
+detail, receipts and archived history enforce the saved scope. Receipt sharing,
+Sales exports, bill editing, payment correction and deletion each have an
+action grant. Customer payment history, collection and reversals use their own
+grants. Bill edit windows and accounting rules continue to apply. [Sales authorization](../../../../apps/erp/server/features/erp/billing/sales-access.ts) ·
+[Payment controls](customer-credit.md)
+
 Clicking a sale row, its invoice number or Details opens a distributor-style split
 view: a compact searchable/paginated list on the left and `apps/erp/features/erp/sales/components/SalesDetailPanel.vue`
 on the right (stacked on small screens). Close returns to the full sales table.
@@ -63,7 +78,7 @@ Sales and online-sales selected columns compare stable column keys, so recreated
 - Table columns omit `subtotal`; the sales grid now shows a `Method` column with plain text, and clicking `Split` opens the shared split modal instead of a hover popover
 - Cleanup sessions (`session.cleanup === true`) render a cleanup-only `Cleaned values` toggle. Off is the original cleanup view: bill `subtotal`, `discount`, and `grandTotal` use saved original columns where available; entry `rate`, `discount`, and `value` use saved original entry columns; `precedence=true` rows are included. On switches the same sales list/export API to current cleaned values and filters out `precedence=true` rows. The API returns explicit original fields only for the original cleanup view. Non-cleanup sessions continue to read current visible values and never render the toggle.
 - Summary cards use the totals response from `/api/billSale/findManyBills`; `Split` bills are broken down by `split_payments` and their amounts are folded into the existing Cash/Card/UPI/Credit totals so the top cards reflect mixed payments.
-- Credit and credit-containing Split rows show Collect / Reverse actions with a read-only payment status. Collect opens the receipt form and is disabled for fully paid bills; Reverse opens receipt history to choose an active collection and confirm its dated reversal. Other rows retain the PAID/PENDING dropdown. The receipt modal's optional `mode` defaults to `collect`.
+- Credit and credit-containing Split rows show Collect / Remove payment actions with a read-only payment status. Collect opens the receipt form and is disabled for fully paid bills. Remove payment opens receipt history to withdraw an active collection's original posting. Other rows retain the PAID/PENDING dropdown. The receipt modal's optional `mode` defaults to `collect`.
 - The date/search toolbar shows Collections: credit repayments only, net of dated reversals, from `collections.creditRepayments`. It follows the selected date mode and authorized company scope independently of tab/search/status/method/pagination. All dates is labeled explicitly. Collections do not increase sales totals; loading/errors hide the previous amount. Hovering or activating the Collections button opens a payment-method breakdown (Cash, UPI, Card, Bank, Cheque) from `collections.byMethod`, with negative dated reversals retained. The breakdown shares the total's loading/error handling and SSR hydration snapshot.
 - Bills with `isMarkit = true` → show only "Open" action (no edit/print — marketplace orders)
 - Bill actions: Print (via `usePrint`), Change method (opens payment-method modal; choosing `Split` opens the shared split modal before save, then prompts for Print/Send/Download), Details (expand entries inline), Edit (→ `edit/[salesId].vue`), Delete (soft delete via `POST /api/billEdit/deleteBill`)

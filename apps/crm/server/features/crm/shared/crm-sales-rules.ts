@@ -27,7 +27,7 @@ export async function processCrmSalesRules(db:CrmDb,companyId:string,baselineOnl
   const {settings}=await readCrmSettings(db,companyId),rules=settings.salesRules.filter(r=>r.enabled)
   const result={checked:0,baselined:0,updated:0,skipped:0}
   if(!rules.length)return result
-  const actor={companyId,userId:'crm-sales-rules',role:'system',manager:true},changed=new Set<string>()
+  const actor={companyId,userId:'crm-sales-rules',role:'system',manager:true,permissions:['viewCrmDeals','editCrmDeals','editCrmTeamRecords'] as import('./crm-access').CrmActor['permissions']},changed=new Set<string>()
   // Keyset pages cover all links, including companies with more than one page.
   for(const rule of rules){
   const kind=rule.event.startsWith('QUOTE_')?'QUOTE':rule.event.startsWith('SALES_ORDER_')?'SALES_ORDER':'BILL'

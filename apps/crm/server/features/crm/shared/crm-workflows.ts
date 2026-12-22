@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { crmDate, crmScore, normalizeCrmRecord, type CrmKind } from '../../../../utils/crm'
-import { crmError, crmInput, crmRequireManager, crmCanEdit, type CrmActor } from './crm-access'
+import { crmAllows, crmError, crmInput, crmRequireAccess, crmCanEdit, type CrmActor } from './crm-access'
 import { crmAudit, crmRow, crmTableReady, readCrmSettings, crmTables, crmClientSource, saveCrmRecord, crmStaffList, type CrmDb } from './crm'
 import { readSalesWorkflow } from '../../../../../../server/utils/sales-workflow'
 
@@ -22,6 +22,7 @@ function crmImportedCell(value:any,previous:any){
   return value==="'"+exported&&/^\s*[=+\-@]/.test(exported)?previous:value
 }
 export async function crmImport(db:CrmDb,actor:CrmActor,body:any){
+  crmRequireAccess(actor,'viewCrmClients','editCrmClients','importCrmClients')
   if(!Array.isArray(body.records)||!body.records.length||body.records.length>200)throw crmError('Import between 1 and 200 client CRM updates.')
   const {settings}=await readCrmSettings(db,actor.companyId),staff=await crmStaffList(db,actor.companyId),records:any[]=[],errors:any[]=[],seen=new Set<string>()
   for(let i=0;i<body.records.length;i++)try{
@@ -30,8 +31,9 @@ export async function crmImport(db:CrmDb,actor:CrmActor,body:any){
     if(seen.has(id))throw crmError('The client appears more than once in this file.');seen.add(id)
     const old=await crmReadForActor(db,actor,'clients',id)
     if(old.archived||(!crmCanEdit(actor,old)&&(old.owner_id||old.created_by)))throw crmError('You cannot update this client CRM record.',403)
-    const owner=r.ownerId||old.owner_id||(staff.some((m:any)=>m.id===actor.userId)?actor.userId:actor.manager?staff[0]?.id:actor.userId)
-    if(!staff.some((m:any)=>m.id===owner)||!actor.manager&&owner!==actor.userId&&owner!==old.owner_id)throw crmError('Choose an eligible company owner.')
+    const canAssign=crmAllows(actor,'assignCrmRecords')
+    const owner=r.ownerId||old.owner_id||(staff.some((m:any)=>m.id===actor.userId)?actor.userId:canAssign?staff[0]?.id:actor.userId)
+    if(!staff.some((m:any)=>m.id===owner)||!canAssign&&owner!==actor.userId&&owner!==old.owner_id)throw crmError('Choose an eligible company owner.')
     r.source=crmImportedCell(r.source,old.source);r.tags=crmImportedCell(r.tags,old.tags)
     const customFields={...old.custom_fields,...r.customFields}
     for(const field of settings.customFields){const value=r['custom:'+field.label]??r['custom:'+field.key];if(value===undefined)continue
@@ -62,6 +64,7 @@ export async function crmImport(db:CrmDb,actor:CrmActor,body:any){
   return {count:ids.length,ids}
 }
 export async function linkCrmDocument(db:CrmDb,actor:CrmActor,id:string,body:any){
+  crmRequireAccess(actor,'viewCrmDeals','editCrmDeals','viewCrmCommerce','linkCrmDocuments')
   const deal=await crmReadForActor(db,actor,'deals',id)
   if(!crmCanEdit(actor,deal)||deal.archived)throw crmError('You cannot edit this deal.',403)
   const definitions:Record<string,{table:string;deleted:string}>={QUOTE:{table:'quotes',deleted:'AND deleted=false'},BILL:{table:'bills',deleted:"AND deleted=false AND is_markit=false AND COALESCE(type::text,'BILL')='BILL'"},SALES_ORDER:{table:'sales_orders',deleted:'AND deleted=false'},ORDER:{table:'ecomm_orders',deleted:''}}
@@ -104,11 +107,11 @@ export async function crmDetail(db:CrmDb,actor:CrmActor,kind:CrmKind,id:string){
   const labels:any={ownerName:(await crmStaffList(db,company)).find((member:any)=>member.id===record.owner_id)?.name||'Former team member'}
   if(record.client_id){const contact=await crmReadForActor(db,actor,'clients',record.client_id);labels.clientName=contact.name;labels.linkedClientId=contact.client_id}
   const relation=kind==='clients'?'client_id':kind==='deals'?'deal_id':null
-  const activities=relation?(await db.query(`SELECT * FROM crm_activities WHERE company_id=$1 AND ${relation}=$2 AND archived=false ORDER BY created_at DESC,id LIMIT 100`,[company,id])).rows:[]
+  const activities=relation&&crmAllows(actor,'viewCrmActivities')?(await db.query(`SELECT * FROM crm_activities WHERE company_id=$1 AND ${relation}=$2 AND archived=false ORDER BY created_at DESC,id LIMIT 100`,[company,id])).rows:[]
   const audit=(await db.query(`SELECT a.*,cu.name AS actor_name FROM crm_audit a LEFT JOIN company_users cu ON cu.company_id=a.company_id AND cu.user_id=a.actor_id WHERE a.company_id=$1 AND a.entity_type=$2 AND a.entity_id=$3 ORDER BY a.created_at DESC,a.id LIMIT 100`,[company,kind,id])).rows
-  const deals=kind==='clients'?(await db.query(`SELECT *,expected_close::text FROM crm_deals WHERE company_id=$1 AND client_id=$2 AND archived=false ORDER BY created_at DESC LIMIT 100`,[company,id])).rows:[]
-  const documents=kind==='deals'?(await db.query('SELECT * FROM crm_document_links WHERE company_id=$1 AND deal_id=$2 ORDER BY created_at DESC',[company,id])).rows:[]
-  const commerce=await crmCommerce(db,company,kind==='clients'?record.client_id:null)
+  const deals=kind==='clients'&&crmAllows(actor,'viewCrmDeals')?(await db.query(`SELECT *,expected_close::text FROM crm_deals WHERE company_id=$1 AND client_id=$2 AND archived=false ORDER BY created_at DESC LIMIT 100`,[company,id])).rows:[]
+  const documents=kind==='deals'&&crmAllows(actor,'viewCrmCommerce')?(await db.query('SELECT * FROM crm_document_links WHERE company_id=$1 AND deal_id=$2 ORDER BY created_at DESC',[company,id])).rows:[]
+  const commerce=await crmCommerce(db,company,kind==='clients'&&crmAllows(actor,'viewCrmCommerce')?record.client_id:null)
   const {settings}=await readCrmSettings(db,company)
   return {record:{...crmRow(record),...labels,...(kind==='clients'?{score:crmScore(record,settings)}:{})},activities:activities.map(crmRow),audit:audit.map(crmRow),deals:deals.map(crmRow),documents:documents.map(crmRow),commerce}
 }
@@ -120,16 +123,17 @@ export async function crmSummary(db:CrmDb,actor:CrmActor){
     count(*) FILTER(WHERE status='WON')::int AS won,count(*) FILTER(WHERE status='LOST')::int AS lost FROM crm_deals WHERE company_id=$1`,[company])).rows[0]
   const tasks=(await db.query(`SELECT count(*) FILTER(WHERE due_at<now())::int AS overdue,count(*) FILTER(WHERE (due_at AT TIME ZONE 'Asia/Kolkata')::date=(now() AT TIME ZONE 'Asia/Kolkata')::date)::int AS today FROM crm_activities WHERE company_id=$1 AND archived=false AND status='OPEN' AND kind<>'NOTE'`,[company])).rows[0]
   const upcoming=(await db.query(`SELECT a.*,c.name AS client_name FROM crm_activities a LEFT JOIN clients c ON c.id=a.client_id AND c.deleted=false WHERE a.company_id=$1 AND a.archived=false AND a.status='OPEN' AND a.kind<>'NOTE' ORDER BY a.due_at NULLS LAST,a.id LIMIT 8`,[company])).rows.map(crmRow)
-  const recent=(await db.query('SELECT * FROM crm_audit WHERE company_id=$1 ORDER BY created_at DESC,id LIMIT 10',[company])).rows.map(crmRow)
+  const recent=(await db.query('SELECT id,entity_type,entity_id,action,summary,created_at FROM crm_audit WHERE company_id=$1 ORDER BY created_at DESC,id LIMIT 10',[company])).rows.map(crmRow)
   return {clients,deals:crmRow(deals),tasks,upcoming,recent}
 }
-export async function crmReports(db:CrmDb,actor:CrmActor,filters:any){
-  crmRequireManager(actor)
+export async function crmReports(db:CrmDb,actor:CrmActor,filters:any,funnelOnly=false){
+  crmRequireAccess(actor,funnelOnly?'viewCrmFunnel':'viewCrmReports')
   const from=filters.from?crmInput(()=>crmDate(filters.from,'start date')):null,to=filters.to?crmInput(()=>crmDate(filters.to,'end date')):null
   if(from&&to&&from>to)throw crmError('The end date must follow the start date.')
   const where=`d.company_id=$1 AND ($2::date IS NULL OR (d.created_at AT TIME ZONE 'Asia/Kolkata')::date>=$2::date) AND ($3::date IS NULL OR (d.created_at AT TIME ZONE 'Asia/Kolkata')::date<=$3::date)`
   const args=[actor.companyId,from,to]
   const pipeline=(await db.query(`SELECT d.pipeline_key,d.stage_key,d.status,count(*)::int AS count,coalesce(sum(d.value),0) AS value,coalesce(sum(d.value*d.probability/100),0) AS weighted_value,round(avg(extract(epoch FROM now()-d.stage_changed_at)/86400)) AS age_days FROM crm_deals d WHERE ${where} AND (NOT d.archived OR d.status<>'OPEN') GROUP BY d.pipeline_key,d.stage_key,d.status ORDER BY d.pipeline_key,d.stage_key`,args)).rows
+  if(funnelOnly)return {pipeline:pipeline.map(crmRow)}
   const owners=(await db.query(`SELECT d.owner_id,coalesce(cu.name,'Former team member') AS name,count(*) FILTER(WHERE d.status='WON')::int AS won,count(*) FILTER(WHERE d.status='LOST')::int AS lost,count(*) FILTER(WHERE d.status='OPEN' AND NOT d.archived)::int AS open,coalesce(sum(d.value) FILTER(WHERE d.status='WON'),0) AS won_value,coalesce(sum(d.value*d.probability/100) FILTER(WHERE d.status='OPEN' AND NOT d.archived),0) AS forecast FROM crm_deals d LEFT JOIN company_users cu ON cu.company_id=d.company_id AND cu.user_id=d.owner_id WHERE ${where} GROUP BY d.owner_id,cu.name ORDER BY won_value DESC`,args)).rows
   const forecast=(await db.query(`SELECT to_char(d.expected_close,'YYYY-MM') AS month,coalesce(sum(d.value),0) AS value,coalesce(sum(d.value*d.probability/100),0) AS weighted_value FROM crm_deals d WHERE ${where} AND d.status='OPEN' AND NOT d.archived GROUP BY month ORDER BY month NULLS LAST`,args)).rows
   const sources=(await db.query(`SELECT source,count(*)::int AS total,count(*) FILTER(WHERE lifecycle='CUSTOMER')::int AS converted FROM ${crmClientSource} r WHERE company_id=$1 AND ($2::date IS NULL OR (created_at AT TIME ZONE 'Asia/Kolkata')::date>=$2::date) AND ($3::date IS NULL OR (created_at AT TIME ZONE 'Asia/Kolkata')::date<=$3::date) GROUP BY source ORDER BY total DESC`,args)).rows

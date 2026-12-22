@@ -5,6 +5,8 @@ const companyScope = useCompanyScope('form');
 const $fetch = companyScope.fetch;
 
 const props = defineProps({
+    canSettle: { type: Boolean, default: true },
+    canManageCategories: { type: Boolean, default: true },
     expense: {
         type: Object,
         required: false
@@ -105,6 +107,7 @@ const handleCategoryChange = async (category) => {
    DELETE CATEGORY
 --------------------------------------------------- */
 const removeCategory = async (category) => {
+    if (!props.canManageCategories) return;
     const ok = await deleteCategory(category.id);
     if (ok && form.value.category?.id === category.id) {
         form.value.category = null;
@@ -128,10 +131,10 @@ const saveForm = () => {
     emit('save', {
         companyId: companyScope.companyId.value,
         ...form.value,
+        status: form.value.status.value,
         ...expensePartyFields(form.value.party),
         categoryId: form.value.category?.id,
         paymentMode: form.value.paymentMode.value ,
-        status: form.value.status.value ,
 
     });
 };
@@ -158,7 +161,7 @@ watch(companyScope.companyId, () => { if (!companyScope.record.value) { form.val
             :options="categories"
             option-attribute="name"
             searchable
-            creatable
+            :creatable="canManageCategories"
             show-create-option-when="always"
             placeholder="Select or create categories"
             @update:modelValue="handleCategoryChange"
@@ -208,15 +211,7 @@ watch(companyScope.companyId, () => { if (!companyScope.record.value) { form.val
 
         <!-- Status -->
         <UFormGroup label="Status">
-          <USelectMenu
-            v-model="form.status"
-            :options="[
-              { label: 'Paid', value: 'Paid' },
-              { label: 'Pending', value: 'Pending' },
-              { label: 'Approved', value: 'Approved' },
-              { label: 'Rejected', value: 'Rejected' },
-            ]"
-          />
+          <span class="text-sm">{{ form.status.label }}</span>
         </UFormGroup>
       </div>
 

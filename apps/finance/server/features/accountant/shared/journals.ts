@@ -116,11 +116,23 @@ manualJournalRouter.get('/:id', rbac('ACCOUNT', 'READ'), asyncHandler(async (req
   res.json((await withStockSources([journal]))[0]);
 }));
 
-manualJournalRouter.post('/', rbac('ACCOUNT', 'CREATE'), asyncHandler(async (req, res) => {
-  const companyId = req.user!.companyId!;
-  const body = journalSchema.parse(req.body);
+type ManualJournalInput = Omit<z.infer<typeof journalSchema>, 'lines'> & {
+  lines: Array<z.infer<typeof lineSchema> & { distributorId?: string; sourceParties?: Record<string, { id: string; name: string }> }>;
+};
+
+type PartyJournalSource = 'PARTY_BALANCE' | 'PARTY_RECEIVE' | 'PARTY_PAY';
+const isPartyPayment = (sourceType?: string | null) => sourceType === 'PARTY_RECEIVE' || sourceType === 'PARTY_PAY';
+const isPartyJournal = (sourceType?: string | null) => sourceType === 'PARTY_BALANCE' || isPartyPayment(sourceType);
+
+async function assertJournalDateUnlocked(companyId: string, date: Date, sourceType?: string | null) {
+  await assertAccountingDateUnlocked(companyId, date);
+  if (isPartyPayment(sourceType)) await assertAccountingDateUnlocked(companyId, date, 'BANKING');
+}
+
+export async function createManualJournal(body: ManualJournalInput, sourceType?: PartyJournalSource) {
+  const { companyId, userId } = context();
   validateExchange(body.lines, body.exchangeRate);
-  await assertAccountingDateUnlocked(companyId, new Date(body.journalDate));
+  await assertJournalDateUnlocked(companyId, new Date(body.journalDate), sourceType);
   const total = await validateLines(body.lines, companyId);
   if (body.status === 'PUBLISHED') await assertJournalApproval(null);
   const journal = await prisma.$transaction(async tx => {
@@ -128,7 +140,7 @@ manualJournalRouter.post('/', rbac('ACCOUNT', 'CREATE'), asyncHandler(async (req
     const entryNumber = `MJ-${String((await tx.manualJournal.count({ where: { companyId } })) + 1).padStart(5, '0')}`;
     return tx.manualJournal.create({
       data: {
-        companyId, createdById: context().userId, entryNumber, journalDate: new Date(body.journalDate),
+        companyId, createdById: userId, entryNumber, journalDate: new Date(body.journalDate), sourceType,
         referenceNumber: body.referenceNumber || null, notes: body.notes, currency: body.currency,
         exchangeRate: body.exchangeRate, journalType: body.journalType, status: body.status,
         total, reversalDate: body.reversalDate ? new Date(body.reversalDate) : null,
@@ -138,8 +150,12 @@ manualJournalRouter.post('/', rbac('ACCOUNT', 'CREATE'), asyncHandler(async (req
       include
     });
   });
-  await logActivity({ companyId, userId: req.user!.userId, action: body.status === 'PUBLISHED' ? 'created and published' : 'created as draft', resource: 'manual-journal', resourceId: journal.id, meta: { entryNumber: journal.entryNumber, total } });
-  res.status(201).json(journal);
+  await logActivity({ companyId, userId, action: body.status === 'PUBLISHED' ? 'created and published' : 'created as draft', resource: 'manual-journal', resourceId: journal.id, meta: { entryNumber: journal.entryNumber, total } });
+  return journal;
+}
+
+manualJournalRouter.post('/', rbac('ACCOUNT', 'CREATE'), asyncHandler(async (req, res) => {
+  res.status(201).json(await createManualJournal(journalSchema.parse(req.body)));
 }));
 
 manualJournalRouter.patch('/:id', rbac('ACCOUNT', 'UPDATE'), asyncHandler(async (req, res) => {
@@ -147,8 +163,9 @@ manualJournalRouter.patch('/:id', rbac('ACCOUNT', 'UPDATE'), asyncHandler(async 
   const existing = await prisma.manualJournal.findFirst({ where: { id } });
   if (!existing) throw notFound('Manual journal');
   if (existing.isSystemGenerated) throw badRequest('System-generated journals are managed by their source transaction');
+  if (isPartyJournal(existing.sourceType)) throw badRequest('Replace this draft from Party accounts to preserve its party link.');
   if (existing.status !== 'DRAFT' || existing.reversedFromId) throw badRequest('Only draft journals can be edited');
-  await assertAccountingDateUnlocked(existing.companyId, existing.journalDate);
+  await assertJournalDateUnlocked(existing.companyId, existing.journalDate, existing.sourceType);
   const body = journalSchema.parse(req.body);
   validateExchange(body.lines, body.exchangeRate);
   await assertAccountingDateUnlocked(existing.companyId, new Date(body.journalDate));
@@ -183,7 +200,7 @@ manualJournalRouter.post('/:id/publish', rbac('ACCOUNT', 'UPDATE'), asyncHandler
   const lines = await prisma.manualJournalLine.findMany({ where: { journalId: id } });
   await validatePosting(lines, existing.journalDate);
   validateExchange(lines, existing.exchangeRate);
-  await assertAccountingDateUnlocked(existing.companyId, existing.journalDate);
+  await assertJournalDateUnlocked(existing.companyId, existing.journalDate, existing.sourceType);
   const journal = await prisma.manualJournal.update({ where: { id }, data: { status: 'PUBLISHED', publishedAt: new Date() }, include });
   await logActivity({ companyId: existing.companyId, userId: req.user!.userId, action: 'published', resource: 'manual-journal', resourceId: id, meta: { entryNumber: existing.entryNumber } });
   res.json(journal);
@@ -199,7 +216,7 @@ manualJournalRouter.post('/:id/reverse', rbac('ACCOUNT', 'CREATE'), asyncHandler
   if (original.reversals.length) throw badRequest('This journal already has a reversal');
   const preference = await prisma.accountantPreference.findUnique({ where: { companyId: original.companyId } });
   const reversalStatus = preference?.journalApprovalType && preference.journalApprovalType !== "NONE" ? "DRAFT" : "PUBLISHED";
-  await assertAccountingDateUnlocked(original.companyId, new Date(body.journalDate));
+  await assertJournalDateUnlocked(original.companyId, new Date(body.journalDate), original.sourceType);
   const companyId = original.companyId;
   const journal = await prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`manual-journal:${companyId}`}))`;
@@ -208,11 +225,13 @@ manualJournalRouter.post('/:id/reverse', rbac('ACCOUNT', 'CREATE'), asyncHandler
       data: {
         companyId, entryNumber, journalDate: new Date(body.journalDate),
         referenceNumber: original.referenceNumber, notes: body.notes || `Reversal of ${original.entryNumber}`,
+        sourceType: isPartyJournal(original.sourceType) ? original.sourceType : undefined,
         currency: original.currency, exchangeRate: original.exchangeRate, journalType: original.journalType,
         status: reversalStatus, createdById: context().userId, total: original.total, reversedFromId: original.id, publishedAt: reversalStatus === 'PUBLISHED' ? new Date() : null,
         lines: { create: original.lines.map(line => ({
           companyId, accountId: line.accountId, side: line.side === 'DEBIT' ? 'CREDIT' : 'DEBIT',
-          amount: line.amount, description: line.description, partyId: line.partyId, projectId: line.projectId
+          amount: line.amount, description: line.description, partyId: line.partyId, projectId: line.projectId,
+          distributorId: line.distributorId, sourceParties: line.sourceParties ?? undefined
         })) }
       },
       include
@@ -228,7 +247,7 @@ manualJournalRouter.delete('/:id', rbac('ACCOUNT', 'DELETE'), asyncHandler(async
   if (!existing) throw notFound('Manual journal');
   if (existing.isSystemGenerated) throw badRequest('System-generated journals are managed by their source transaction');
   if (existing.status !== 'DRAFT') throw badRequest('Only draft journals can be deleted');
-  await assertAccountingDateUnlocked(existing.companyId, existing.journalDate);
+  await assertJournalDateUnlocked(existing.companyId, existing.journalDate, existing.sourceType);
   await prisma.manualJournal.update({ where: { id }, data: { deletedAt: new Date() } });
   await logActivity({ companyId: existing.companyId, userId: req.user!.userId, action: 'deleted', resource: 'manual-journal', resourceId: id, meta: { entryNumber: existing.entryNumber } });
   res.json({ ok: true });
@@ -240,7 +259,7 @@ manualJournalRouter.post('/:id/approve', rbac('ACCOUNT', 'UPDATE'), asyncHandler
   if (!journal || journal.status !== 'DRAFT') throw badRequest('Only draft journals can be approved');
   const preference = await prisma.accountantPreference.findUnique({ where: { companyId: req.user.companyId } });
   if (!preference?.allowSelfApproval && journal.createdById === req.user.userId) throw badRequest('Self approval is disabled');
-  await assertAccountingDateUnlocked(req.user.companyId, journal.journalDate);
+  await assertJournalDateUnlocked(req.user.companyId, journal.journalDate, journal.sourceType);
   await validatePosting(await prisma.manualJournalLine.findMany({ where: { journalId: journal.id } }), journal.journalDate);
   const approvals = (journal.approvals || []) as any[];
   if (approvals.some(a => a.userId === req.user.userId)) throw badRequest('You have already approved this journal');

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { defaultCrmSettings, normalizeCrmSettings, normalizeCrmRecord, normalizeCrmFilters, crmScore, type CrmSettings, type CrmKind } from '../../../../utils/crm'
-import { crmCanEdit, crmRequireManager, crmError, crmInput, type CrmActor } from './crm-access'
+import { crmAllows, crmCanEdit, crmRequireAccess, crmError, crmInput, type CrmActor } from './crm-access'
+import { crmRecordPermissions } from '../../../../utils/crm-permissions'
 
 export type CrmDb={query:(sql:string,args?:any[])=>Promise<any>}
 // Read identity from Client on every request. Only CRM attributes live on its
@@ -43,7 +44,7 @@ export async function crmAudit(db:CrmDb,actor:CrmActor,kind:string,id:string,act
 export async function crmStaffList(db:CrmDb,company:string){return (await db.query(`SELECT user_id AS id,coalesce(nullif(name,''),user_id) AS name,role FROM company_users
   WHERE company_id=$1 AND status=true AND deleted=false AND role::text IN('admin','manager','user','biller','accountant') ORDER BY name,user_id`,[company])).rows}
 async function crmOwner(db:CrmDb,actor:CrmActor,id:string,old?:any){
-  if(!actor.manager&&id!==actor.userId&&id!==old?.owner_id)throw crmError('Only a manager can assign another owner.',403)
+  if(!crmAllows(actor,'assignCrmRecords')&&id!==actor.userId&&id!==old?.owner_id)throw crmError('You do not have permission to assign another owner.',403)
   if(!(await crmStaffList(db,actor.companyId)).some((row:any)=>row.id===id))throw crmError('Choose an active staff owner in this company.')
 }
 export async function crmRead(db:CrmDb,company:string,kind:CrmKind,id:string,lock=false){
@@ -94,6 +95,7 @@ async function crmRelations(db:CrmDb,actor:CrmActor,kind:CrmKind,body:any){
 
 }
 export async function saveCrmRecord(db:CrmDb,actor:CrmActor,kind:CrmKind,input:any,id?:string){
+  crmRequireAccess(actor,crmRecordPermissions[kind].view,crmRecordPermissions[kind].edit)
   if(kind==='clients')return saveCrmClient(db,actor,input,id)
   const old=id?await crmRead(db,actor.companyId,kind,id,true):null
   if(old&&(!crmCanEdit(actor,old)||old.archived))throw crmError('You cannot edit this CRM record.',403)
@@ -160,7 +162,7 @@ async function createCrmFollowUp(db:CrmDb,actor:CrmActor,contact:string|null,dea
     VALUES($1,$2,$3,$4,'TASK',$5,$6,now()+$7::int*interval '1 day',$8,$9) ON CONFLICT(company_id,recurrence_key) DO NOTHING`,[randomUUID(),actor.companyId,contact,deal,subject,owner,days,key,actor.userId])
 }
 export async function archiveCrmRecords(db:CrmDb,actor:CrmActor,kind:CrmKind,body:any){
-  crmRequireManager(actor)
+  crmRequireAccess(actor,crmRecordPermissions[kind].view,'archiveCrmRecords')
   if(kind==='clients')throw crmError('Activate or deactivate clients on the existing client page.')
   if(!Array.isArray(body.records)||!body.records.length||body.records.length>200||typeof body.archived!=='boolean')throw crmError('Select up to 200 records to archive or restore.')
   for(const item of body.records){const row=await crmRead(db,actor.companyId,kind,String(item.id),true);if(row.version!==item.version)throw crmError('A selected record changed. Reload before continuing.',409)
@@ -168,9 +170,12 @@ export async function archiveCrmRecords(db:CrmDb,actor:CrmActor,kind:CrmKind,bod
     await db.query(`UPDATE ${crmTables[kind]} SET archived=$3,version=version+1,updated_at=now() WHERE company_id=$1 AND id=$2`,[actor.companyId,row.id,body.archived]);await crmAudit(db,actor,kind,row.id,body.archived?'Archived':'Restored',row,{archived:body.archived})}
   return {count:body.records.length}
 }
-export async function saveCrmSettings(db:CrmDb,actor:CrmActor,body:any){
-  crmRequireManager(actor);const settings=crmInput(()=>normalizeCrmSettings(body.settings)),current=await readCrmSettings(db,actor.companyId)
+export async function saveCrmSettings(db:CrmDb,actor:CrmActor,body:any,segmentsOnly=false){
+  if(segmentsOnly)crmRequireAccess(actor,'viewCrmSegments','manageCrmSegments')
+  else crmRequireAccess(actor,'viewCrmSettings','manageCrmSettings')
+  const current=await readCrmSettings(db,actor.companyId)
   if(current.version!==body.version)throw crmError('CRM settings changed. Reload before saving.',409)
+  const settings=crmInput(()=>normalizeCrmSettings(segmentsOnly?{...current.settings,segments:body.segments}:body.settings))
   for(const rule of settings.salesRules){
     const previous=current.settings.salesRules.find(r=>r.key===rule.key)
     const configuration=(r:typeof rule)=>JSON.stringify({...r,revision:''})
@@ -181,7 +186,7 @@ export async function saveCrmSettings(db:CrmDb,actor:CrmActor,body:any){
   await db.query(`INSERT INTO crm_settings(company_id,settings,updated_by) VALUES($1,$2::jsonb,$3) ON CONFLICT(company_id)
     DO UPDATE SET settings=excluded.settings,updated_by=excluded.updated_by,version=crm_settings.version+1,updated_at=now()`,[actor.companyId,JSON.stringify(settings),actor.userId])
   await crmAudit(db,actor,'settings',actor.companyId,'Settings saved',current.settings,settings)
-  if(settings.salesRules.some(r=>r.enabled)){
+  if(!segmentsOnly&&settings.salesRules.some(r=>r.enabled)){
     const {processCrmSalesRules}=await import('./crm-sales-rules')
     await processCrmSalesRules(db,actor.companyId,true)
   }

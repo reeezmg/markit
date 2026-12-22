@@ -10,6 +10,8 @@ import { billingUnitOptions, normalizeBillingUnits } from '~/apps/erp/features/e
 
 const props = defineProps<{
     quantityLabel?: string;
+    rentalMode?: boolean;
+    fixedPieces?: boolean;
     id?: string | null;
     editName?: string | null;
     editCode?: string | null;
@@ -438,7 +440,7 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
     </UFormGroup>
 
     <!-- Purchase Price -->
-    <UFormGroup label="Purchase Price" v-if="variantInputs?.pprice">
+    <UFormGroup label="Purchase Price" v-if="variantInputs?.pprice || rentalMode">
       <UInput v-model.number="pprice" v-bind="ppriceAttrs" type="text" inputmode="decimal" placeholder="Enter purchase price" />
     </UFormGroup>
 
@@ -473,7 +475,7 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
 
 
     <!-- Quantity (Full Width) -->
-    <UFormGroup :label="quantityLabel || 'Quantity'" required :error="errors.qty && errors.qty" class="md:col-span-2" v-if="variantInputs?.qty">
+    <UFormGroup :label="quantityLabel || 'Quantity'" required :error="errors.qty && errors.qty" class="md:col-span-2" v-if="variantInputs?.qty || rentalMode">
       <div class="flex gap-2">
         <div ref="unitSelectRef" v-if="showUnitSelect" class="w-36 shrink-0">
         <USelectMenu
@@ -492,7 +494,7 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
           type="text"
           inputmode="numeric"
           :placeholder="quantityLabel || 'Enter quantity'"
-          :disabled="items.length > 1"
+          :disabled="items.length > 1 || fixedPieces"
           :class="showUnitSelect ? 'flex-1' : 'w-full'"
         />
       </div>
@@ -549,7 +551,7 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
   </div>
 
   <!-- Units / Sizes (Full Width) -->
-  <div class="w-full" v-if="variantInputs?.sizes">
+  <div class="w-full" v-if="variantInputs?.sizes || rentalMode">
     <!-- Size-label picker. Only rendered when the company configured more than
          one label; with a single label it is applied silently in script. -->
     <UFormGroup
@@ -573,7 +575,7 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
       <label class="block text-sm font-medium leading-6 dark:text-white mt-4">{{ sizeLabel }} &amp; {{ quantityLabel || 'Quantities' }}</label>
       <div v-for="(item, index) in items" :key="index" :data-size-index="index" class="grid grid-cols-1 gap-2 mt-2" :class="showSizeDimension ? 'md:grid-cols-5' : 'md:grid-cols-4'">
         <UInput v-model="item.size" :data-size-field="'size'" type="text" :placeholder="sizeLabel" class="w-full" />
-        <UInput v-model.number="item.qty" data-qty-field="qty" type="text" inputmode="numeric" :placeholder="quantityLabel || 'Quantity'" class="w-full" />
+        <UInput v-model.number="item.qty" data-qty-field="qty" type="text" inputmode="numeric" :placeholder="quantityLabel || 'Quantity'" :disabled="fixedPieces" class="w-full" />
         <USelectMenu
           v-if="showSizeDimension"
           v-model="item.dimensionId"
@@ -588,14 +590,14 @@ defineExpose({ resetForm, addItem, removeItem, focusFirst, focusSizeAt, focusLas
             <span class="text-xs text-gray-400">No product dimensions yet</span>
           </template>
         </USelectMenu>
-        <button type="button" @click="removeItem(index)" class="w-full text-red-500 border border-red-500 rounded-md">
+        <button v-if="!fixedPieces" type="button" @click="removeItem(index)" class="w-full text-red-500 border border-red-500 rounded-md">
           Delete
         </button>
       </div>
     </template>
 
     <!-- Add Sizes Button (Full Width) -->
-    <button
+    <button v-if="!fixedPieces"
       type="button"
       @click="addItem"
       class="mt-2 w-full text-blue-500 py-2 border border-blue-500 rounded-md"

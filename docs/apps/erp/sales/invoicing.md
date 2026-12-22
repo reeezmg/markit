@@ -13,6 +13,14 @@ selected document. Sidebar links live in `layouts/default.vue`. Lists search wit
 that company and return at most 500 profiles/retainers; recurring history shows the
 latest 200 occurrences. These are database-backed documents, not localStorage records.
 
+Recurring invoice permissions cover viewing, editing, pausing/resuming, generating
+due occurrences, and issuing invoices. Enabling automatic issue, resuming an
+auto-issue profile, or generating an immediately issued invoice requires both
+invoice issuance and recurring issuance. Scheduled runs execute saved company
+schedules. Retainer permissions independently cover viewing, editing, marking
+sent, voiding, collecting, applying, refunding and removing applications.
+[Program request guards](<../../../../apps/erp/server/features/erp/billing/invoice-program-route.ts>)
+
 Recurring profiles store a validated quote-shaped invoice template, customer, currency,
 original start date, optional inclusive end date, interval/frequency (day/week/month/year),
 due days and generation mode DRAFT or ISSUE. The original calendar anchor survives short
@@ -51,9 +59,10 @@ Applications share the normal outstanding calculation and edit/delete receipt gu
 
 `apps/erp/server/features/erp/retainer-invoices/retainer-invoices.ts` owns append-only collection/application/refund/removal
 events and balanced system journals. Refunds debit liability/credit Cash or Bank and
-cannot consume applied funds. Removing an application reverses its original journal,
+cannot consume applied funds. Collection, application and refund save the retainer's
+client ID on both journal lines. Removing an application withdraws its original journal,
 marks its Payment `POS_CREDIT_REVERSED`, reopens the invoice and restores unused credit;
-it can happen only once. The regular receipt reversal route directs Retainer payments
+it can happen only once. The regular receipt removal route directs Retainer payments
 back to this module. All actions check company/customer/currency, active accounts,
 accounting locks, dates, remaining credit and the exact posted invoice receivable.
 Transactions cannot be dated before the request, invoice (for applications), or any

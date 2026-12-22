@@ -4,7 +4,7 @@ Read [the app architecture](<../ARCHITECTURE.md>) for the current request flow a
 
 This topic retains the existing detailed contracts. Dated deployment, migration and adoption notes describe prior operations; they do not authorize a new database application.
 
-### Source correction policy (prepared locally, 2026-10-22)
+### Source correction policy
 
 `schema.zmodel` documents the `AccountantManualJournal` source-edit contract.
 Local migration `20261022180000_source_posting_edits` changes ERP bills/expenses,
@@ -17,15 +17,38 @@ and new dates, company scope, account validation, signature idempotency, existin
 mapping logic and source exclusions remain. ERP notes/currency enter its posting
 signature so note-only edits refresh the journal too.
 
+The prepared `20261221130000_expense_posting_party` migration adds the saved
+expense party to the native ERP journal writer. Imports and rebuilds carry the
+staff, client or distributor tag on every line. Distributor expenses also save
+the distributor ID in the line's dedicated field. The migration changes posting
+functions without rewriting existing journals.
+
 This is local implementation, not evidence of installation in any database.
 Until separately authorized deployment, installed functions retain their previous
 behavior. The migration transforms installed function bodies and rejects unknown
 layouts, preserving account-selection/history patches. Optional ecommerce and
 purchase functions are patched when present. The ecommerce installer reapplies
 the idempotent patch after installing its functions; the purchase-authority SQL
-already implements the new policy. Existing historical reversal pairs and explicit
-financial/manual reversals are preserved. No new audit subsystem or fields are
-introduced; existing projection/audit metadata remains.
+already implements the new policy. This covers stock and cost-of-goods posting
+lines carried by the edited sales, expense and purchase sources.
+
+Native transfers keep the current journal on edit and withdraw it on removal.
+Receive/Pay removals, customer receipt removals, retainer application removals,
+investor movement corrections and loan repayment corrections also withdraw the
+original posting under its accounting-period locks. Each source keeps its audit
+or cancellation link. Actual payment refunds and other new source transactions
+keep their own journals. Existing reversal journals remain readable. The manual
+journal action creates a separate opposite journal when a user chooses to reverse
+a posted manual entry.
+
+Loan instalment processing carries forward the classified portion of principal.
+It posts a net maturity movement with the instalment's interest and records an
+event even when no new journal is needed. Early settlement clears the principal
+from the accounts already carrying it. The runtime changes require the prepared
+`20261213120000_source_correction_event_links` migration, which permits an event
+with no journal for a retainer removal or a loan instalment with no ledger effect.
+The new migration and the source posting function migration require separate
+database application before the full workflow is live.
 
 `npm run test:source-posting-edits` checks the migration's actual text transforms
 using the existing `pg` client against an explicitly supplied

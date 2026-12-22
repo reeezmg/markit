@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 
 import { format } from 'date-fns';
@@ -123,7 +125,7 @@ watch(companyScope.readIds, () => { void load(); });
             Packaging boxes and product dimension presets (weight + L/W/H). Used later by the shipping flow.
           </p>
         </div>
-        <UButton icon="i-heroicons-plus" color="primary" @click="openCreate">Add Dimension</UButton>
+        <UButton icon="i-heroicons-plus" color="primary" v-if="allows('manageBoxes')" @click="openCreate">Add Dimension</UButton>
       </div>
 
       <UCard :ui="{ body: { padding: '' } }">
@@ -149,8 +151,8 @@ watch(companyScope.readIds, () => { void load(); });
 
           <template #actions-data="{ row }">
             <div class="flex justify-end gap-1">
-              <UButton size="xs" color="gray" variant="ghost" icon="i-heroicons-pencil-square" @click="openEdit(row)" />
-              <UButton size="xs" color="red" variant="ghost" icon="i-heroicons-trash" @click="remove(row)" />
+              <UButton size="xs" color="gray" variant="ghost" icon="i-heroicons-pencil-square" v-if="allows('manageBoxes', row.companyId)" @click="openEdit(row)" />
+              <UButton size="xs" color="red" variant="ghost" icon="i-heroicons-trash" v-if="allows('manageBoxes', row.companyId)" @click="remove(row)" />
             </div>
           </template>
 

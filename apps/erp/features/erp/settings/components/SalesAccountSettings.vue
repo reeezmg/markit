@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const props = withDefaults(defineProps<{ canEnable?: boolean }>(), { canEnable: true });
 const scope = useCompanyScope(), selectedAccounts = useSelectedAccounts(), toast = useToast();
 const allowed = computed(() => ['admin', 'manager', 'accountant'].includes(scope.auth.session.value?.role || ''));
 const state = ref<any>(null), mappings = reactive<Record<string, string>>({}), loading = ref(true), busy = ref(false), error = ref('');
@@ -18,7 +19,7 @@ async function load() {
     catch (e: any) { error.value = e.data?.statusMessage || e.message; } finally { loading.value = false; }
 }
 async function save(enable = false) {
-    if (busy.value || loading.value || !allowed.value) return;
+    if (busy.value || loading.value || !allowed.value || (enable && !props.canEnable)) return;
     const owner = scope.companyId.value, edited = { ...mappings };
     busy.value = true; error.value = '';
     try {
@@ -40,7 +41,7 @@ onMounted(load);
         <form class="space-y-5" @submit.prevent="save()"><fieldset :disabled="busy" class="grid sm:grid-cols-2 gap-4"><UFormGroup v-for="field in fields" :key="field.key" :label="field.label" required><USelect v-model="mappings[field.key]" :options="state.accounts.filter((account: any) => account.accountType === field.type).map((account: any) => ({value: account.id, label: account.name}))" placeholder="Select account" required /></UFormGroup></fieldset>
             <p class="text-xs text-gray-500">These are the same mappings as Settings > Account > Billing &amp; sales. Cash and bank accounts are shared with expenses. Saving preserves other expense mappings and existing transactions.</p>
             <p v-if="!state.enabled" class="text-xs text-gray-500">Connect accounting to post new sales and expenses. Earlier documents remain excluded.</p>
-            <div class="flex flex-wrap justify-end gap-3"><UButton v-if="!state.enabled" variant="outline" :loading="busy" @click="save(true)">Save and connect accounting</UButton><UButton type="submit" :loading="busy">Save sales accounts</UButton></div>
+            <div class="flex flex-wrap justify-end gap-3"><UButton v-if="!state.enabled && canEnable" variant="outline" :loading="busy" @click="save(true)">Save and connect accounting</UButton><UButton type="submit" :loading="busy">Save sales accounts</UButton></div>
         </form>
     </UCard>
 </UDashboardPanelContent></template>

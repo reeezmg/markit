@@ -9,7 +9,12 @@ This topic retains the existing detailed contracts. Dated deployment, migration 
 `/accountant/money` uses `apps/finance/features/accountant/[view]/components/AccountantMoneyPage.vue` and the
 `/api/accountant/money` router in `apps/finance/server/features/accountant/shared/money.ts`.
 Select Receive/Pay, date, cash/bank account, amount, optional reference/note and a
-required company-linked client, user, distributor or contact. There is no purpose
+required company-linked party. Choose **Client**, **Investor**, **Distributor**,
+**User** or **Other contact**. Search by name or the identifier shown with the
+record, then select the match under **Received from** or **Pay to**. The company-scoped
+`GET /api/accountant/money/people` returns the first 50 matches per type. Changing
+type clears the selected party, while refining a search keeps an existing selection.
+There is no purpose
 account selector. Generic entries automatically use the company system equity
 clearing account `MONEY-CLEARING` (Receive / Pay clearing), reused or created as a chart
 record on first posting. References remain descriptive; these entries do not infer
@@ -35,15 +40,18 @@ shapes abort installation or posting; the report never drops extra legs silently
 Native and already-migrated current journals are copied; archive tables are not read.
 
 `money-source.ts` supplies the source-based paginated list and calls the database
-synchronizer on the request-local transaction. The page displays source fields
-directly and offers edit/delete for native unreversed entries. PATCH preserves the
+synchronizer on the request-local transaction. The prepared
+`20261221140000_money_source_investor_party` migration saves investor attribution on
+the Receive / Pay document when it posts or synchronizes. The list can also read
+the cash/bank journal line's `sourceParties.investor` snapshot for older documents. The page offers
+edit/delete for native unreversed entries and restores their saved party when editing. PATCH preserves the
 journal ID, number and balancing account, validates the original/new accounting
 and banking dates, active company accounts and person, then replaces current lines
-and synchronizes the source. DELETE withdraws journal and source through soft
-deletion. Imported or reversed entries require a dated reversal/correction instead.
-Foreign-currency entries retain their currency/rate and cannot use the base-currency
-edit/delete form. Reverse creates a MONEY_REVERSAL and a separate dated source row;
-the original remains included on its original date. Request UUIDs and audited
+and synchronizes the source. The **Remove** action withdraws the original journal and
+source through soft deletion, including eligible imported and foreign-currency entries.
+`POST /:id/withdraw` serves Remove, and the older `POST /:id/reverse` URL accepts the
+same correction. Native base-currency DELETE also withdraws. Previously posted
+reversal pairs remain as history. Request UUIDs and audited
 canonical payloads retain create retry safety. Journal, source and audit writes
 commit or roll back together under `runAccountant`.
 

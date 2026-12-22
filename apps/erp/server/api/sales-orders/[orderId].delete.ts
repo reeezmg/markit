@@ -1,8 +1,8 @@
 import {createError,defineEventHandler,getRouterParam} from 'h3'
 import {pool} from '../../../../../server/db'
-import {quoteCompany} from '../../features/erp/quotes/erp-quotes'
+import {salesDocumentActor} from '../../features/erp/quotes/erp-quotes'
 export default defineEventHandler(async event=>{
- const {companyId}=await quoteCompany(event,true,'sales orders'),id=getRouterParam(event,'orderId')
+ const {companyId}=await salesDocumentActor(event, 'viewSalesOrders', 'deleteSalesOrders'),id=getRouterParam(event,'orderId')
  if(!id)throw createError({statusCode:400,statusMessage:'Select a sales order.'})
  const db=await pool.connect()
  try{

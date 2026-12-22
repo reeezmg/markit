@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, createError } from 'h3'
@@ -8,6 +9,7 @@ export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId as string | undefined
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  await requireSalesAction(event, companyId, 'viewDistributorPayments', 'deleteDistributorPayments')
   const id = event.context.params?.id
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Payment id is required' })
   const client = await pool.connect()

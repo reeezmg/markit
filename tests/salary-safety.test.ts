@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { mockCompanySettings } from './mock-company-settings'
 import { appendSalaryRate, salaryRateOn, historicalSalaryTotals, minimumSalaryDate } from '../apps/payroll/server/features/users/shared/salary-history'
 import { publicSalaryPayment, assertSalaryManager } from '../apps/payroll/server/features/users/shared/salary-input'
 import { computeUserLine } from '../apps/payroll/server/features/users/shared/payroll'
@@ -34,22 +35,24 @@ test('public payments cannot override internal ledger or cycle references', () =
     assert.throws(() => publicSalaryPayment({ ...input, paymentDate: '2026-02-30' }), { statusCode: 400 })
     for (const role of ['user', 'biller', '']) assert.throws(() => assertSalaryManager(role), { statusCode: 403 })
 })
-test('salary mutation endpoints enforce management roles before reading or writing data', async () => {
+test('salary mutation endpoints enforce management roles before writing payroll data', async t => {
     const { Readable } = await import('node:stream'); const { createEvent } = await import('h3')
+    mockCompanySettings(t, 'c')
     const old = (globalThis as any).requireAuthSession
     ;(globalThis as any).requireAuthSession = async () => ({ data: { id: 'u', companyId: 'c', role: 'user' } })
     try {
         for (const path of ['pay.post', 'pay-with-credit.post', 'clear-cycle.post', 'final-settlement.post', 'config.post', 'adjustment.post', 'payroll/run.post', 'payroll/cycle/[id].delete', 'payment/[id].put', 'payment/[id].delete']) {
-            const handler = (await import(`../server/api/salary/${path}.ts`)).default as any
+            const handler = (await import(`../apps/payroll/server/api/salary/${path}.ts`)).default as any
             const req = Readable.from([]) as any; req.url = '/api/salary/pay'; req.method = 'POST'; req.headers = {}
             const event = createEvent(req, {} as any); event.context.authorizedCompanyIds = Promise.resolve(['c'])
             await assert.rejects(handler(event), { statusCode: 403 }, path)
         }
     } finally { (globalThis as any).requireAuthSession = old }
 })
-test('payroll rolls cycle, lines and ledger back together, and reruns retain line IDs', async () => {
+test('payroll rolls cycle, lines and ledger back together, and reruns retain line IDs', async t => {
     const { Readable } = await import('node:stream'); const { createEvent } = await import('h3')
     const { prisma } = await import('../server/prisma')
+    mockCompanySettings(t, 'c')
     const handler = (await import('../apps/payroll/server/api/salary/payroll/run.post')).default as any
     let state: any = { cycle: null, lines: [], ledger: [] }, failPosting = true
     const original = prisma.$transaction, oldAuth = (globalThis as any).requireAuthSession

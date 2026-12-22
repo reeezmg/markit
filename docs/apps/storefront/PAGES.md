@@ -67,6 +67,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | PUT | `/api/ecommerce-cms/blogs/:id` | [apps/storefront/server/api/ecommerce-cms/blogs/[id].put.ts](<../../../apps/storefront/server/api/ecommerce-cms/blogs/[id].put.ts>) |
 | GET | `/api/ecommerce-cms/blogs` | [apps/storefront/server/api/ecommerce-cms/blogs/index.get.ts](<../../../apps/storefront/server/api/ecommerce-cms/blogs/index.get.ts>) |
 | POST | `/api/ecommerce-cms/blogs` | [apps/storefront/server/api/ecommerce-cms/blogs/index.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/blogs/index.post.ts>) |
+| GET | `/api/ecommerce-cms/configuration/:section` | [apps/storefront/server/api/ecommerce-cms/configuration/[section].get.ts](<../../../apps/storefront/server/api/ecommerce-cms/configuration/[section].get.ts>) |
 | GET | `/api/ecommerce-cms/customers/:id` | [apps/storefront/server/api/ecommerce-cms/customers/[id].get.ts](<../../../apps/storefront/server/api/ecommerce-cms/customers/[id].get.ts>) |
 | POST | `/api/ecommerce-cms/customers/:id/activities` | [apps/storefront/server/api/ecommerce-cms/customers/[id]/activities.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/customers/[id]/activities.post.ts>) |
 | PUT | `/api/ecommerce-cms/customers/:id/activities/:activityId` | [apps/storefront/server/api/ecommerce-cms/customers/[id]/activities/[activityId].put.ts](<../../../apps/storefront/server/api/ecommerce-cms/customers/[id]/activities/[activityId].put.ts>) |

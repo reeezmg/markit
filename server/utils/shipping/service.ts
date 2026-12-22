@@ -206,14 +206,6 @@ export function createShippingService(db: ShippingDB, companyId: string, fetcher
   async function history(orderId: string, status: string, source: string, awb: string, raw: string | null = null, note: string | null = null) {
     await db.query(`INSERT INTO ecomm_order_status_history(id,company_id,order_id,status,raw_status,source,note,awb) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [randomUUID(), companyId, orderId, status, raw, source, note, awb])
   }
-  async function settle(orderId: string) {
-    await delivered(db, companyId, orderId)
-    const order = await one(`SELECT checkout_id,bill_id FROM ecomm_orders WHERE company_id=$1 AND id=$2 AND status='DELIVERED' AND UPPER(COALESCE(payment_method,''))='COD' FOR UPDATE`, [companyId, orderId])
-    if (!order) return
-    await db.query(`UPDATE ecomm_orders SET payment_status='PAID',updated_at=now() WHERE company_id=$1 AND id=$2 AND payment_status='PENDING'`, [companyId, orderId])
-    if (order.checkout_id) await db.query(`UPDATE ecomm_checkouts SET payment_status='PAID',status='PAID',updated_at=now() WHERE company_id=$1 AND id=$2 AND UPPER(COALESCE(payment_method,''))='COD' AND payment_status='PENDING'`, [companyId, order.checkout_id])
-    if (order.bill_id) await db.query(`UPDATE bills SET payment_status='PAID',updated_at=now() WHERE company_id=$1 AND id=$2 AND UPPER(COALESCE(payment_method,''))='COD' AND payment_status='PENDING'`, [companyId, order.bill_id])
-  }
   async function syncTracking(statuses: ShippingRow) {
     let synced = 0
     for (const [awb, info] of Object.entries(statuses)) {
@@ -227,7 +219,7 @@ export function createShippingService(db: ShippingDB, companyId: string, fetcher
           if (!canAdvance(order.status, info.status)) return
           await db.query(`UPDATE ecomm_orders SET status=$3,meta=COALESCE(meta,'{}'::jsonb)||$4::jsonb,updated_at=now() WHERE company_id=$1 AND id=$2`, [companyId, order.id, info.status, JSON.stringify({ shippingStatus: info.status, shippingRawStatus: info.rawStatus })])
           await history(order.id, info.status, 'track', awb, info.rawStatus)
-          if (info.status === 'DELIVERED') await settle(order.id)
+          if (info.status === 'DELIVERED') await delivered(db, companyId, order.id)
           synced++
         })
       } catch { /* Keep carrier reads available if local bookkeeping fails. */ }

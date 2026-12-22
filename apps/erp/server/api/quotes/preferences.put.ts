@@ -1,12 +1,10 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { pool } from '../../../../../server/db'
-import { quoteCompany } from '../../features/erp/quotes/erp-quotes'
+import { salesDocumentActor } from '../../features/erp/quotes/erp-quotes'
 import { saveQuotePreferences } from '../../features/erp/quotes/quote-preferences'
 import { normalizeQuotePreferences } from '../../../features/erp/quotes/shared/utils/quote-preferences'
 export default defineEventHandler(async event => {
-  const { companyId } = await quoteCompany(event, true)
-  const session = await requireAuthSession(event)
-  if (!['admin', 'manager', 'accountant'].includes(session.data.role)) throw createError({ statusCode: 403, statusMessage: 'Only administrators, managers and accountants can change quote preferences.' })
+  const { companyId } = await salesDocumentActor(event, 'viewQuotes', 'manageQuotePreferences')
   let value
   try {
     const body = await readBody(event)

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 
 import { Switch } from '@headlessui/vue';
@@ -20,6 +22,9 @@ import 'swiper/css/pagination'
 import { useLocalStorageRef } from '~/apps/erp/features/products/index/composables/useLocalStorageRef'
 import ProductListPrintModal from '~/apps/erp/features/products/index/components/ProductListPrintModal.vue';
 import { productLabelJobs, productLabelRowKey, type ProductLabelJob, type ProductLabelRow } from '~/apps/erp/features/products/index/utils/product-label-jobs';
+import ErpRecordDetailTabs from '~/apps/erp/features/erp/shared/components/ErpRecordDetailTabs.vue'
+import ErpRecordHistory from '~/apps/erp/features/erp/shared/components/ErpRecordHistory.vue'
+import ProductStockHistory from '~/apps/erp/features/products/index/components/ProductStockHistory.vue'
 
 
 interface ImageData {
@@ -41,6 +46,35 @@ const isAddPhotoModelOpen = ref(false)
 const isBarcodeLoading = ref(false);
 const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
+const productDetailsOpen = ref(false)
+const productDetailsTab = ref<'detail' | 'history' | 'stock-history'>('detail')
+const selectedProduct = shallowRef<{ id: string; companyId: string } | null>(null)
+const stockSelection = shallowRef<{ variantId?: string; itemId?: string }>({})
+const canViewStockHistory = computed(() => Boolean(selectedProduct.value
+    && allows('viewProducts', selectedProduct.value.companyId) && allows('viewStock', selectedProduct.value.companyId)))
+const detailCurrency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+let ignoreProductRowClick = false
+
+function rememberProductRowClick(event: MouseEvent) {
+    const target = event.target as Element | null
+    ignoreProductRowClick = Boolean(target?.closest('button,a,input,select,textarea,[role="checkbox"],[role="switch"],[role="combobox"],[role="menuitem"]'))
+}
+
+function selectProductRow(row: { id: string; companyId: string }) {
+    if (!ignoreProductRowClick) openProductDetails(row)
+}
+
+function openProductDetails(row: { id: string; companyId: string }) {
+    selectedProduct.value = { id: row.id, companyId: row.companyId }
+    productDetailsTab.value = 'detail'
+    stockSelection.value = {}
+    productDetailsOpen.value = true
+}
+
+function openStockHistory(variantId: string, itemId?: string) {
+    stockSelection.value = { variantId, itemId }
+    productDetailsTab.value = 'stock-history'
+}
 const deletingRowIdentity = ref({})
 const activeImages = ref<string[]>([])
 const activeImagesDate = ref<string[]>([])
@@ -416,6 +450,7 @@ const action = (row) => [[
     [
         {
             label: 'Edit',
+            disabled: !allows('editProducts', row.companyId),
             icon: 'i-heroicons-pencil-square-20-solid',
             click: () => router.push(`products/edit/${row.id}`),
         },
@@ -423,6 +458,7 @@ const action = (row) => [[
     [
         {
             label: 'Delete',
+            disabled: !allows('deleteProducts', row.companyId),
             icon: 'i-heroicons-trash-20-solid',
             click: () => {
                 isDeleteModalOpen.value = true
@@ -969,7 +1005,10 @@ const handleAddPhoto = async () => {
 
 
 
-watch(companyScope.readIds, () => { page.value = 1; });
+const productDetails = computed(() => products.value?.find(product =>
+    product.id === selectedProduct.value?.id && product.companyId === selectedProduct.value?.companyId,
+))
+watch(companyScope.readIds, () => { page.value = 1; productDetailsOpen.value = false; });
 watch(isAddPhotoModelOpen, async open => { if (open) await companyScope.beginForm(); });
 watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.categoryId = ''; discountFilters.subcategoryId = ''; });
 </script>
@@ -978,6 +1017,58 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
     <UDashboardPanelContent class="pb-24">
       <ProductsLinkPurchaseOrderModal v-model="isPurchaseLinkOpen" :product="purchaseLinkProduct" />
       <ProductListPrintModal v-if="isLabelPrintOpen" v-model="isLabelPrintOpen" :jobs="labelPrintJobs" />
+      <USlideover v-model="productDetailsOpen" side="right" :ui="{ width: 'max-w-2xl' }">
+        <section v-if="productDetails" class="flex h-full flex-col" aria-label="Selected product">
+          <header class="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-800/50">
+            <div class="min-w-0">
+              <h2 class="truncate text-sm font-semibold">{{ productDetails.name }}</h2>
+              <p v-if="productDetails.productNo != null" class="text-xs text-gray-500">PROD-{{ productDetails.productNo }}</p>
+            </div>
+            <UButton icon="i-heroicons-x-mark" color="gray" variant="ghost" aria-label="Close product details" @click="productDetailsOpen = false" />
+          </header>
+          <ErpRecordDetailTabs v-model="productDetailsTab" detail-label="Product" :show-stock-history="canViewStockHistory" class="min-h-0 flex-1 overflow-auto">
+            <div class="space-y-4 p-4 text-sm">
+              <p>{{ [productDetails.status ? 'Active' : 'Inactive', productDetails.category?.name, productDetails.subcategory?.name].filter(Boolean).join(' · ') }}</p>
+              <p v-if="productDetails.description" class="whitespace-pre-wrap">{{ productDetails.description }}</p>
+              <div v-for="variant in productDetails.variants" :key="variant.id" class="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-medium">{{ variant.name }}</h3>
+                  <UButton v-if="canViewStockHistory" type="button" size="xs" color="gray" variant="ghost"
+                    @click="openStockHistory(variant.id)">Variant stock history</UButton>
+                </div>
+                <p class="text-xs text-gray-500">{{ detailCurrency.format(variant.sprice) }} · {{ variant.status ? 'Active' : 'Inactive' }}</p>
+                <table v-if="variant.items.length" class="mt-2 w-full text-left text-xs">
+                  <thead><tr><th class="py-2">Barcode</th><th>{{ variant.sizeLabel || 'Size' }}</th><th>Available qty</th>
+                    <th v-if="canViewStockHistory" class="sr-only">Stock history</th></tr></thead>
+                  <tbody>
+                    <tr v-for="item in variant.items" :key="item.id" class="border-t border-gray-100 dark:border-gray-800">
+                      <td class="py-2 pr-2">{{ item.barcode || '—' }}</td>
+                      <td class="pr-2">{{ item.size || '—' }}</td>
+                      <td>{{ item.qty ?? 0 }} {{ variant.unit }}</td>
+                      <td v-if="canViewStockHistory" class="text-right">
+                        <UButton type="button" size="xs" color="gray" variant="ghost" icon="i-heroicons-clock"
+                          :aria-label="`Stock history for ${item.barcode || item.size || variant.name}`"
+                          @click="openStockHistory(variant.id, item.id)" />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <template #history>
+              <ErpRecordHistory
+                :key="`${productDetails.companyId}:${productDetails.id}`" entity="PRODUCT"
+                :record-id="productDetails.id" :company-id="productDetails.companyId" :fetcher="$fetch"
+              />
+            </template>
+            <template #stock-history>
+              <ProductStockHistory :key="`${productDetails.companyId}:${productDetails.id}`"
+                :product-id="productDetails.id" :company-id="productDetails.companyId" :fetcher="$fetch"
+                v-bind="stockSelection" @clear-selection="stockSelection = {}" />
+            </template>
+          </ErpRecordDetailTabs>
+        </section>
+      </USlideover>
         <UCard
             class="w-full"
             :ui="{
@@ -1039,7 +1130,7 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
         size="sm"
         color="primary"
         variant="solid"
-        label="Add Product"
+        v-if="allows('editProducts')" label="Add Product"
         @click="handleAdd"
       />
       <UButton
@@ -1140,6 +1231,8 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
                 :loading="isLoading"
                 sort-mode="manual"
                 class="w-full"
+                @click.capture="rememberProductRowClick"
+                @select="selectProductRow"
                 :ui="{
                     td: { base: 'max-w-[0] truncate' },
                     default: { checkbox: { color: 'gray' } },
@@ -1269,7 +1362,9 @@ watch(companyScope.companyId, () => { itemBarcode.value = ''; discountFilters.ca
                             :alt="row.name"
                             size="lg"
                         />
-                        <div class="ms-3">{{ row.name }}<p class="text-xs text-gray-500">PROD-{{ row.productNo ?? '—' }}</p></div>
+                        <button type="button" class="ms-3 text-left hover:underline" @click.stop="openProductDetails(row)">
+                            {{ row.name }}<span class="block text-xs text-gray-500">PROD-{{ row.productNo ?? '—' }}</span>
+                        </button>
                     </div>
                 </template>
                 <template #expand="{ row }">

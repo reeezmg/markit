@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import type { SalesAction } from '~/apps/erp/features/erp/shared/utils/sales-access'
+import { useQueryClient } from '@tanstack/vue-query'
+const queryClient = useQueryClient()
 const companyScope = useCompanyScope('table');
 await companyScope.ready;
 const $fetch = companyScope.fetch;
-const props = defineProps<{ distributorId?: string; companyId?: string }>();
+const props = defineProps<{ distributorId?: string; companyId?: string; allowAction?: (action: SalesAction, companyId: string) => boolean }>();
+const allows = (action: SalesAction, companyId: string) => props.allowAction?.(action, companyId) ?? true;
 watch(() => props.companyId, id => { if (id) companyScope.filter(id); }, { immediate: true });
 
 import { sub, format, isSameDay, type Duration } from 'date-fns'
@@ -14,7 +18,7 @@ const useAuth = () => companyScope.auth;
 const { forOwner, selectOwner } = useOrganizationActions();
 const toast = useToast()
 const expenseTableStore = useExpenseTableStore()
-const selectedRows = ref([]);
+const selectedRows = ref<any[]>([]);
 const selectedStatus = ref([]);
 const selectedCategory = ref([]);
 const selectedUsers = ref<string[]>([]);
@@ -32,6 +36,79 @@ const draftMaxAmount = ref<number | null>(null)
 const selectedPaymentMode = ref<string[]>([])
 const draftSelectedPaymentMode = ref<string[]>([])
 const isDownloadLoading = ref(false)
+const paymentOpen = ref(false)
+const paymentBusy = ref(false)
+const paymentError = ref('')
+const paymentTarget = ref<{ id: string; companyId: string; expenseNumber?: number; expensePrefix?: string }>()
+type ExpensePaymentInfo = {
+    payments: { id: string; number: string; amount: number; date: string; reference?: string; withdrawn?: string; reversal?: string }[]
+    accounts: { id: string; name: string; type: string }[]
+    outstanding: number
+}
+const paymentInfo = ref<ExpensePaymentInfo>()
+const paymentDraft = reactive({ amount: 0, paymentDate: '', paymentMethod: 'Cash', accountId: '', reference: '' })
+const paymentAccounts = computed(() => (paymentInfo.value?.accounts ?? [])
+    .filter(account => account.type === (paymentDraft.paymentMethod === 'Cash' ? 'CASH' : 'BANK'))
+    .map(account => ({ label: account.name, value: account.id })))
+const paymentRemoval = ref('')
+const reversalDate = ref('')
+let paymentRequest: { payload: string; id: string } | undefined
+watch(() => paymentDraft.paymentMethod, () => { paymentDraft.accountId = '' })
+
+async function loadPayments() {
+    const target = paymentTarget.value!
+    paymentInfo.value = await $fetch<ExpensePaymentInfo>('/api/accounts/expenses/payment', {
+        query: { expenseId: target.id },
+        headers: { 'x-company-id': target.companyId },
+    })
+    paymentDraft.amount = paymentInfo.value.outstanding
+}
+
+async function openPayments(row: NonNullable<typeof paymentTarget.value>) {
+    if (paymentBusy.value) return
+    paymentTarget.value = row
+    paymentInfo.value = undefined
+    paymentError.value = ''
+    paymentRemoval.value = ''
+    reversalDate.value = format(new Date(), 'yyyy-MM-dd')
+    paymentRequest = undefined
+    Object.assign(paymentDraft, { amount: 0, paymentDate: format(new Date(), 'yyyy-MM-dd'), paymentMethod: 'Cash', accountId: '', reference: '' })
+    paymentOpen.value = true
+    paymentBusy.value = true
+    try {
+        await loadPayments()
+    } catch (error: any) {
+        paymentError.value = error.data?.statusMessage || error.message
+    } finally {
+        paymentBusy.value = false
+    }
+}
+
+async function savePayment(action: 'record' | 'remove', paymentId?: string) {
+    const target = paymentTarget.value
+    if (!target || paymentBusy.value) return
+    paymentBusy.value = true
+    paymentError.value = ''
+    const body = { expenseId: target.id, action, ...(action === 'record' ? paymentDraft : { paymentId, paymentDate: reversalDate.value }) }
+    const payload = JSON.stringify(body)
+    if (paymentRequest?.payload !== payload) paymentRequest = { payload, id: crypto.randomUUID() }
+    try {
+        await $fetch('/api/accounts/expenses/payment', {
+            method: 'POST',
+            headers: { 'x-company-id': target.companyId },
+            body: { ...body, requestId: paymentRequest.id },
+        })
+        paymentRemoval.value = ''
+        void queryClient.invalidateQueries({ queryKey: ['accountant-v2'] })
+        await refresh()
+        await loadPayments()
+        paymentRequest = undefined
+    } catch (error: any) {
+        paymentError.value = error.data?.statusMessage || error.message
+    } finally {
+        paymentBusy.value = false
+    }
+}
 
 const paymentModeOptions = [
     { label: 'Cash',   value: 'CASH' },
@@ -101,9 +178,17 @@ const action = (row:any) => row.distributorPaymentId ? [[{
     label: 'Manage payment', icon: 'i-heroicons-arrow-top-right-on-square',
     click: () => navigateTo(`/distributor/payments?entryCompany=${encodeURIComponent(row.companyId)}`),
 }]] : [
+    [{
+        label: 'Payments',
+        icon: 'i-heroicons-banknotes',
+        disabled: !allows('settleExpenses', row.companyId),
+        click: () => openPayments(row),
+    }],
     [
         {
             label: 'Edit',
+            disabled: !allows('editExpenses', row.companyId) ||
+                (String(row.status).toUpperCase() === 'PAID' && !allows('settleExpenses', row.companyId)),
             icon: 'i-heroicons-pencil-square-20-solid',
             click: () => emit('edit', row),
         },
@@ -111,6 +196,7 @@ const action = (row:any) => row.distributorPaymentId ? [[{
     [
         {
             label: 'Delete',
+            disabled: !allows('deleteExpenses', row.companyId),
             icon: 'i-heroicons-trash-20-solid',
             click: () => {
                 isDeleteModalOpen.value = true
@@ -132,10 +218,6 @@ const action = (row:any) => row.distributorPaymentId ? [[{
 
 const active = (selectedRows) => [
     [
-        {
-            label: 'Paid',
-            click: () => multiUpdate('Paid',selectedRows.map((r: any) => r.id)),
-        },
         {
             label: 'Pending',
             click: () => multiUpdate('Pending',selectedRows.map((r: any) => r.id)),
@@ -876,7 +958,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
 
                 <div class="flex gap-1.5 items-center z-10">
                     <UDropdown
-                        v-if="selectedRows.length > 1"
+                        v-if="selectedRows.length > 1 && selectedRows.every(row => !row.distributorPaymentId && String(row.status).toUpperCase() !== 'PAID' && allows('settleExpenses', row.companyId))"
                         :items="active(selectedRows)"
                         :ui="{ width: 'w-36' }"
                     >
@@ -1045,6 +1127,36 @@ watch(companyScope.readIds, () => { page.value = 1; });
             />
             <UButton color="white" label="Cancel" @click="isDeleteModalOpen = false" />
         </template>
+    </UDashboardModal>
+
+    <UDashboardModal v-model="paymentOpen" :title="paymentTarget?.expenseNumber ? `Expense payments · ${paymentTarget.expensePrefix || 'EXP'}-${paymentTarget.expenseNumber}` : 'Expense payments'" :prevent-close="paymentBusy">
+        <p v-if="paymentError" role="alert" class="mb-3 text-sm text-red-600">{{ paymentError }}</p>
+        <div v-if="paymentInfo" class="space-y-4">
+            <p class="text-sm font-medium">Outstanding {{ formatExpenseCurrency(paymentInfo.outstanding) }}</p>
+            <ul v-if="paymentInfo.payments.length" class="divide-y divide-gray-200 dark:divide-gray-700">
+                <li v-for="payment in paymentInfo.payments" :key="payment.id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span>{{ payment.number }} · {{ payment.date }} · {{ formatExpenseCurrency(payment.amount) }}<span v-if="payment.reference"> · {{ payment.reference }}</span></span>
+                    <span v-if="payment.withdrawn" class="text-gray-500">Reversed {{ payment.reversal }}</span>
+                    <div v-else-if="paymentRemoval === payment.id" class="flex gap-2">
+                        <UInput v-model="reversalDate" type="date" :min="payment.date" aria-label="Reversal date" size="xs" />
+                        <UButton label="Confirm removal" color="red" size="xs" :loading="paymentBusy" @click="savePayment('remove', payment.id)" />
+                        <UButton label="Cancel" color="gray" size="xs" :disabled="paymentBusy" @click="paymentRemoval = ''" />
+                    </div>
+                    <UButton v-else label="Remove payment" color="red" variant="ghost" size="xs" :disabled="paymentBusy" @click="paymentRemoval = payment.id" />
+                </li>
+            </ul>
+            <p v-else-if="!paymentInfo.outstanding" class="text-sm text-gray-500">No separate payments were recorded for this expense.</p>
+            <form v-if="paymentInfo.outstanding > 0" class="space-y-3" @submit.prevent="savePayment('record')">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <UFormGroup label="Payment date" required><UInput v-model="paymentDraft.paymentDate" type="date" required /></UFormGroup>
+                    <UFormGroup label="Amount" required><UInput v-model.number="paymentDraft.amount" type="number" min="0.01" :max="paymentInfo.outstanding" step="0.01" required /></UFormGroup>
+                    <UFormGroup label="Payment method" required><USelect v-model="paymentDraft.paymentMethod" :options="['Cash', 'Bank', 'UPI', 'Card', 'Cheque']" /></UFormGroup>
+                    <UFormGroup label="Paid from" required><USelect v-model="paymentDraft.accountId" :options="paymentAccounts" placeholder="Select an account" required /></UFormGroup>
+                </div>
+                <UFormGroup label="Reference"><UInput v-model="paymentDraft.reference" maxlength="100" /></UFormGroup>
+                <UButton type="submit" label="Record payment" :loading="paymentBusy" :disabled="!paymentDraft.accountId" />
+            </form>
+        </div>
     </UDashboardModal>
 
     <UModal v-model="isFilterModalOpen">

@@ -6,6 +6,7 @@ import ts from 'typescript'
 import { applyBillStock, billStockDeltas } from '../apps/erp/server/features/erp/billing/bill-stock'
 import { assertNoBillReceipts } from '../apps/erp/server/features/erp/billing/bill-receipts'
 import { cancelBillServices } from '../apps/erp/server/features/after-sales/shared/after-sales-lifecycle'
+import { setStockMovementContext } from '../server/utils/stock-movement-context'
 
 const entries = [
   { item_id: 'shirt', qty: 2, return: false },
@@ -36,6 +37,7 @@ function fixture() {
   let failCommit = false
   let foreignItem = false
   let receiptState: string | undefined
+  let stockSource: { kind: string; id: string; actorId: string } | undefined
   let snapshot: any
   let stock = { shirt: { qty: 6, sold: 4 }, shoe: { qty: 12, sold: -2 } }
   const original = structuredClone(stock)
@@ -63,7 +65,12 @@ function fixture() {
         assert.match(sql, /ORDER BY id FOR UPDATE/)
         assert.equal(args[1], 'company')
         return { rows: [], rowCount: foreignItem ? 1 : 2 }
+      } else if (sql.includes("set_config('markit.stock_movement'")) {
+        stockSource = JSON.parse(args[0])
       } else if (sql.includes('UPDATE items')) {
+        assert.equal(stockSource?.id, 'bill')
+        assert.equal(stockSource?.actorId, 'cashier')
+        assert.equal(stockSource?.kind, deleted ? 'sale_restore' : 'sale_cancel')
         assert.equal(args[2], 'company')
         for (let i = 0; i < args[0].length; i++) {
           const row = stock[args[0][i] as keyof typeof stock]
@@ -84,6 +91,9 @@ function fixture() {
     new Function('require', 'module', 'exports', output)((name: string) => {
       if (name === 'h3') return { ...require('h3'), defineEventHandler: (fn: any) => fn, readBody: async (event: any) => event }
       if (name === '~/server/db') return { pool: { connect: async () => client } }
+      if (name === '~/server/utils/stock-movement-context') return { setStockMovementContext }
+      if (name === '~/server/utils/organizationReadScope') return { getReadCompanyId: async () => 'company' }
+      if (name === '../../features/erp/billing/sales-access') return { requireSalesBill: async () => ({ grant: { userId: 'cashier' } }) }
       if (name === '~/apps/erp/server/features/erp/billing/bill-stock') return { applyBillStock }
       if (name === '~/apps/erp/server/features/erp/billing/bill-receipts') return { assertNoBillReceipts }
       if (name === '~/apps/payroll/server/features/users/shared/user-ledger') return {}

@@ -1,11 +1,11 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { pool } from '../../../../../server/db'
-import { quoteCompany, readQuote } from '../../features/erp/quotes/erp-quotes'
+import { salesDocumentActor, readQuote } from '../../features/erp/quotes/erp-quotes'
 import { readQuotePreferences } from '../../features/erp/quotes/quote-preferences'
 import { readQuoteDocumentCompany, readQuoteDocumentCustomerAddress } from '../../features/erp/quotes/quote-document'
 
 export default defineEventHandler(async event => {
-  const { companyId } = await quoteCompany(event)
+  const { companyId } = await salesDocumentActor(event, 'viewQuotes')
   const id = getRouterParam(event, 'quoteId')
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Select a quote.' })
   // A consistent snapshot keeps line metadata and replaced line IDs together during concurrent edits.

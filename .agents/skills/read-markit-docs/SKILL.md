@@ -17,6 +17,7 @@ App means an internal Nuxt module in `apps/<app>/`, not a mobile app or separate
 
 | Need | Narrow starting point after the master index |
 |---|---|
+| Build or change a Storetools app | [App Builder Guide](../../../docs/apps/APP-BUILDER.md), then the owning app topic for the specific workflow |
 | POS, sale, quote, invoice, receipt | `docs/apps/erp/sales/README.md` |
 | Daily or recurring expense | `docs/apps/erp/expense/README.md` |
 | Other app workflow | Owning app/group README linked by the master index |

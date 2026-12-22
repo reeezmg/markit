@@ -18,6 +18,7 @@ const useAuth = () => companyScope.auth
 PROPS
 ------------------------------ */
 const props = defineProps<{
+  rentalMode?: boolean
   editName?: string | null
   editBrand?: any
   editDescription?: string | null
@@ -470,15 +471,15 @@ watch(isServiceProduct, emitUpdate)
 <!-- ================= TEMPLATE ================= -->
 
 <template id="create">
-  <UCheckbox v-if="afterSales.enabled.value && !hideCustomFields" v-model="isServiceProduct" label="Service product / repair part" help="Uses the same variants, pricing and stock as other products." class="mb-4" />
-  <AfterSalesProductSelector v-if="afterSales.enabled.value && !hideCustomFields" v-model="serviceConfigurationIds" />
+  <UCheckbox v-if="afterSales.enabled.value && !hideCustomFields && !rentalMode" v-model="isServiceProduct" label="Service product / repair part" help="Uses the same variants, pricing and stock as other products." class="mb-4" />
+  <AfterSalesProductSelector v-if="afterSales.enabled.value && !hideCustomFields && !rentalMode" v-model="serviceConfigurationIds" />
   <div class="text-xl mb-4">Create</div>
   <hr class="h-px my-4 bg-gray-200 border-0 dark:bg-gray-700" />
 
   <div class="grid grid-cols-2 gap-4 mb-3">
 
     <!-- NAME -->
-    <UFormGroup label="Name" v-if="productInputs?.name">
+    <UFormGroup label="Name" v-if="productInputs?.name || rentalMode">
       <UInput
         v-model="name"
         v-bind="nameAttrs"
@@ -555,7 +556,7 @@ watch(isServiceProduct, emitUpdate)
     </UFormGroup>
 
     <!-- CATEGORY -->
-    <UFormGroup label="Category" v-if="productInputs?.category">
+    <UFormGroup label="Category" v-if="productInputs?.category || rentalMode">
       <div ref="categorySelectRef" @keydown.capture.enter="restoreSelectFocus" @click.capture="restoreSelectFocus">
       <USelectMenu
         v-model="selectedRow"

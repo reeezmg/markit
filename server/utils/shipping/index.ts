@@ -5,6 +5,7 @@ import { afterSalesAvailable, activateServiceAgreements, serviceLock } from '../
 import { shippingError } from './http'
 import { createShippingService, type ShippingOptions } from './service'
 import type { ShippingDB } from './cartonization'
+import { requireSalesAction } from '../../../apps/erp/server/features/erp/billing/sales-access'
 
 async function recordDelivery(db: ShippingDB, companyId: string, orderId: string) {
   if (!await afterSalesAvailable(db)) return
@@ -25,6 +26,13 @@ export async function runShippingOperation(event: H3Event, opts: ShippingOptions
   const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId
   if (!companyId) throw shippingError('Unauthorized', 401)
+  if (opts.path === 'ndr') await requireSalesAction(event, companyId, 'viewDeliveryExceptions', 'resolveDeliveryExceptions')
+  if (opts.path === 'ndr-status') await requireSalesAction(event, companyId, 'viewDeliveryExceptions')
+  if (opts.path === 'reverse') await requireSalesAction(event, companyId, 'viewOrderReturns', 'manageOrderReturns')
+  if (opts.path === 'exchange') await requireSalesAction(event, companyId, 'viewOrderExchanges', 'manageOrderExchanges')
+  if (/^pickup-locations\/[^/]+\/register$/.test(opts.path)) {
+    await requireSalesAction(event, companyId, 'viewOrderPickups', 'managePickupLocations')
+  }
   const connection = await pool.connect()
   try {
     const db: ShippingDB = { query: async (sql, params) => {

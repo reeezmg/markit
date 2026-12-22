@@ -1,3 +1,4 @@
+import { assertSalesActions, requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { selectDistributorAccounts } from '../../features/distributor/shared/distributor-account-selection';
@@ -24,6 +25,7 @@ export default defineEventHandler(async (event) => {
     totalAmount = 0, subTotalAmount = 0, discount = 0, tax = 0, adjustment = 0, createdAt,
   } = payment
 
+  const grant = await requireSalesAction(event, companyId, 'viewPurchaseOrders', 'editPurchaseOrders')
   const newType = paymentType || null
   const hasNew = newType !== null
   if (hasNew && !distributorId) throw createError({ statusCode: 400, statusMessage: 'Distributor is required for purchase payment' })
@@ -44,6 +46,10 @@ export default defineEventHandler(async (event) => {
       if (allocated.length && Number(totalAmount) < allocated.reduce((sum:number,a:any)=>sum+Number(a.amount),0)) throw createError({statusCode:409,statusMessage:'Purchase total cannot be below its allocated payments. Edit payment allocations first.'});
       if (distributorId && previous.distributor_id && distributorId!==previous.distributor_id && payments.length) throw createError({statusCode:409,statusMessage:'This purchase has payments. Reverse its payments before changing distributor.'});
       if (payments.length && oldType!==newType) throw createError({statusCode:409,statusMessage:'Edit payments separately before changing the purchase payment method.'});
+
+      if (newType && newType !== 'CREDIT' && !payments.length && (distributorId || previous.distributor_id)) {
+        assertSalesActions(grant, 'viewDistributorPayments', 'recordDistributorPayments')
+      }
 
       // --- PO row ---
       await client.query(

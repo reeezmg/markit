@@ -22,7 +22,7 @@ BleClient.disconnect=async()=>{};
 BleClient.write=async(id,service,characteristic,data)=>{check(data.byteLength<=512,'BLE chunk too large');writes.push(new Uint8Array(data.buffer,data.byteOffset,data.byteLength).slice())};
 window.print=()=>{throw Error('Browser print must not open')};
 window.useNuxtApp=()=>({$auth:{session:{value:{role:'admin',companyId:'fixture-company',companyName:'Sample Store'}}}});
-window.$fetch=async(url,options)=>{if(url.includes('label-variables'))return [];if(url.includes('shipping/label-size'))return {size:'A4'};check(url==='/api/settings/print-templates','Unexpected request '+url);if(options?.method==='PUT')stored=structuredClone(options.body);return structuredClone(stored)};
+window.$fetch=async(url,options)=>{if(url==='/api/erp-sales-access')return {companyId:'fixture-company',access:{actions:['managePrinterSettings']}};if(url.includes('label-variables'))return [];if(url.includes('shipping/label-size'))return {size:'A4'};check(url==='/api/settings/print-templates','Unexpected request '+url);if(options?.method==='PUT')stored=structuredClone(options.body);return structuredClone(stored)};
 window.useCompanyScope=()=>({fetch:window.$fetch,auth:window.useNuxtApp().$auth});
 window.useSettingsCompany=async()=>window.useCompanyScope();window.useToast=()=>({add:n=>notices.push(n)});
 const app=createApp({render:()=>h(Suspense,null,{default:()=>h(Page)})});

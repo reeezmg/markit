@@ -14,6 +14,7 @@ const errors: string[] = [];
 let currentView = 'account-details';
 Object.assign(globalThis, Vue, {
   useAccountantApi: () => ({ companyId: Vue.ref('test-company'), get: async () => ({ data: [], accounts: [], parties: [], projects: [], company: { currency: 'INR' } }) }),
+  useCompanyScope: () => ({ companyId: Vue.ref('test-company'), companyName: () => 'Test company' }),
   useSelectedAccounts: () => ({ get: async () => ({ defaults: {} }), refresh: async () => ({ defaults: {} }) }),
   useAfterSalesFeature: () => ({ enabled: Vue.ref(false), isEnabled: () => false, ready: Promise.resolve(), load: async () => {} }),
   useNuxtApp: () => ({ $auth: { session: Vue.ref({ role: 'manager' }) } }),
@@ -44,7 +45,7 @@ for (const [name, filename] of Object.entries(componentFiles).filter(([name]) =>
   const component = (await import(pathToFileURL(path).href)).default;
   const views = file === 'AccountantManagementPage.vue'
     // Dedicated pages are selected before ManagementPage in apps/finance/pages/accountant/[view].vue.
-    ? accountantSections.flatMap(s => s.links.map(([path]) => path)).filter(v => !['year-end-closing', 'chart-of-accounts', 'money', 'ecommerce', 'manual-journals', 'account-transfers', 'contacts', 'projects'].includes(v))
+    ? accountantSections.flatMap(s => s.links.map(([path]) => path)).filter(v => !['year-end-closing', 'chart-of-accounts', 'money', 'ecommerce', 'manual-journals', 'account-transfers', 'account-transactions', 'party-accounts', 'contacts', 'projects'].includes(v))
     : ['account-details'];
   for (currentView of views) {
     const app = Vue.createSSRApp(component, file === 'Directory.vue' ? { kind: 'contacts' } : file === 'ErpConnection.vue' ? { companyId: 'test-company' } : {});

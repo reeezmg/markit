@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { investmentMoney, investmentToday } from '~/apps/finance/utils/investments';
 const api = useAccountantApi(), route = useRoute();
 const rows = ref<any[]>([]), loading = ref(false), error = ref(''), search = ref(''), currency = ref('INR');
@@ -30,7 +31,7 @@ onMounted(async () => {
 <template><div class="space-y-5">
     <div class="flex flex-wrap justify-between items-center gap-3">
         <div><h1 class="text-xl font-semibold">Investors</h1><p class="text-sm text-gray-500">Open an investor to view their profile, holdings and account.</p></div>
-        <UButton icon="i-heroicons-plus" @click="showProfile = true">Add investor</UButton>
+        <UButton v-if="canFinance('finance.investments.edit')" icon="i-heroicons-plus" @click="showProfile = true">Add investor</UButton>
     </div>
     <UAlert v-if="error" color="red" :title="error" />
     <UButton v-if="error" variant="outline" @click="load">Retry investors</UButton>

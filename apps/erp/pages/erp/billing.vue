@@ -14,6 +14,7 @@ import BillingInlineProductSearch from '~/apps/erp/features/erp/shared/component
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error';
 import { billingBarcodeShortcut } from '~/apps/erp/features/erp/shared/utils/billing-barcode';
 import { useBillReceiptActions } from '~/apps/erp/features/erp/shared/composables/useBillReceiptActions';
+import { useOfflineBilling } from '~/apps/erp/features/erp/billing/composables/useOfflineBilling';
 import { billSaveActionIcon, billSaveActionIcons } from '~/apps/erp/features/erp/shared/utils/bill-save-action-icon';
 import '~/assets/css/billing-layout.css';
 import { v4 as uuidv4 } from 'uuid';
@@ -35,13 +36,24 @@ defaultResults.forEach((result, index) => {
 const { printBill } = usePrint();
 const useAuth = () => companyScope.auth;
 const toast = useToast();
+const {
+  enabled: offlineTillEnabled, online: billingOnline, busy: offlineTillBusy,
+  pending: offlinePending, message: offlineSyncMessage, prepare: prepareOfflineTill,
+  cachedItem, verifyPrices: verifyCachedPrices,
+} = useOfflineBilling(companyScope);
 onMounted(() => {
   if (defaultResults.some(result => result.status === 'rejected')) toast.add({ title: 'Could not load document defaults', description: 'Check customer notes, terms and payment terms before saving.', color: 'orange' });
 });
 const isTaxIncluded = ref(useAuth().session.value?.isTaxIncluded);
 const isUserTrackIncluded = ref(useAuth().session.value?.isUserTrackIncluded);
-const paymentOptionsInsplit = ['Cash', 'UPI', 'Card','Credit']
-const paymentOptions = ref(['Cash', 'UPI', 'Card','Credit'])
+const { data: salesAccess, error: salesAccessError, refresh: refreshSalesAccess } = await useAsyncData(
+  `erp-billing-access:${companyScope.companyId.value}`,
+  () => $fetch('/api/erp-sales-access', { headers: { 'x-company-id': companyScope.companyId.value } }),
+  { watch: [companyScope.companyId] },
+)
+const allows = action => salesAccess.value?.companyId === companyScope.companyId.value && salesAccess.value.access.actions.includes(action)
+const paymentOptionsInsplit = computed(() => allows('sellOnCredit') ? ['Cash', 'UPI', 'Card', 'Credit'] : ['Cash', 'UPI', 'Card'])
+
 
 // ─── Draft / bill state ────────────────────────────────────────────────────
 const {
@@ -73,7 +85,18 @@ onMounted(async () => {
     await billingRouter.replace({ path: billingRoute.path, query })
   }
 })
-const billingModes = [{ label: 'Pay now', value: 'paynow' }, { label: 'Invoice', value: 'invoice' }]
+const billingModes = computed(() => [
+  ...(allows('payNow') ? [{ label: 'Pay now', value: 'paynow' }] : []),
+  ...(invoicingEnabled.value && allows('issueInvoice') ? [{ label: 'Invoice', value: 'invoice' }] : []),
+])
+const canSaveBill = computed(() => {
+  if (Number(adjustment.value || 0) !== 0 && !allows('adjustBill')) return false
+  if ((selectedCouponId.value || Number(couponValue.value || 0) !== 0) && !allows('applyCoupons')) return false
+  if ((Number(returnAmt.value || 0) !== 0 || items.value.some(row => row.return)) && !allows('processReturn')) return false
+  if (isInvoiceMode.value) return allows('issueInvoice')
+  return allows('payNow') && (allows('sellOnCredit') || (paymentMethod.value !== 'Credit' &&
+    (paymentMethod.value !== 'Split' || !splitPayments.value.some(part => part?.method === 'Credit'))))
+})
 function changeBillingMode(mode) {
   if (!invoicingEnabled.value) mode = 'paynow'
   applyBillingModeDefaults(mode)
@@ -187,7 +210,8 @@ const {
   categoryStore,
   isTaxIncluded,
   { code: parentUserCode, id: parentUserId, name: parentUserName },
-  (index) => barcodeInputs.value[index]?.$el?.querySelector('input')?.focus()
+  (index) => barcodeInputs.value[index]?.$el?.querySelector('input')?.focus(),
+  cachedItem,
 )
 
 // Thin wrapper so template call sites stay as removeRow($event, index)
@@ -381,18 +405,8 @@ watch(selected, (newSelected) => {
 })
 
 
-watch(paymentMethod, (newMethod) => {
-  if (newMethod !== 'Split') {
-     const index = paymentOptions.value.indexOf('Split');
-    if (index !== -1) {
-      paymentOptions.value.splice(index, 1);
-    }
-  }else {
-    if (!paymentOptions.value.includes('Split')) {
-      paymentOptions.value.push('Split');
-    }
-  }
-});
+const paymentOptions = computed(() => paymentMethod.value === 'Split'
+  ? [...paymentOptionsInsplit.value, 'Split'] : paymentOptionsInsplit.value)
 
 
 
@@ -540,6 +554,7 @@ const selectAllText = (index) => {
 
 const { selectedAction, actionItems, allowedReceiptActions, saveActionSuffix } = useBillReceiptActions(
   defaultResults[1].status === 'rejected' ? ['none'] : documentDefaults.sale?.billPolicy?.receiptActions,
+  () => allows('shareSalesReceipts'),
 )
 
 const openRecentBill = async () => {
@@ -606,6 +621,7 @@ const download = async() => {
 }
 
 const send = async() => {
+  if (!allows('shareSalesReceipts')) return
   printModel.value = false
   try{
     if(!printData.clientPhone){
@@ -831,6 +847,10 @@ const serviceUnits = serialRegistration.serviceUnits;
 const returnedServiceUnitIds = serialRegistration.returnedUnitIds;
 const handleSave = async () => {
   if (isSaving.value) return
+  if (!canSaveBill.value) {
+    toast.add({ title: 'Your Sales access does not allow this bill', color: 'red' })
+    return
+  }
 
   // Flush a date that is typed but not yet blurred.
   commitDateInput()
@@ -838,7 +858,7 @@ const handleSave = async () => {
   isSaving.value = true
   try {
     if (process.client && typeof navigator !== 'undefined' && !navigator.onLine) {
-      throw new Error('No internet connection')
+      throw new Error('Open the offline till to start a cash sale. This draft is saved separately.')
     }
     await nextTick()
 
@@ -871,6 +891,7 @@ const handleSave = async () => {
     const userId = session?.id
 
     const finalitems = validateBillEntries(items.value)
+    await verifyCachedPrices(finalitems)
 
     await Promise.all([serialRegistration.waitUntilReady(), ensureClientExists()])
     if (serviceCustomerRequired.value && !clientId.value) throw new Error('Select a client for warranty, guarantee or maintenance registration.')
@@ -1112,9 +1133,6 @@ const handleSplit = () => {
 
 function onSplitConfirmed(confirmedPayments) {
   splitPayments.value = confirmedPayments
-  if (!paymentOptions.value.includes('Split')) {
-    paymentOptions.value.push('Split')
-  }
   paymentMethod.value = 'Split'
 }
 
@@ -1209,9 +1227,16 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 <template>
   <UDashboardPanelContent class="billing-page p-1">
       <CompanyFormField toolbar />
+      <div class="flex flex-wrap items-center gap-2 px-2 py-1">
+        <UButton v-if="offlineTillEnabled" size="xs" variant="soft" to="/billing-offline/index.html" external>Open offline till</UButton>
+        <UButton v-else-if="billingOnline" size="xs" color="gray" variant="ghost" :loading="offlineTillBusy" @click="prepareOfflineTill">Prepare offline till</UButton>
+        <span v-if="offlinePending" class="text-sm" role="status">{{ offlinePending }} offline {{ offlinePending === 1 ? 'bill' : 'bills' }} pending sync. {{ offlineSyncMessage }}</span>
+      </div>
       <ClientOnly>
         <Teleport to="#page-navbar-actions">
-          <USelect v-if="invoicingEnabled" :model-value="billingMode" :options="billingModes" aria-label="Billing mode" :disabled="isSaving" class="w-32" @update:model-value="changeBillingMode" />
+          <span v-if="salesAccess && !billingModes.length" class="text-sm text-gray-500">Billing access is required to save a bill.</span>
+          <UButton v-if="salesAccessError" color="red" variant="ghost" label="Retry Sales access" @click="refreshSalesAccess()" />
+          <USelect v-if="invoicingEnabled && billingModes.length" :model-value="billingMode" :options="billingModes" aria-label="Billing mode" :disabled="isSaving" class="w-32" @update:model-value="changeBillingMode" />
         </Teleport>
       </ClientOnly>
                   
@@ -1259,8 +1284,8 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     </div>
      <div class="w-full flex flex-wrap gap-4 lg:hidden  py-2 px-2">
           <UButton color="blue" class="flex-1" block :disabled="!canCreateDraft" @click="handleCreateNewDraft" >New</UButton>
-          <UButton  :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
-          <UButton class="flex-1" @click="issalesReturnModelOpen = true" block>Return</UButton>
+          <UButton  :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
+          <UButton class="flex-1" :disabled="!allows('processReturn')" @click="issalesReturnModelOpen = true" block>Return</UButton>
         </div>
     
         <div  class="lg:hidden flex flex-row items-center justify-between lg:col-span-2 gap-2 py-2 px-2">
@@ -1698,7 +1723,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     <div class="text-primary-700 dark:text-primary-300 font-bold text-3xl leading-none">₹{{ subtotal.toFixed(2) }}</div>
   </div>
 </div>
-<BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving" @enter="handleEnterMainDiscount()" />
+<BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving" :adjustment-disabled="!allows('adjustBill')" @enter="handleEnterMainDiscount()" />
 <div class="billing-primary-action flex">
 
     <!-- Save -->
@@ -1764,7 +1789,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 <div class="billing-summary-pair">
 <div class="mb-4">
               <label class="block text-gray-700 font-medium">Return</label>
-              <UInput v-model="returnAmt" />
+              <UInput v-model="returnAmt" :disabled="!allows('processReturn')" />
             </div>
             <div class="mb-4">
               <label class="block text-gray-700 font-medium">Redeemed</label>
@@ -1790,10 +1815,10 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
   <label for="invoice-due-date" class="block text-gray-700 font-medium">Due date <span class="text-red-500" aria-hidden="true">*</span></label>
   <UInput id="invoice-due-date" v-model="dueDate" type="date" :min="dateInput" :disabled="isSaving" required aria-label="Invoice due date" />
 </div>
-<div class="billing-row-action"><UButton icon="i-heroicons-arrow-uturn-left" aria-label="Sales Return" title="Sales Return" block variant="solid" class="w-full" @click="issalesReturnModelOpen = true">Return</UButton></div>
+<div class="billing-row-action"><UButton icon="i-heroicons-arrow-uturn-left" aria-label="Sales Return" title="Sales Return" block variant="solid" class="w-full" :disabled="!allows('processReturn')" @click="issalesReturnModelOpen = true">Return</UButton></div>
 </div>
 <div>
-<div class="mb-4">
+<div v-if="allows('applyCoupons')" class="mb-4">
               <label class="block text-gray-700 font-medium">Coupon</label>
               <div class="flex gap-2">
                 <USelectMenu
@@ -1811,7 +1836,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
                 />
               </div>
             </div>
-<div class="billing-summary-pair">
+<div v-if="allows('applyCoupons')" class="billing-summary-pair">
 <div class="mb-4">
               <label class="block text-gray-700 font-medium">Eligible</label>
               <UInput :value="eligibleCoupons.length" />
@@ -1893,7 +1918,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 
         <!-- mobile view -->
         <div  v-if="isMobile" class="lg:hidden flex flex-col gap-3 py-3 text-sm px-2" >
-        <BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving" @enter="handleEnterMainDiscount()" />
+        <BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving" :adjustment-disabled="!allows('adjustBill')" @enter="handleEnterMainDiscount()" />
 
         <div v-if="!isInvoiceMode" class="">
           <label class="block text-gray-700 font-medium">Payment Method</label>
@@ -1919,7 +1944,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 
         <div class="">
           <label class="block text-gray-700 font-medium">Sales Return AMT</label>
-          <UInput v-model="returnAmt" />
+          <UInput v-model="returnAmt" :disabled="!allows('processReturn')" />
         </div>
 
      <div class="flex flex-row gap-2 w-full">
@@ -2004,12 +2029,12 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
           <div v-if="isMobile" class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block :disabled="!canCreateDraft" @click="handleCreateNewDraft" >New</UButton>
           <div class="flex flex-1">
-            <UButton :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
+            <UButton :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
             <UDropdown v-if="allowedReceiptActions.length > 1" :items="actionItems" :disabled="isSaving">
               <UButton color="green" class="rounded-l-none px-3" icon="i-heroicons-chevron-up" aria-label="After-save action" />
             </UDropdown>
           </div>
-          <UButton  class="flex-1" @click="issalesReturnModelOpen = true" block>Return</UButton>
+          <UButton  class="flex-1" :disabled="!allows('processReturn')" @click="issalesReturnModelOpen = true" block>Return</UButton>
         </div>
         </template>
       </UCard>

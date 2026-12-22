@@ -29,7 +29,7 @@
       <slot name="product-search" />
 
       <div
-        v-if="!forceOrderDeliveryType"
+        v-if="!forceOrderDeliveryType && !hideDeliveryType"
         class="flex items-center gap-2"
       >
         <span class="whitespace-nowrap">Delivery Type</span>
@@ -192,6 +192,7 @@ const props = withDefaults(defineProps<{
   purchaseOrderNo?: number | string | null
   showPurchaseInfoButton?: boolean
   forceOrderDeliveryType?: boolean
+  hideDeliveryType?: boolean
 }>(), {
   totalAmount: 0,
   distributorId: '',
@@ -312,7 +313,7 @@ const deliveryTypeOptions = computed<string[]>(() =>
 )
 const deliveryType = ref<string>()
 
-if (process.client) {
+if (process.client && !props.hideDeliveryType) {
   deliveryType.value =
     props.forceOrderDeliveryType
       ? 'order'
@@ -320,7 +321,7 @@ if (process.client) {
 }
 
 watch(deliveryType, (val) => {
-  if (!val || props.forceOrderDeliveryType) return
+  if (!val || props.forceOrderDeliveryType || props.hideDeliveryType) return
   localStorage.setItem(DELIVERY_TYPE_KEY, val)
 })
 

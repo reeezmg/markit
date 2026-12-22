@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const props = defineProps<{ canEditPrefixes: boolean; canEditCustomerProductNumbering: boolean }>()
 const settingsCompany = await useSettingsCompany();
 const $fetch = settingsCompany.fetch;
 const afterSales = useAfterSalesFeature(settingsCompany.scope.companyId, $fetch);
@@ -44,7 +45,7 @@ const prefixItems = computed(() => [
 ]);
 
 const onPrefixSave = async () => {
-  if (isUpdatingPrefixes.value) return;
+  if (!props.canEditPrefixes || isUpdatingPrefixes.value) return;
   isUpdatingPrefixes.value = true;
   try {
     if (!navigator.onLine) {
@@ -81,7 +82,7 @@ const onPrefixSave = async () => {
   <UDashboardPanelContent class="pb-24">
 
     <!-- ========== NUMBER PREFIXES ========== -->
-    <div class="mb-8 pb-8 border-b-2 border-gray-300 dark:border-gray-600">
+    <div v-if="canEditPrefixes" class="mb-8 pb-8 border-b-2 border-gray-300 dark:border-gray-600">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Number Prefixes</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Set a prefix for each document type. Leave empty for plain numbers. The prefix will appear before the number (e.g. INV-000001).</p>
 
@@ -124,7 +125,7 @@ const onPrefixSave = async () => {
       </div>
     </div>
 
-    <SettingsCustomerProductNumbering v-if="afterSales.enabled.value" />
+    <SettingsCustomerProductNumbering v-if="canEditCustomerProductNumbering && afterSales.enabled.value" />
 
     <UCard class="mb-8">
       <template #header><h2 class="text-lg font-semibold">Financial year closing</h2></template>

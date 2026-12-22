@@ -1,6 +1,7 @@
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { pool } from '~/server/db'
+import { filterErpCompanies } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
@@ -12,6 +13,8 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Unauthorized',
     })
   }
+  await filterErpCompanies(event, [companyId], 'payNow', 'issueInvoice', 'editBill', 'editQuotes', 'editSalesOrders',
+    'editRecurring', 'editRetainers', 'viewAfterSales', 'manageServiceUnits', 'manageServiceJobs')
 
   const query = getQuery(event)
   const q = String(query.q || '').trim()

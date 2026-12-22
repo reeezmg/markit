@@ -1,12 +1,18 @@
 import { investmentPages } from '../apps/finance/utils/investments';
 import { accountantSections } from '../apps/finance/utils/accountant-navigation';
 import { salesMenu } from './sales-workflow';
-import { crmPages, crmManager, crmStaff } from '../apps/crm/utils/crm';
 import type { SidebarLink, SidebarSection } from './sidebar-navigation';
+import { appSidebar } from './app-settings';
 
 /** One menu source for the sidebar and its Settings page. Existing gates stay here. */
-export function buildSidebarMenu(section: SidebarSection, session: Record<string, any>, workflow: {includeInvoicing:boolean;includeAfterSales:boolean}): SidebarLink[] {
-  if (section === 'connect' && !crmManager(session.role || '')) return [];
+export function buildSidebarMenu(
+  section: SidebarSection,
+  session: Record<string, any>,
+  workflow: { includeInvoicing: boolean; includeAfterSales: boolean },
+  options: { includeInactiveInvoicing?: boolean; catalog?: boolean; actions?: readonly string[] } = {},
+): SidebarLink[] {
+  const menu = appSidebar[section].menu;
+  if (menu) return menu({ session, actions: options.actions, catalog: options.catalog === true });
   const settingsLink = (path: string) => ({ id: section + '-settings', label: 'Settings', icon: 'i-heroicons-cog-6-tooth', to: path });
   const plan=session.plan, isUserTrackIncluded=session.isUserTrackIncluded;
 
@@ -375,7 +381,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
         to: '/reports',
         icon: 'i-heroicons-book-open',
         children: [
-        ...(session.type === 'admin' || session.type === 'manager'
+        ...(session.erpAccessConfigured || session.type === 'admin' || session.type === 'manager'
             ? [
             {
             label: 'Daily',
@@ -387,7 +393,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
             },
             ]
             : []),
-            ...(session.type === 'admin'
+            ...(session.erpAccessConfigured || session.type === 'admin'
             ? [
             {
             label: 'Summary',
@@ -399,7 +405,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
             },
             ]
             : []),
-            ...(session.type === 'admin'
+            ...(session.erpAccessConfigured || session.type === 'admin'
             ? [
             {
             label: 'Profit',
@@ -411,7 +417,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
             },
             ]
             : []),
-            ...(session.type === 'admin'
+            ...(session.erpAccessConfigured || session.type === 'admin'
             ? [
             {
             label: 'Accounts',
@@ -423,7 +429,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
             },
             ]
             : []),
-            ...(session.type === 'admin'
+            ...(session.erpAccessConfigured || session.type === 'admin'
             ? [
             {
             label: 'GST',
@@ -938,7 +944,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
     ? simplifiedLinks
     : baseLinks
   const erpMenu = selectedLinks.find(link => link.id === 'erp');
-  const salesChildren = salesMenu(workflow.includeInvoicing);
+  const salesChildren = salesMenu(workflow.includeInvoicing || options.includeInactiveInvoicing === true);
   if (erpMenu) erpMenu.children = salesChildren;
   else selectedLinks.unshift({ id: 'erp', label: 'Sales', to: '/erp', icon: 'i-heroicons-credit-card', children: salesChildren });
   const expenseIndex = selectedLinks.findIndex(link => link.id === 'erp') + 1;
@@ -948,7 +954,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
   };
   const allLinks: any[] = [...selectedLinks.slice(0, expenseIndex), expenseLinks, ...selectedLinks.slice(expenseIndex)]
     .filter(link => link.id !== 'accounts' && link.id !== 'accountant');
-  if (['admin', 'manager', 'accountant'].includes(session.role || '')) {
+  if (session.financeAccessConfigured || ['admin', 'manager', 'accountant'].includes(session.role || '')) {
     const accountIndex = allLinks.findIndex(link => link.id === 'users' || link.id === 'client' || link.id === 'settings');
     allLinks.splice(accountIndex < 0 ? allLinks.length : accountIndex, 0, {
       id: 'accountant', label: 'Accounts', to: '/accountant/chart-of-accounts', icon: 'i-heroicons-book-open',
@@ -975,7 +981,7 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
       ? accountantSections.map(group => ({
           id: `accountant-${group.id}`, label: group.label, icon: group.icon,
           to: `/accountant/${group.links[0][0]}`,
-          children: group.links.map(([path, label]) => ({ label, to: `/accountant/${path}` })),
+          children: group.standalone ? undefined : group.links.map(([path, label]) => ({ label, to: `/accountant/${path}` })),
         }))
       : [];
     return collapseGroups([
@@ -997,17 +1003,6 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
       group('payroll-payments', 'Payroll', 'i-heroicons-banknotes', ['/users/salary', '/users/credit-bills', '/users/ledger']),
       group('payroll-attendance', 'Attendance & shifts', 'i-heroicons-clock', ['/users/attendance', '/users/holidays', '/users/shift']),
     ].filter(link => link.children.length)).concat(settingsLink('/users/settings'));
-  }
-  if (section === 'crm') {
-    if (!crmStaff(session.role || '')) return []
-    return crmPages.filter(([page]) => !['reports','funnel','settings','campaigns'].includes(page) || crmManager(session.role || '')).map(([path,label,icon]) => ({id:'crm-'+(path||'overview'),label,icon,to:path==='clients'?'/client?from=crm':'/crm'+(path?'/'+path:''),exact:!path}))
-  }
-  if (section === 'connect') {
-    return [
-      { id: 'connect-whatsapp', label: 'WhatsApp Business', to: '/connect/whatsapp', icon: 'i-heroicons-chat-bubble-left-right' },
-      settingsLink('/connect/settings'),
-      { id: 'connect-instagram', label: 'Instagram', to: '/connect/instagram', icon: 'i-heroicons-camera' },
-    ]
   }
   if (section === 'storefront') {
     const ecomChildren = (allLinks.find((link) => link.id === 'ecom') as { children?: any[] } | undefined)?.children ?? []
@@ -1043,6 +1038,12 @@ export function buildSidebarMenu(section: SidebarSection, session: Record<string
     !['ecom', 'ai', 'orders', 'bookings', 'accountant', 'investments', 'loans', 'users', 'client', 'settings'].includes(link.id)
   )
 
+  {
+    const products = sectionLinks.find(link => link.id === 'products');
+    const adjustmentLink = { id: 'stock-adjustment', label: 'Stock Adjustment', to: '/products/stock-adjustment', icon: 'i-heroicons-adjustments-horizontal' };
+    if (products?.children?.length) products.children.push(adjustmentLink);
+    else sectionLinks.push(adjustmentLink);
+  }
   if (session.role === 'admin' && session.allStores === true) {
     const products = sectionLinks.find(link => link.id === 'products');
     const transferLink = { id: 'stock-transfers', label: 'Stock transfers', to: '/products/transfers', icon: 'i-heroicons-arrows-right-left' };

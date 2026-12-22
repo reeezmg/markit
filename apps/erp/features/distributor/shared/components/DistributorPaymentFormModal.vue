@@ -34,9 +34,10 @@ const { data: distributorCompanies, refetch: refetchDistributors } = useFindMany
     distributorId: true,
     distributor: { select: { name: true } },
     purchaseOrders: {
-      select: { id: true, purchaseOrderNo: true, billNo: true, totalAmount: true, dueCleared: true,
-        distributorPayment: { select: { id: true, amount: true } },
-        paymentAllocations: { select: { amount: true, payment: { select: { id: true } } } },
+      select: { id: true, companyId: true, distributorId: true, purchaseOrderNo: true, billNo: true, totalAmount: true, dueCleared: true,
+        purchaseReturns: { select: { companyId: true, distributorId: true, totalAmount: true } },
+        distributorPayment: { select: { id: true, amount: true, purchaseReturnId: true } },
+        paymentAllocations: { select: { amount: true, payment: { select: { id: true, purchaseReturnId: true } } } },
       },
       orderBy: { createdAt: 'desc' as const },
     },

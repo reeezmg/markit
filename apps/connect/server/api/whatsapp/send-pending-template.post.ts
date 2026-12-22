@@ -3,6 +3,7 @@ import { defineEventHandler, readBody, createError } from 'h3'
 import { getReadCompanyId } from '../../../../../server/utils/organizationReadScope'
 import { pool } from '../../../../../server/db'
 import { requireManualWhatsAppOrigin } from '../../features/connect/whatsapp/whatsapp-send-policy'
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 
 const formatDate = (date: string) => {
   if (!date) return ''
@@ -18,6 +19,7 @@ export default defineEventHandler(async (event) => {
   requireManualWhatsAppOrigin(event)
   const body = await readBody(event)
   const companyId = await getReadCompanyId(event, body?.companyId)
+  const grant = await requireSalesAction(event, companyId, 'viewCredit', 'remindCredit')
   if (typeof body?.receiptId !== 'string' || !body.receiptId) throw createError({ statusCode: 400, statusMessage: 'A bill is required' })
   const source = (await pool.query('SELECT id FROM bills WHERE id=$1 AND company_id=$2 AND NOT deleted', [body.receiptId, companyId])).rows[0]
   if (!source) throw createError({ statusCode: 404, statusMessage: 'Bill not found' })
@@ -39,7 +41,7 @@ export default defineEventHandler(async (event) => {
     : `91${cleaned.slice(-10)}`
 
   try {
-    const usage = await sendWithWhatsAppUsage({ companyId, actorId: (await requireAuthSession(event)).data.id, source: 'payment-reminder', sourceId: body.receiptId, recipient: formattedPhone, template: 'pending_invoice_1', senderPhoneId: process.env.WHATSAPP_PHONE_ID || '' }, () => $fetch(
+    const usage = await sendWithWhatsAppUsage({ companyId, actorId: grant.userId, source: 'payment-reminder', sourceId: body.receiptId, recipient: formattedPhone, template: 'pending_invoice_1', senderPhoneId: process.env.WHATSAPP_PHONE_ID || '' }, () => $fetch(
       `https://graph.facebook.com/v25.0/${process.env.WHATSAPP_PHONE_ID}/messages`,
       {
         method: 'POST',

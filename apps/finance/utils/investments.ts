@@ -57,7 +57,7 @@ export function investmentLedger(events: any[]) {
             posted,
             recorded: ['SHARE_BUY','SHARE_REDEEM'].includes(kind),
             movementKind: kind,
-            label: `${e.kind === 'REVERSAL' ? 'Reversal: ' : ''}${
+            label: `${e.details?.withdrawnJournalId ? 'Removal: ' : e.kind === 'REVERSAL' ? 'Reversal: ' : ''}${
                 (e.details?.settleTradeId ? (kind === 'CAPITAL_IN' ? 'Share purchase payment' : 'Share redemption payment') : e.details?.pricePerShare ? (kind === 'CAPITAL_IN' ? 'Share purchase' : kind === 'CAPITAL_OUT' ? 'Share redemption' : investmentKinds[kind]) : investmentKinds[kind]) || kind
             }`,
             capital: balance.capital / 100,

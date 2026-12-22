@@ -293,8 +293,13 @@ is prepared locally and is never installed by after-sales processing or tests.
 
 ## API and rollout
 
-All `/api/after-sales/*` operations require a seller staff role, authorize the requested
-company, and validate related ownership. Endpoint groups:
+After-sales requests check live membership and branch permissions before opening
+the feature transaction. Individual grants cover the service workspace, registered
+products, jobs, schedule refresh, service invoice issuance, plan amendments and
+archive, and service catalog charges. A service invoice also requires invoice
+issuance. Billing operators can load the coverage information needed to complete
+authorized sales and returns. Ownership checks still apply to related records.
+Endpoint groups:
 
 | Path | Methods / behavior |
 |---|---|

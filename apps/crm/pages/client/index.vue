@@ -11,7 +11,8 @@ import type { Prisma } from '@prisma/client'
 import { BillingAddClient } from '#components';
 import CRMClientPanel from '~/apps/crm/features/client/index/components/CRMClientPanel.vue';
 import CRMTaskComposer from '~/apps/crm/features/client/index/components/CRMTaskComposer.vue';
-import { crmStaff, crmClientLocation } from '~/apps/crm/utils/crm';
+import { crmClientLocation } from '~/apps/crm/utils/crm';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess';
 
 import { useFindManyCompanyClient, useCountCompanyClient } from '~/lib/company-hooks/company-client';
 import { useUpdateCompanyClient, useUpdateManyCompanyClient } from '~/lib/hooks/company-client';
@@ -23,9 +24,10 @@ const UpdatePipeline = useUpdatePipeline({ optimisticUpdate: true });
 const UpdateManyCompanyClient = useUpdateManyCompanyClient({ optimisticUpdate: true });
 const router = useRouter();
 const route = useRoute();
+const allows = await useErpAccess(companyScope);
 const crmClient = computed(() => typeof route.query.crmClient === 'string' ? route.query.crmClient : '');
 const crmCompany = computed(() => typeof route.query.entryCompany === 'string' ? route.query.entryCompany : companyScope.companyId.value);
-const crmAllowed = computed(() => crmStaff(companyScope.auth.session.value?.role || ''));
+const crmAllowed = computed(() => allows('viewCrmClients', crmCompany.value));
 const crmMode = computed(() => route.query.from === 'crm' && crmAllowed.value);
 const taskClient = ref<any>(null);
 const crmOpen = computed({ get: () => !!crmClient.value && crmAllowed.value, set: value => { if (!value) { const query = { ...route.query }; delete query.crmClient; void router.replace({ query }); } } });
@@ -33,6 +35,9 @@ const useAuth = () => companyScope.auth;
 const isClientAddModelOpen = ref(false);
 const phoneNo = ref('');
 const notes = ref<Record<string, string>>({});
+const canEditClients = (id = companyScope.companyId.value) => !allows.configured('crm', id) || allows('editCrmClients', id);
+const canExportClients = computed(() => companyScope.readIds.value.every(id => !allows.configured('crm', id) || allows('exportCrmRecords', id)));
+const canAddTask = (id: string) => allows('viewCrmActivities', id) && allows('editCrmActivities', id);
 
 // Columns
 const columns = [
@@ -154,8 +159,8 @@ const active = (selectedRows) => [
 
 const action = (row) => [
     [
-        ...(crmAllowed.value ? [{label:'Add task',icon:'i-heroicons-plus',click:()=>{taskClient.value=row;}}] : []),
-        ...(crmAllowed.value ? [{
+        ...(canAddTask(row.companyId) ? [{label:'Add task',icon:'i-heroicons-plus',click:()=>{taskClient.value=row;}}] : []),
+        ...(allows('viewCrmClients',row.companyId) ? [{
             label: 'CRM details',
             icon: 'i-heroicons-user-group',
             to: crmClientLocation({ entryCompany: row.companyId, crmClient: row.clientId }),
@@ -167,6 +172,7 @@ const action = (row) => [
         }] : []),
         {
             label: 'Edit',
+            disabled: !canEditClients(row.companyId),
             icon: 'i-heroicons-pencil-square-20-solid',
             click: () => editClient(row),
         },
@@ -174,6 +180,7 @@ const action = (row) => [
     [
         {
             label: 'Delete',
+            disabled: !canEditClients(row.companyId),
             icon: 'i-heroicons-trash-20-solid',
             click: () => removeClient(row),
         },
@@ -466,7 +473,7 @@ const downloadClientsAsVCF = () => {
                     />
             </div>
                 <div class="flex flex-row gap-3 w-full sm:w-auto justify-end">
-                    <UButton v-if="crmMode" color="gray" icon="i-heroicons-plus" @click="taskClient={companyId:companyScope.selected.value||companyScope.companyId.value}">Add task</UButton>
+                    <UButton v-if="crmMode && canAddTask(companyScope.selected.value||companyScope.companyId.value)" color="gray" icon="i-heroicons-plus" @click="taskClient={companyId:companyScope.selected.value||companyScope.companyId.value}">Add task</UButton>
                   
                     <UButton
                         class="w-full flex-1 sm:w-auto sm:flex-none"
@@ -475,6 +482,7 @@ const downloadClientsAsVCF = () => {
                         color="primary"
                         variant="solid"
                         label="Add Client"
+                        :disabled="!canEditClients(companyScope.selected.value||companyScope.companyId.value)"
                         @click="isClientAddModelOpen = true" 
                     />
                     <UButton
@@ -484,6 +492,7 @@ const downloadClientsAsVCF = () => {
                         color="primary"
                         variant="solid"
                         label="Download"
+                        :disabled="!canExportClients"
                         @click="downloadClientsAsVCF"
                         />
 
@@ -577,6 +586,7 @@ const downloadClientsAsVCF = () => {
                 <template #status-data="{ row }">
                     <Switch
                         :model-value="row.companies?.[0]?.status"
+                        :disabled="!canEditClients(row.companyId)"
                         @click="toggleStatus(row.id)"
                         :class="[
                             row.companies?.[0]?.status ? 'bg-orange-400' : 'bg-gray-200',

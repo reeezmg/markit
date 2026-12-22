@@ -1,5 +1,6 @@
 import { companyStorageKey } from '~/utils/companyStorageKey';
 import { v4 as uuidv4 } from 'uuid'
+import type { RentalDepreciationDraft } from '~/apps/rentals/utils/rental-fee-depreciation'
 
 export const LOCAL_DRAFTS_KEY = 'product_drafts'
 export const MAX_DRAFTS = 5
@@ -36,6 +37,7 @@ function makeEmptyForm() {
     live: true,
     variants: [makeEmptyVariant()],
     deliveryType: '',
+    rental: undefined as { fee: string | number; deposit: string | number; depreciation?: RentalDepreciationDraft } | undefined,
   }
 }
 
@@ -69,11 +71,11 @@ function makeDefaultDraft(draftNo = '1') {
   }
 }
 
-function readCompanyDrafts(companyId: string) {
+function readCompanyDrafts(key: string) {
   if (!process.client) return []
 
   try {
-    const parsed = JSON.parse(localStorage.getItem(LOCAL_DRAFTS_KEY + ':' + companyId) || '[]')
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]')
     return Array.isArray(parsed) ? parsed : []
   } catch (error) {
     console.error('Failed to parse product drafts:', error)
@@ -81,21 +83,22 @@ function readCompanyDrafts(companyId: string) {
   }
 }
 
-function writeCompanyDrafts(drafts: any[], companyId: string) {
+function writeCompanyDrafts(drafts: any[], key: string) {
   if (!process.client) return
-  localStorage.setItem(LOCAL_DRAFTS_KEY + ':' + companyId, JSON.stringify(drafts))
+  localStorage.setItem(key, JSON.stringify(drafts))
 }
 
 function sameJson(a: any, b: any) {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-export function useProductDraft() {
+export function useProductDraft(baseKey = LOCAL_DRAFTS_KEY) {
   const companyScope = useCompanyScope();
-  companyStorageKey(LOCAL_DRAFTS_KEY, companyScope.companyId.value, useNuxtApp().$auth.session.value?.companyId || '');
+  companyStorageKey(baseKey, companyScope.companyId.value, useNuxtApp().$auth.session.value?.companyId || '');
   const $fetch = companyScope.fetch;
-  const readDrafts = () => readCompanyDrafts(companyScope.companyId.value);
-  const writeDrafts = (drafts: any[]) => writeCompanyDrafts(drafts, companyScope.companyId.value);
+  const storageKey = () => baseKey + ':' + companyScope.companyId.value
+  const readDrafts = () => readCompanyDrafts(storageKey());
+  const writeDrafts = (drafts: any[]) => writeCompanyDrafts(drafts, storageKey());
 
   const draftNo = ref('1')
   const poId = ref<string | null>(null)

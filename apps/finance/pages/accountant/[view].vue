@@ -15,6 +15,7 @@ else if (!accountantSections.some(section => section.links.some(([path]) => path
   <AccountantMoneyPage v-else-if="view === 'money'" />
   <AccountantEcommercePage v-else-if="view === 'ecommerce'" />
   <AccountantAccountTransfersPage v-else-if="view === 'account-transfers'" />
+  <AccountantAccountTransactionsPage v-else-if="view === 'account-transactions'" />
   <AccountantDirectory v-else-if="['contacts', 'projects'].includes(view)" :kind="view" />
   <YearEndPage v-else-if="view === 'year-end-closing'" />
   <ManagementPage v-else />

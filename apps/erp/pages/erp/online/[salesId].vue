@@ -1,6 +1,8 @@
 
 <script setup>
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('form', true);
+const allows = await useErpAccess(companyScope)
 await companyScope.ready;
 const $fetch = companyScope.fetch;
 
@@ -118,7 +120,6 @@ const discountInputs = ref([]);
 const taxInputs = ref([]);
 const userInputs = ref([]);
 const discountref = ref();
-const paymentref = ref();
 const saveref = ref();
 const isOpen = ref(false);
 const isClientAddModelOpen = ref(false);
@@ -742,6 +743,7 @@ const getCategories = async () => {
 
 
 const bill = ref(null)
+const canEdit = computed(() => !!bill.value && !bill.value.isMarkit && allows('editBill', bill.value.companyId))
 
 const fetchBill = async () => {
   dataLoading.value = true
@@ -917,12 +919,6 @@ const handleEnterBarcode = (barcode,index) => {
 }}
 
 const handleEnterMainDiscount = () => {
-  const component = paymentref.value;
-  const select = component.$el.querySelector("select");
-  select.focus();
-};
-
-const handleEnterPayment = () => {
   const component = saveref.value;
   const button = component.$el;
   button.focus();
@@ -930,6 +926,7 @@ const handleEnterPayment = () => {
 
 
 const handleDeleteBill = async () => {
+  if (!bill.value || bill.value.isMarkit || !allows('deleteBill', bill.value.companyId)) return
   await $fetch('/api/billEdit/deleteBill', {
     method: 'POST',
     body: {
@@ -1034,6 +1031,7 @@ const handleInvalidBarcode = (index) => {
 
 
 const handleEdit = async () => {
+  if (!canEdit.value) return
   isSaving.value = true;
 
   // Flush a date that is typed but not yet blurred.
@@ -1136,10 +1134,6 @@ const handleEdit = async () => {
       }, 0)
     };
 
-    const hasCreditPayment =
-      paymentMethod.value === 'Credit' ||
-      (paymentMethod.value === 'Split' &&
-      splitPayments.value?.some(p => p.method === 'Credit'));
     console.log(selected.value, 'selected account');
     // 6. Prepare request data for server
     const requestData = {
@@ -1155,7 +1149,7 @@ const handleEdit = async () => {
         redeemedPoints: redeemedPoints.value || 0,
         couponValue:Number(couponValue.value) || 0,
         paymentMethod: paymentMethod.value,
-        paymentStatus: hasCreditPayment ? 'PENDING' : 'PAID',
+        paymentStatus: bill.value?.paymentStatus,
         splitPayments: paymentMethod.value === 'Split' ? splitPayments.value : null,
         accountId: selected.value,
         clientId: clientId.value ? clientId.value : '',
@@ -1353,12 +1347,6 @@ const send = async() => {
 
 
 
-watch(paymentMethod, (val) => {
-
-  if (val === 'Split') {
-    showSplitModal.value = true
-  }
-})
 
 watch(
   items,
@@ -1401,20 +1389,6 @@ const totalSplitAmount = computed(() =>
 )
 
 
-
-function handlePaymentSelect(value) {
-
-  // You can handle logic like:
-  if (value === 'Split') {
-    showSplitModal.value = true
-  }
-}
-
-
-const handleSplit = () => {
-  showSplitModal.value = true
-  paymentMethod.value = 'Split'
-}
 
 const openClientSuggestions = () => {
   if (clientFound.value || bill.value?.isMarkit) return
@@ -2323,7 +2297,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     </div>
      <div class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block @click="newBill" :disabled="bill?.isMarkit">New</UButton>
-          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleEdit" :disabled="bill?.isMarkit">Save</UButton>
+          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleEdit" :disabled="!canEdit">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block :disabled="bill?.isMarkit">Return</UButton>
         </div>
     
@@ -2757,26 +2731,8 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             </div>
              <div class="mb-4">
               <label class="block text-gray-700 font-medium">Payment Method</label>
-              <div class="w-full flex flex-row gap-2">
-                <USelect
-                  ref="paymentref"
-                  v-model="paymentMethod"
-                  :options="['Cash', 'UPI', 'Card', 'Split', 'Credit']"
-                  @keydown.enter.prevent="handleEnterPayment(index)"
-                  class="flex-1"
-                  :disabled="bill?.isMarkit"
-                />
-                <UButton
-                  icon="i-heroicons-scissors"
-                  size="sm"
-                  color="primary"
-                  square
-                  variant="solid"
-                  class="w-auto"
-                  @click="handleSplit"
-                  :disabled="bill?.isMarkit"
-                />
-              </div>
+              <p class="text-sm">{{ paymentMethod }} ? {{ bill?.paymentStatus }}</p>
+              <UButton v-if="paymentMethod === 'Split' && Math.round(totalSplitAmount * 100) !== Math.round(grandTotal * 100)" size="xs" label="Adjust split amounts" :disabled="bill?.isMarkit" @click="showSplitModal = true" />
             </div>
 
 
@@ -2911,26 +2867,8 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 
         <div class="">
           <label class="block text-gray-700 font-medium">Payment Method</label>
-          <div class="w-full flex flex-row gap-2">
-            <USelect
-            ref="paymentref"
-            v-model="paymentMethod"
-            :options="['Cash', 'UPI', 'Card', 'Split', 'Credit']"
-            @keydown.enter.prevent="handleEnterPayment(index)"
-            class="flex-1"
-            :disabled="bill?.isMarkit"
-            />
-            <UButton
-            icon="i-heroicons-pencil-square"
-            size="sm"
-            color="primary"
-            square
-            variant="solid"
-            class="w-auto"
-            @click="handleSplit"
-            :disabled="bill?.isMarkit"
-            />
-          </div>    
+              <p class="text-sm">{{ paymentMethod }} ? {{ bill?.paymentStatus }}</p>
+              <UButton v-if="paymentMethod === 'Split' && Math.round(totalSplitAmount * 100) !== Math.round(grandTotal * 100)" size="xs" label="Adjust split amounts" :disabled="bill?.isMarkit" @click="showSplitModal = true" />
         </div>    
 
         <div class="">
@@ -3040,7 +2978,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             </UDropdown>
           </div>
 
-          <UButton color="red" class="flex-1" block @click="handleDeleteBill" :disabled="bill?.isMarkit">Delete</UButton>
+          <UButton color="red" class="flex-1" block @click="handleDeleteBill" :disabled="bill?.isMarkit || !allows('deleteBill', bill?.companyId)">Delete</UButton>
           <UButton class="flex-1" block :disabled="bill?.isMarkit">Barcode Search</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block :disabled="bill?.isMarkit">Sales Return</UButton>
           <UButton class="flex-1"  @click="isClientAddModelOpen = true" block :disabled="bill?.isMarkit">Add Client</UButton>
@@ -3048,7 +2986,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 
           <div v-if="isMobile" class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block @click="newBill" :disabled="bill?.isMarkit">New</UButton>
-          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleEdit" :disabled="bill?.isMarkit">Save</UButton>
+          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleEdit" :disabled="!canEdit">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block :disabled="bill?.isMarkit">Return</UButton>
         </div>
         </template>

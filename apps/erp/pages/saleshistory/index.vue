@@ -4,7 +4,9 @@ import type { Period, Range } from '~/types'
 import { useFindManyBill, useCountBill } from '~/lib/company-hooks/bill';
 import { historyEventWhere, historyInvoiceWhere } from '~/apps/erp/features/erp/sales/shared/utils/sales-history';
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess';
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 await companyScope.ready;
 const historyCompany = useRoute().query.entryCompany;
 if (typeof historyCompany === 'string' && companyScope.companies.value.some(company => company.id === historyCompany)) companyScope.filter(historyCompany);
@@ -145,7 +147,7 @@ watch(pageTotal, total => {
 })
 const restoringBillId = ref('')
 const restoreBill = async (row: any) => {
-  if (restoringBillId.value) return
+  if (restoringBillId.value || !allows('deleteBill', row.companyId)) return
   restoringBillId.value=row.id
   try {
     await companyScope.fetch('/api/billSale/restoreBill', {
@@ -278,7 +280,7 @@ const restoreBill = async (row: any) => {
         <template #grandTotal-data="{ row }"> ₹{{ Number(row.grandTotal ?? 0).toFixed(2) }} </template>
         <template #action-data="{ row }">
           <UButton
-            v-if="row.deleted"
+            v-if="row.deleted && allows('deleteBill', row.companyId)"
             :loading="restoringBillId === row.id"
             :disabled="!!restoringBillId"
             color="primary"

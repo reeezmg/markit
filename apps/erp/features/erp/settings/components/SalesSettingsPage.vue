@@ -7,15 +7,27 @@ import AccountSettings from './SalesAccountSettings.vue';
 import CompanyStoreSettings from '~/features/settings/shared/components/CompanyStoreSettings.vue'
 import ProductsSettings from './ErpProductsSettings.vue'
 import WorkflowSettings from './SalesWorkflowSettings.vue'
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
+import type { SalesAction } from '~/apps/erp/features/erp/shared/utils/sales-access'
 const company = await useSettingsCompany();
 const scope = company.scope, route = useRoute(), router = useRouter();
-const sections = [
-    { key: 'billing', label: 'Billing & pricing' }, { key: 'products', label: 'Products' }, { key: 'workflow', label: 'Workflows' },
-    { key: 'accounts', label: 'Accounts' }, { key: 'printer', label: 'Printer' },
-    { key: 'numbering', label: 'Numbering' }, { key: 'preferences', label: 'Sales preferences' },
-];
-const section = computed(() => sections.some(item => item.key === route.query.section) ? String(route.query.section) : 'accounts');
-const links = computed(() => sections.map(item => ({ label: item.label, to: { path: '/erp/settings', query: { ...route.query, entryCompany: scope.companyId.value, section: item.key } }, active: section.value === item.key })));
+const allows = await useErpAccess(scope);
+const preferencePermissions: Record<string, SalesAction> = {
+    sale: 'manageSalesPreferences', invoice: 'manageSalesPreferences',
+    quote: 'manageQuotePreferences', 'sales-order': 'manageSalesOrderPreferences',
+};
+const sections = computed(() => [
+    ...(allows('manageBillingPricing') ? [{ key: 'billing', label: 'Billing & pricing' }] : []),
+    ...(allows('manageProductSettings') ? [{ key: 'products', label: 'Products' }] : []),
+    ...(allows('manageErpWorkflows') ? [{ key: 'workflow', label: 'Workflows' }] : []),
+    ...(allows('manageErpAccounts') ? [{ key: 'accounts', label: 'Accounts' }] : []),
+    ...(allows('managePrinterSettings') ? [{ key: 'printer', label: 'Printer' }] : []),
+    ...(allows('manageNumbering') || allows('manageCustomerProductNumbering') ? [{ key: 'numbering', label: 'Numbering' }] : []),
+    ...(Object.values(preferencePermissions).some(permission => allows(permission)) ? [{ key: 'preferences', label: 'Sales preferences' }] : []),
+]);
+const section = computed(() => sections.value.some(item => item.key === route.query.section)
+    ? String(route.query.section) : sections.value.find(item => item.key === 'accounts')?.key ?? sections.value[0]?.key);
+const links = computed(() => sections.value.map(item => ({ label: item.label, to: { path: '/erp/settings', query: { ...route.query, entryCompany: scope.companyId.value, section: item.key } }, active: section.value === item.key })));
 const preference = ref<'invoice' | 'sale' | 'quote' | 'sales-order' | null>(null);
 const preferenceOptions = [
     { key: 'sale', title: 'Pay now sales', description: 'Customer notes, terms and sales-list defaults.' },
@@ -37,12 +49,15 @@ async function selectCompany(id: string) {
     <CompanyStoreSettings v-if="section === 'billing'" area="erp" />
     <ProductsSettings v-else-if="section === 'products'" />
     <UDashboardPanelContent v-else-if="section === 'workflow'"><WorkflowSettings :company-id="scope.companyId.value" /></UDashboardPanelContent>
-    <AccountSettings v-else-if="section === 'accounts'" :key="`accounts:${scope.companyId.value}`" />
+    <AccountSettings v-else-if="section === 'accounts'" :key="`accounts:${scope.companyId.value}`" :can-enable="allows('enableErpAccounting')" />
     <Suspense v-else-if="section === 'printer'"><PrinterSettings :key="`printer:${scope.companyId.value}`" /><template #fallback><p class="p-6 text-sm text-gray-500">Loading printer settings...</p></template></Suspense>
-    <Suspense v-else-if="section === 'numbering'"><NumberingSettings :key="`numbering:${scope.companyId.value}`" /><template #fallback><p class="p-6 text-sm text-gray-500">Loading numbering settings...</p></template></Suspense>
-    <UDashboardPanelContent v-else class="space-y-4"><div class="grid gap-4 sm:grid-cols-2">
-        <UCard v-for="item in preferenceOptions" :key="item.key"><h2 class="font-semibold">{{ item.title }}</h2><p class="text-sm text-gray-500 mt-2 mb-4">{{ item.description }}</p><UButton variant="outline" @click="preference = item.key">Open preferences</UButton></UCard>
+    <Suspense v-else-if="section === 'numbering'"><NumberingSettings :key="`numbering:${scope.companyId.value}`"
+      :can-edit-prefixes="allows('manageNumbering')" :can-edit-customer-product-numbering="allows('manageCustomerProductNumbering')" />
+      <template #fallback><p class="p-6 text-sm text-gray-500">Loading numbering settings...</p></template></Suspense>
+    <UDashboardPanelContent v-else-if="section === 'preferences'" class="space-y-4"><div class="grid gap-4 sm:grid-cols-2">
+        <UCard v-for="item in preferenceOptions.filter(option => allows(preferencePermissions[option.key]!))" :key="item.key"><h2 class="font-semibold">{{ item.title }}</h2><p class="text-sm text-gray-500 mt-2 mb-4">{{ item.description }}</p><UButton variant="outline" @click="preference = item.key">Open preferences</UButton></UCard>
     </div><p class="text-xs text-gray-500">Changes use the same saved settings as the sales, invoice, quote and sales-order pages.</p></UDashboardPanelContent>
+    <UDashboardPanelContent v-else><UAlert color="gray" title="You do not have ERP settings access for this branch." /></UDashboardPanelContent>
     <BillingPreferences v-if="billingOpen" v-model="billingOpen" :document="preference === 'invoice' ? 'invoice' : 'sale'" :company-id="scope.companyId.value" :company-name="scope.companyName(scope.companyId.value)" />
     <QuotePreferences v-if="quoteOpen" :key="preference || 'quote'" v-model="quoteOpen" :document-kind="preference === 'sales-order' ? 'sales-order' : 'quote'" />
 </div></template>

@@ -46,3 +46,16 @@ test('service worker keeps static offline assets without storing authenticated d
   assert.equal(await (await context.dispatch(asset)!).text(), 'network fixture');
   assert.equal(await (await context.dispatch(page, true)!).text(), 'network fixture', 'Navigation uses the public offline document');
 });
+
+test('an offline Billing reload serves the public cash till without replaying the Billing document', async () => {
+  const context = worker();
+  await context.install();
+  const billing = 'https://store.test/erp/billing?entryCompany=test';
+  await context.dispatch(billing, true);
+  assert.equal(context.saved.has(billing), false);
+  context.saved.set('/billing-offline/index.html', new Response('cash till fixture'));
+  context.offline();
+  assert.equal(await (await context.dispatch(billing, true)!).text(), 'cash till fixture');
+  assert.equal(await (await context.dispatch('https://store.test/billing-offline/index.html', true)!).text(), 'cash till fixture');
+  assert.equal(await (await context.dispatch('https://store.test/erp/sales', true)!).text(), 'network fixture');
+});

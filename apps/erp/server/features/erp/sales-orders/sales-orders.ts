@@ -5,6 +5,7 @@ import { quoteLineAmount, quoteTotals } from '../../../../features/erp/quotes/sh
 import { saveSourceRequest } from '../../../../../../server/utils/source-save-request'
 import { readQuotePreferences } from '../quotes/quote-preferences'
 import { documentAmountSql, documentDateSql, documentListOptions } from '../../../../../../server/utils/document-list'
+import { assertSalesActions, type SalesGrant } from '../billing/sales-access'
 
 export const salesOrderColumns = `s.id,s.order_number AS "orderNumber",s.reference_number AS "referenceNumber",
   to_char(s.order_date,'YYYY-MM-DD') AS "orderDate",to_char(s.expected_shipment_date,'YYYY-MM-DD') AS "expectedShipmentDate",
@@ -26,20 +27,23 @@ export async function readSalesOrder(db: any, companyId: string, id: string) {
     items: lines.map((line: any) => ({ ...line, variantId: line.variantId || '', description: line.description || '', unit: line.unit || '',
       discount: metadata.lines?.[line.id]?.discount || 0, tax: metadata.lines?.[line.id]?.tax || 0, barcode: metadata.lines?.[line.id]?.barcode || '', size: metadata.lines?.[line.id]?.size || '' })) }
 }
-export async function writeSalesOrder(db: any, context: { companyId: string; userId: string }, body: any, id?: string) {
+export async function writeSalesOrder(db: any, context: { companyId: string; userId: string; grant?: SalesGrant }, body: any, id?: string) {
   let input
   try { input = normalizeSalesOrder(body) } catch (e: any) { throw createError({ statusCode: 400, statusMessage: e.message.replace(/Quote date/g, 'Order date').replace(/Expiry date/g, 'Expected shipment date') }) }
   const { companyId, userId } = context
   return saveSourceRequest(db, companyId, userId, id ? `sales-order-update:${id}` : 'sales-order-create', body.requestId, input, async () => {
     if (!(await db.query('SELECT id FROM companies WHERE id=$1 FOR UPDATE', [companyId])).rows.length) throw createError({ statusCode: 404, statusMessage: 'Company not found.' })
     const preferences = await readQuotePreferences(db, companyId, 'sales-orders')
+    let oldStatus = 'DRAFT'
     if (id) {
       const old = (await db.query(`SELECT s.id,s.status,m.preference_value->>'revision' AS revision FROM sales_orders s ${salesOrderJoins}
         WHERE s.id=$1 AND s.company_id=$2 AND s.deleted=false FOR UPDATE OF s`, [id, companyId])).rows[0]
       if (!old) throw createError({ statusCode: 404, statusMessage: 'Sales order not found.' })
+      oldStatus = old.status
       if (['CLOSED','CANCELLED'].includes(old.status) && !preferences.allowAcceptedEdits) throw createError({ statusCode: 409, statusMessage: 'Closed and cancelled sales orders are locked by preferences.' })
       if ((old.revision || '') !== body.revision) throw createError({ statusCode: 409, statusMessage: 'This sales order changed in another session. Reload before saving.' })
     }
+    if (context.grant && input.status !== oldStatus) assertSalesActions(context.grant, 'changeSalesOrderStatus')
     const customer = (await db.query(`SELECT c.name,c.phone FROM clients c JOIN company_clients cc ON cc.client_id=c.id
       WHERE c.id=$1 AND cc.company_id=$2 AND c.deleted=false FOR SHARE OF c,cc`, [input.clientId, companyId])).rows[0]
     if (!customer) throw createError({ statusCode: 400, statusMessage: 'Select a customer linked to this company.' })

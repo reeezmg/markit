@@ -80,6 +80,8 @@ export function pageState(overrides: Record<string, any> = {}) {
     serialRegistration: { waitUntilReady: async () => {} },
     useAuth: () => ({ session: Vue.ref(session) }), toast: { add() {} },
     isSaving: Vue.ref(false), items: Vue.ref([row(), row({ name: '', category: [], rate: 0, value: 0 })]),
+    canSaveBill: Vue.ref(true),
+    verifyCachedPrices: async () => {},
     currentRequestIds: Vue.ref({}), subtotal: Vue.ref(100), grandTotal: Vue.ref(100), discount: Vue.ref(0), returnAmt: Vue.ref(0),
     adjustment: Vue.ref(0), redeemedAmt: Vue.ref(0), redeemedPoints: Vue.ref(0), points: Vue.ref(0), paymentMethod: Vue.ref('Cash'),
     splitPayments: Vue.ref([]), clientId: Vue.ref(''), clientName: Vue.ref(''), phoneNo: Vue.ref(''), couponValue: Vue.ref(0),

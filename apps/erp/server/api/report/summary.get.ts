@@ -1,10 +1,10 @@
-import {getReadCompanyId} from '~/server/utils/organizationReadScope'
+import {reportCompany} from '~/apps/erp/server/features/reports/shared/report-access'
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { gatherSummary } from '~/apps/erp/server/features/reports/summary/reportSummary'
 
 export default defineEventHandler(async (event) => {
   const session = await useAuthSession(event)
-  const companyId = await getReadCompanyId(event)
+  const companyId = await reportCompany(event, 'viewSummaryReport')
 
   if (!companyId) {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })

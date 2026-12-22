@@ -1,7 +1,6 @@
 import { customerProductReference, defaultProductReferencePrefix, productReferencePrefix } from '../../../../features/after-sales/shared/utils/customer-product-numbering'
 import { serviceAudit, serviceError } from './after-sales-lifecycle'
 
-export const productNumberingRoles = ['admin', 'manager', 'accountant']
 export async function productNumberingAvailable(db: any) {
   return !!(await db.query(`SELECT to_regclass('public.customer_product_numbering') IS NOT NULL
     AND EXISTS(SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('public.customer_products_company_id_reference_key') AND indisvalid AND indisunique)

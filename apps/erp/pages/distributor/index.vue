@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { purchaseOrderPayments, purchaseOrderDue } from '~/apps/erp/features/distributor/shared/utils/purchase-order-payments';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
+import { purchaseOrderPayments, purchaseOrderDue, purchaseOrderReturned } from '~/apps/erp/features/distributor/shared/utils/purchase-order-payments';
 import { distributorPurchaseTransactions } from '~/apps/erp/features/distributor/shared/utils/distributor-purchase-transactions';
 import { distributorCreditKind, creditAccountRoles, type DistributorCreditKind } from '~/apps/erp/features/distributor/shared/utils/distributor-credit-kind';
 import type { DistributorTableReport } from '~/apps/erp/features/distributor/shared/utils/distributor-table-export.client';
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 await companyScope.ready;
 const $fetch = companyScope.fetch;
 const { invalidateModels } = useModelCache();
@@ -42,6 +44,7 @@ const openForm = (supplier: any = null, dcRow: any = null) => {
 
 // ─── Split panel ───
 const selectedDistributor = ref<any>(null)
+const canInDetail = (action: Parameters<typeof allows>[0]) => allows(action, selectedDistributor.value?.companyId)
 const selectedDistributorId = useLocalStorage('dist:selectedDistributorId', '')
 const distributorKey = (row: any) => `${row.companyId}:${row.distributorId}`
 const activeTab = useLocalStorage('dist:activeTab', 0)
@@ -57,13 +60,14 @@ const closeDetail = () => {
   selectedDistributorId.value = ''
 }
 
-const tabs = [
+const tabs = computed(() => [
   { label: 'Accounts', icon: 'i-heroicons-credit-card' },
-  { label: 'Purchase Orders', icon: 'i-heroicons-shopping-bag' },
-  { label: 'Purchase Returns', icon: 'i-heroicons-arrow-uturn-left' },
-  { label: 'Payments', icon: 'i-heroicons-banknotes' },
-  { label: 'Expenses', icon: 'i-heroicons-receipt-percent' },
-]
+  { label: 'Purchase Orders', icon: 'i-heroicons-shopping-bag', disabled: !canInDetail('viewPurchaseOrders') },
+  { label: 'Purchase Returns', icon: 'i-heroicons-arrow-uturn-left', disabled: !canInDetail('viewPurchaseReturns') },
+  { label: 'Payments', icon: 'i-heroicons-banknotes', disabled: !canInDetail('viewDistributorPayments') },
+  { label: 'Expenses', icon: 'i-heroicons-receipt-percent', disabled: !canInDetail('viewExpenses') },
+])
+watch(tabs, items => { if (items[activeTab.value]?.disabled) activeTab.value = 0 }, { immediate: true })
 
 // ─── Mutations ───
 const DeleteDistributorCompany = useDeleteDistributorCompany({ optimisticUpdate: true })
@@ -240,6 +244,8 @@ const queryArgs = computed<Prisma.DistributorCompanyFindManyArgs>(() => ({
     purchaseOrders: {
       select: {
         id: true,
+        companyId: true,
+        distributorId: true,
         createdAt: true,
         paymentType: true,
         totalAmount: true,
@@ -250,9 +256,10 @@ const queryArgs = computed<Prisma.DistributorCompanyFindManyArgs>(() => ({
         tax: true,
         adjustment: true,
         dueCleared: true,
-        paymentAllocations: { select: { amount: true, payment: { select: { id: true, amount: true, paymentType: true, billNo: true, createdAt: true, remarks: true } } } },
+        purchaseReturns: { select: { companyId: true, distributorId: true, totalAmount: true } },
+        paymentAllocations: { select: { amount: true, payment: { select: { id: true, amount: true, purchaseReturnId: true, paymentType: true, billNo: true, createdAt: true, remarks: true } } } },
         distributorPayment: {
-          select: { id: true, amount: true, paymentType: true, billNo: true, createdAt: true, remarks: true },
+          select: { id: true, amount: true, purchaseReturnId: true, paymentType: true, billNo: true, createdAt: true, remarks: true },
           orderBy: { createdAt: 'desc' },
         },
         products: {
@@ -919,14 +926,14 @@ const onPaymentSaved = async () => {
   await refetch()
 }
 
-const setDueCleared = async (row: any, dueCleared: boolean) => {
-  if (!window.confirm(`${dueCleared ? 'Clear' : 'Restore'} due for PO-${row.purchaseOrderNo ?? ''}?`)) return
+const restoreDue = async (row: any) => {
+  if (!window.confirm(`Restore due for PO-${row.purchaseOrderNo ?? ''}?`)) return
   try {
     await companyScope.selectOwner(row.companyId || selectedDistributor.value?.companyId)
-    await $fetch('/api/purchaseorder/due-cleared', { method: 'PATCH', body: { poId: row.id, dueCleared } })
+    await $fetch('/api/purchaseorder/due-cleared', { method: 'PATCH', body: { poId: row.id, dueCleared: false } })
     await invalidateModels('PurchaseOrder')
     await refetch()
-    toast.add({ title: dueCleared ? 'Due cleared' : 'Due restored', color: 'green' })
+    toast.add({ title: 'Due restored', color: 'green' })
   } catch (error: any) {
     toast.add({ title: 'Unable to update due', description: error?.data?.statusMessage || error?.message, color: 'red' })
   }
@@ -1010,16 +1017,16 @@ const downloadPurchaseReturn = async (returnId: string) => {
 
 const mainAction = (row: any) => [
   [
-    { label: 'Edit', icon: 'i-heroicons-pencil-square-20-solid', click: () => openForm(row.distributor, row) },
-    { label: 'Pay', icon: 'i-heroicons-banknotes-20-solid', click: () => { selectDistributor(row); openPayModal(null) } },
-    { label: 'Add Credit', icon: 'i-heroicons-credit-card-20-solid', click: () => { selectDistributor(row); openCreditModal() } },
-    { label: 'Purchase Return', icon: 'i-heroicons-arrow-uturn-left', click: () => router.push(`/distributor/add-purchase-return?distributorId=${row.distributorId}`) },
+    { label: 'Edit', disabled: !allows('editDistributors', row.companyId), icon: 'i-heroicons-pencil-square-20-solid', click: () => openForm(row.distributor, row) },
+    { label: 'Pay', disabled: !allows('recordDistributorPayments', row.companyId), icon: 'i-heroicons-banknotes-20-solid', click: () => { selectDistributor(row); openPayModal(null) } },
+    { label: 'Add Credit', disabled: !allows('manageDistributorCredits', row.companyId), icon: 'i-heroicons-credit-card-20-solid', click: () => { selectDistributor(row); openCreditModal() } },
+    { label: 'Purchase Return', disabled: !allows('editPurchaseReturns', row.companyId), icon: 'i-heroicons-arrow-uturn-left', click: () => router.push(`/distributor/add-purchase-return?distributorId=${row.distributorId}`) },
   ],
   [
-    { label: 'Download Transactions', icon: 'i-heroicons-arrow-down-tray', click: () => downloadAllTransactions(row) },
+    { label: 'Download Transactions', disabled: !allows('exportPurchasing', row.companyId), icon: 'i-heroicons-arrow-down-tray', click: () => downloadAllTransactions(row) },
   ],
   [
-    { label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => confirmDeleteDistributor(row) },
+    { label: 'Delete', disabled: !allows('deleteDistributors', row.companyId), icon: 'i-heroicons-trash-20-solid', click: () => confirmDeleteDistributor(row) },
   ],
 ]
 
@@ -1048,6 +1055,7 @@ const detailsGrandTotal = computed(() =>
     + Number(selectedDetailsRow.value?.adjustment || 0)
 )
 const detailsDue = computed(() => Math.max(0, purchaseOrderDue(selectedDetailsRow.value)))
+const detailsReturned = computed(() => purchaseOrderReturned(selectedDetailsRow.value))
 
 const openDetailsModal = (row: any) => {
   selectedDetailsRow.value = row
@@ -1067,9 +1075,10 @@ const poAction = (row: any) => {
   const items: any[] = [
     [
       { label: 'Details', icon: 'i-heroicons-document-text-20-solid', click: () => openDetailsModal(row) },
-      { label: 'Print', icon: 'i-heroicons-printer-20-solid', click: () => printPurchaseOrder(row) },
+      { label: 'Print', disabled: !canInDetail('exportPurchasing'), icon: 'i-heroicons-printer-20-solid', click: () => printPurchaseOrder(row) },
       {
         label: 'Edit',
+        disabled: !canInDetail('editPurchaseOrders'),
         icon: 'i-heroicons-pencil-square-20-solid',
         click: () => router.push({
           path: '/products/add',
@@ -1086,14 +1095,13 @@ const poAction = (row: any) => {
   if (row.distributorId || selectedDistributor.value?.distributorId) {
     if (row.due > 0 && !row.dueCleared) {
       items.push([
-        { label: 'Pay', icon: 'i-heroicons-banknotes-20-solid', click: () => openPayModal(row) },
-        { label: 'Clear Due', icon: 'i-heroicons-check-circle-20-solid', click: () => setDueCleared(row, true) },
+        { label: 'Pay', disabled: !canInDetail('recordDistributorPayments'), icon: 'i-heroicons-banknotes-20-solid', click: () => openPayModal(row) },
       ])
     } else if (row.dueCleared) {
-      items.push([{ label: 'Restore Due', icon: 'i-heroicons-arrow-path-20-solid', click: () => setDueCleared(row, false) }])
+      items.push([{ label: 'Restore Due', disabled: !canInDetail('recordDistributorPayments'), icon: 'i-heroicons-arrow-path-20-solid', click: () => restoreDue(row) }])
     }
   }
-  items.push([{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => confirmDeletePO(row) }])
+  items.push([{ label: 'Delete', disabled: !canInDetail('deletePurchaseOrders'), icon: 'i-heroicons-trash-20-solid', click: () => confirmDeletePO(row) }])
   return items
 }
 
@@ -1105,11 +1113,12 @@ const transactionAction = (row: any) => {
   const actions: any[] = []
   if (row.paymentType === 'RETURN') {
     actions.push([
-      { label: 'Download', icon: 'i-heroicons-document-text', click: () => downloadPurchaseReturn(row.purchaseReturnId) },
-      { label: 'Edit', icon: 'i-heroicons-pencil-square-20-solid', click: () => router.push(`/distributor/edit-purchase-return/${row.purchaseReturnId}`) },
+      { label: 'Download', disabled: !canInDetail('exportPurchasing'), icon: 'i-heroicons-document-text', click: () => downloadPurchaseReturn(row.purchaseReturnId) },
+      { label: 'Edit', disabled: !canInDetail('editPurchaseReturns'), icon: 'i-heroicons-pencil-square-20-solid', click: () => router.push(`/distributor/edit-purchase-return/${row.purchaseReturnId}`) },
     ])
     actions.push([{
       label: 'Delete',
+      disabled: !canInDetail('deletePurchaseReturns'),
       icon: 'i-heroicons-trash-20-solid',
       click: () => {
         deletingRowIdentity.value = { name: `Return (₹${(row.amount || 0).toFixed(2)})`, id: row.purchaseReturnId, type: 'purchase-return' }
@@ -1119,6 +1128,7 @@ const transactionAction = (row: any) => {
   } else {
     actions.push([{
       label: 'Edit',
+      disabled: !canInDetail(row.type === 'CREDIT' ? 'manageDistributorCredits' : 'recordDistributorPayments'),
       icon: 'i-heroicons-pencil-square-20-solid',
       click: async () => {
         if (row.type === 'CREDIT') {
@@ -1152,7 +1162,7 @@ const transactionAction = (row: any) => {
         }
       },
     }])
-    actions.push([{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => confirmDeleteTransaction(row) }])
+    actions.push([{ label: row.type === 'CREDIT' ? 'Delete' : 'Remove payment', disabled: !canInDetail(row.type === 'CREDIT' ? 'manageDistributorCredits' : 'deleteDistributorPayments'), icon: 'i-heroicons-trash-20-solid', click: () => confirmDeleteTransaction(row) }])
   }
   return actions
 }
@@ -1202,7 +1212,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                 />
               </div>
               <UButton
-                v-if="!selectedDistributor"
+                v-if="!selectedDistributor && allows('editDistributors')"
                 icon="i-heroicons-plus"
                 size="sm"
                 color="primary"
@@ -1449,7 +1459,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                           icon="i-heroicons-plus"
                           size="xs"
                           color="primary"
-                          label="New PO"
+                          v-if="canInDetail('editPurchaseOrders')" label="New PO"
                           :loading="isAdd"
                           @click="handleAdd"
                         />
@@ -1470,7 +1480,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                           variant="outline"
                           @click="poFilterOpen = true"
                         />
-                        <DistributorTableDownload :report="poExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
+                        <DistributorTableDownload v-if="canInDetail('exportPurchasing')" :report="poExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
                       </div>
                     </div>
 
@@ -1507,7 +1517,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                         <div class="p-4 bg-gray-50 dark:bg-gray-900 rounded-md">
                           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <h3 class="text-sm font-semibold">Distributor Payments</h3>
-                            <DistributorTableDownload :report="poPaymentsExportReport(row)" :disabled="isLoading || Boolean(distributorLoadError)" />
+                            <DistributorTableDownload v-if="canInDetail('exportPurchasing')" :report="poPaymentsExportReport(row)" :disabled="isLoading || Boolean(distributorLoadError)" />
                           </div>
                           <div v-if="row.distributorPayment?.length">
                             <table class="w-full text-sm border border-gray-200 dark:border-gray-700">
@@ -1574,8 +1584,8 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                     :revision="selectedDistributor"
                   >
                     <template #controls>
-                      <UButton label="Pay" size="xs" icon="i-heroicons-banknotes" color="green" @click="openPayModal(null)" />
-                      <UButton label="Add Credit" size="xs" icon="i-heroicons-plus" @click="openCreditModal" />
+                      <UButton v-if="canInDetail('recordDistributorPayments')" label="Pay" size="xs" icon="i-heroicons-banknotes" color="green" @click="openPayModal(null)" />
+                      <UButton v-if="canInDetail('manageDistributorCredits')" label="Add Credit" size="xs" icon="i-heroicons-plus" @click="openCreditModal" />
                     </template>
                     <template #actions="{ row }">
                       <UDropdown v-if="accountingSourceRow(row)" :items="forOwner(transactionAction(accountingSourceRow(row)), selectedDistributor.companyId)">
@@ -1627,7 +1637,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                           icon="i-heroicons-plus"
                           size="xs"
                           color="primary"
-                          label="New Return"
+                          v-if="canInDetail('editPurchaseReturns')" label="New Return"
                           @click="router.push(`/distributor/add-purchase-return?distributorId=${selectedDistributor.distributorId}`)"
                         />
                       </div>
@@ -1636,7 +1646,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                     <div class="flex items-center gap-1.5 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
                       <span class="text-xs text-gray-500">Rows:</span>
                       <USelect v-model="returnPageCount" :options="[5, 10, 20]" size="xs" class="w-16" />
-                      <DistributorTableDownload class="ml-auto" :report="returnsExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
+                      <DistributorTableDownload v-if="canInDetail('exportPurchasing')" class="ml-auto" :report="returnsExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
                     </div>
 
                     <UTable
@@ -1744,7 +1754,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                           icon="i-heroicons-plus"
                           size="xs"
                           color="primary"
-                          label="New Payment"
+                          v-if="canInDetail('recordDistributorPayments')" label="New Payment"
                           @click="openPayModal(null)"
                         />
                       </div>
@@ -1763,7 +1773,7 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
                           variant="outline"
                           @click="openPaymentFilter"
                         />
-                        <DistributorTableDownload :report="paymentsExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
+                        <DistributorTableDownload v-if="canInDetail('exportPurchasing')" :report="paymentsExportReport" :disabled="isLoading || Boolean(distributorLoadError)" />
                       </div>
                     </div>
 
@@ -2099,6 +2109,10 @@ watch(companyScope.readIds, () => { page.value = 1; poPage.value = 1; creditPage
               <div class="flex justify-between">
                 <span class="text-gray-500 dark:text-gray-400">Paid</span>
                 <span>{{ formatCurrency(getPaidAmount(selectedDetailsRow)) }}</span>
+              </div>
+              <div v-if="detailsReturned" class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Return credit</span>
+                <span>{{ formatCurrency(detailsReturned) }}</span>
               </div>
               <div class="flex justify-between text-red-600 dark:text-red-400">
                 <span>Due</span>

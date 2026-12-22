@@ -1,3 +1,4 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
@@ -10,6 +11,7 @@ export default defineEventHandler(async event => {
   if (typeof id !== 'string' || !id.trim() || !Number.isInteger(page) || page < 1 || page > 100000) {
     throw createError({statusCode:400,statusMessage:'Select a bill and a valid history page'})
   }
+  await requireSalesBill(event, companyIds, id)
   const client = await pool.connect()
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')

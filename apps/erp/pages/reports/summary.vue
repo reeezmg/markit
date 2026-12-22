@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { endOfDay, format, isSameDay, startOfDay, sub, type Duration } from 'date-fns'
 import type { SummaryResponse } from '~/apps/erp/server/features/reports/summary/reportSummary'
@@ -10,6 +11,9 @@ definePageMeta({
 
 const VChart = defineAsyncComponent(() => import('vue-echarts'))
 const companyScope = useCompanyScope();
+const reportAllows = await useErpAccess(companyScope)
+const canExport = computed(() => reportAllows('viewSummaryReport') && reportAllows('exportErpReports'))
+
 const $fetch = companyScope.fetch;
 
 const loading = ref(true)
@@ -430,7 +434,7 @@ const chartOptions = computed(() => {
                 <UButton color="gray" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="fetchSummary">
                   Refresh
                 </UButton>
-                <UButton color="primary" icon="i-heroicons-arrow-down-tray" :loading="pdfLoading" @click="downloadPdf">
+                <UButton v-if="canExport" color="primary" icon="i-heroicons-arrow-down-tray" :loading="pdfLoading" @click="downloadPdf">
                   Download PDF
                 </UButton>
               </div>

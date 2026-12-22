@@ -8,6 +8,11 @@ This topic retains the existing detailed contracts. Dated deployment, migration 
 
 Lists `Account` records (B2B customers with deferred payment) with their bills.
 
+Branch access controls viewing, account maintenance, deletion, posted customer
+ledgers, and manual reminders. Credit and Billing use the same account maintenance
+grant for account creation. Payment collection and reversal continue to use the
+shared Sales payment grants. The posted ledger also requires Accountant access.
+
 - ZenStack hooks: `useFindManyAccount`, `useCountAccount`, `useCreateAccount`, `useUpdateAccount`, `useDeleteAccount`, `useUpdateBill`
 - Uses `select` (not `include`) for optimized queries: `id`, `name`, `phone`, `address`, `bill[]` with entries + category
 - Filter: name/phone search + payment status filter (applied at Account → Bill level)
@@ -58,32 +63,35 @@ Receipt/reversal writes, status history, journals and request-ID audit receipts
 share one transaction. Bill row locks serialize collections; integer cents validate
 amounts and prevent overpayment. Changed-payload retries reject. Receipts also verify the original posted credit amount against the invoice. They cannot
 precede the invoice day or use a future date, foreign/inactive receiving account,
-or a locked Accounts/Banking period. A reversal posts opposite lines on its own
-selected date and reopens the due, retaining both original receipt and journal.
+or a locked Accounts/Banking period. Removing a receipt checks the original posting
+date, withdraws the linked journal and reopens the due. The payment and audit record
+remain available in the source history.
 
 Collection requires an existing published ERP receivable source. Excluded/unposted
 history must be reviewed and posted through the existing history workflow first;
 no receipt backfill or invented historical collection date is performed. Staff
 credit recipients use Staff Accounting and are rejected by this customer API.
+Both receipt lines carry the bill's client and B2B account IDs when present.
+Collection recovers missing party snapshots from the locked bill and its ERP
+source. Conflicting receivable party IDs require accounting review before collection.
 
 Active receipts block invoice edits, deletion and payment-method/status changes.
 Unpaid credit edits preserve original paid portions; use receipts to collect money.
 Sales Delete and Change method first inspect active receipts (including partial
-collections). They show a reverse-first toast and open `CreditReceiptModal` in
-reverse mode instead of the requested action. A structured server conflict
-`BILL_RECEIPTS_REQUIRE_REVERSAL` also opens reversal if a collection raced the UI.
-Users explicitly reverse each active receipt and retry the original action.
-After all receipts are reversed, or if none were collected, Delete follows the
-existing soft-delete/stock/points/coupon lifecycle and Change method allows PAID
-or PENDING customer credit corrections. Changing Credit to a fully paid tender
-marks the bill PAID; retaining Credit derives PENDING. Staff-credit corrections
-still use the bill editor/Staff Accounting. Later collections use dated receipts.
-Reversed payments, original journals, reversal journals and their audit records
-remain intact. The sales payload includes reversed receipt summaries, so Payment
-history remains available after changing away from Credit; receipt history reads
-also work for corrected or soft-deleted bills. Receipt writes retain active-bill
-and customer-credit validation. Method/split/delete errors use `billingErrorMessage`,
-and requests use the selected bill's company scope.
+collections). They show a remove-first toast and open `CreditReceiptModal` for
+removal. A structured server conflict `BILL_RECEIPTS_REQUIRE_REVERSAL` opens the
+same removal form if a collection raced the UI. Users remove each active receipt
+and retry the original action. After all receipts are removed, or if none were
+collected, Delete follows the existing soft-delete, stock, points and coupon lifecycle.
+Sales and B2B show payment status as read-only. **Collect** records a dated receipt
+against the receivable. **Remove payment** withdraws an active receipt journal,
+reopens the outstanding balance and keeps the receipt in payment history.
+**Change method** corrects the original tender while preserving its paid or
+outstanding state. Split amounts can be adjusted when a bill total changes, within
+that same payment state. Staff credit uses Staff Accounting.
+Sales and Online Sales edit requests also preserve the saved payment status.
+Receipt writes retain active-bill and customer-credit validation. Payment requests
+use the selected bill's company scope.
 Transfers and cleanup reject any receipt history, including reversed receipts.
 Generated Payment/Entry mutations and financial Bill mutations are blocked by the
 scoped model adapter so nested or bulk CRUD cannot bypass the source flow.

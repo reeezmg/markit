@@ -33,7 +33,7 @@ export async function requireStorefrontStaff(event: any) {
 
 export async function requireMarketingManager(event: any) {
   const staff = await requireStorefrontStaff(event)
-  if (!['admin', 'manager'].includes(staff.role)) {
+  if (!event.context?.crmActor && !event.context?.storefrontGrant?.apps?.includes('storefront') && !['admin', 'manager'].includes(staff.role)) {
     throw createError({ statusCode: 403, statusMessage: 'Marketing manager access required' })
   }
   return staff.companyId

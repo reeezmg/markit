@@ -1,3 +1,5 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
 import { requireBillEdit } from '../../features/erp/billing/bill-policy'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope'
@@ -16,6 +18,8 @@ export default defineEventHandler(async (event) => {
 
   const session = await useCompanyRequestSession(event)
   if (companyId !== session.data.companyId) throw createError({ statusCode: 403, statusMessage: 'Company access denied' })
+  const owner = await getReadCompanyId(event, companyId)
+  const { grant } = await requireSalesBill(event, [owner], billId, 'editBill')
   const client = await pool.connect()
 
   try {
@@ -23,7 +27,7 @@ export default defineEventHandler(async (event) => {
     await lockCompanyRequest(event, client)
     const bill = (await client.query('SELECT is_markit FROM bills WHERE id=$1 AND company_id=$2 AND deleted=false FOR UPDATE', [billId, companyId])).rows[0]
     if (!bill) throw createError({ statusCode: 404, statusMessage: 'Bill not found or deleted' })
-    if (!bill.is_markit) await requireBillEdit(client, companyId, session.data.role, billId)
+    if (!bill.is_markit) await requireBillEdit(client, companyId, grant.role, billId)
     const res = await client.query(
       `
       UPDATE bills

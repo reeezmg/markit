@@ -1,3 +1,4 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { afterSalesAvailable } from '../../features/after-sales/shared/after-sales-lifecycle'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
@@ -7,7 +8,7 @@ import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
 // returns the draft product rows (by id, company-scoped) with brand/category/
 // subcategory + variants + items, in the camelCase shape the table/barcode code expects.
 export default defineEventHandler(async (event) => {
-  const companyIds = await getReadCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getReadCompanyIds(event), 'viewProducts')
 
   const { ids = [] } = (await readBody(event)) || {}
   if (!Array.isArray(ids) || !ids.length) return []

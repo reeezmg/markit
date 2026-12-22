@@ -1,18 +1,24 @@
 <script setup lang="ts">
-const companyScope = useCompanyScope('form', true);
+const props = defineProps<{ rentalMode?: boolean }>()
+const companyScope = props.rentalMode ? useCompanyScope() : useCompanyScope('form', true);
 await companyScope.ready;
 const $fetch = companyScope.fetch;
 
 import AwsService from '~/composables/aws';
 import { v4 as uuidv4 } from 'uuid';
 import BarcodeComponent from "@/apps/erp/features/products/shared/components/BarcodeComponent.vue";
+import { maxRentalPieces } from '~/apps/rentals/utils/rental-barcodes';
+import { rentalDepreciationDraft, rentalDepreciationDraftResult } from '~/apps/rentals/utils/rental-fee-depreciation';
 const { printLabel } = usePrint();
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
 const useAuth = () => companyScope.auth;
 const { selectOwnerAndReload } = useOrganizationActions();
-const draft = useProductDraft();
+const draft = useProductDraft(props.rentalMode ? 'rental_product_drafts:' + (useAuth().session.value?.id || '') : undefined);
+const rentalFee = ref<string | number>('')
+const rentalDeposit = ref<string | number>('0')
+const rentalDepreciation = ref(rentalDepreciationDraft())
 const { invalidateModels } = useModelCache();
 const draftProductIds = computed({
   get: () => draft.productIds.value,
@@ -30,9 +36,10 @@ const selectedDraft = computed({
 })
 const currentDraftNo = computed(() => draft.draftNo.value)
 const isDistributorPurchaseOrderFlow = computed(
-  () => route.query.from === 'distributor-purchase-order'
+  () => !props.rentalMode && route.query.from === 'distributor-purchase-order'
 )
 const returnTo = computed(() => {
+  if (props.rentalMode) return '/rentals/dresses?entryCompany=' + encodeURIComponent(companyScope.companyId.value)
   const value = Array.isArray(route.query.returnTo)
     ? route.query.returnTo[0]
     : route.query.returnTo
@@ -43,7 +50,7 @@ const returnTo = computed(() => {
 })
 const editPurchaseOrderId = computed(() => String(route.query.poId || ''))
 const isEditingPurchaseOrder = computed(
-  () => route.query.isEdit === 'true' && !!editPurchaseOrderId.value
+  () => !props.rentalMode && route.query.isEdit === 'true' && !!editPurchaseOrderId.value
 )
 // Existing-PO additions are isolated from the normal new-product draft.
 const editStagedProducts = ref<any[]>([])
@@ -66,7 +73,7 @@ const tableProductIds = computed(() =>
   isEditingPurchaseOrder.value ? undefined : draftProductIds.value
 )
 const effectiveDeliveryType = computed(() =>
-  isDistributorPurchaseOrderFlow.value ? 'order' : deliveryType.value || 'trynbuy'
+  props.rentalMode ? 'trynbuy' : isDistributorPurchaseOrderFlow.value ? 'order' : deliveryType.value || 'trynbuy'
 )
 
 // Staged products keep their photos in R2 already (they upload at Add time, not
@@ -87,6 +94,7 @@ const onDraftProductDeleted = async (id: string) => {
   const removed = stagedProducts.value.find((p: any) => p.id === id)
   draft.productIds.value = draft.productIds.value.filter(productId => productId !== id)
   stagedProducts.value = stagedProducts.value.filter((p: any) => p.id !== id)
+  if (props.rentalMode && selectedProduct.value?.id === id) handleReset()
   // Saved products are cleaned up by /api/products/delete; this covers the
   // staged-only case, and the server skips keys a row still references.
   await awsService.deleteObjects(stagedImageKeys(removed))
@@ -128,6 +136,7 @@ interface BarcodeItem {
   sprice: number;
   size?: string | null;
   sizeLabel?: string;
+  rentalBarcode?: string;
 }
 
 
@@ -317,6 +326,12 @@ const stripDraftImages = (variantList: any[]) =>
 const applyDraftToForm = () => {
   isApplyingDraft.value = true;
   const savedForm = draft.form.value || {};
+  if (props.rentalMode) {
+    rentalFee.value = savedForm.rental?.fee ?? ''
+    rentalDeposit.value = savedForm.rental?.deposit ?? '0'
+    rentalDepreciation.value = savedForm.rental?.depreciation ? { ...savedForm.rental.depreciation } : rentalDepreciationDraft()
+    clearInputs.value = !savedForm.editingProductId
+  }
 
   name.value = savedForm.name || '';
   brand.value = savedForm.brandId || '';
@@ -333,6 +348,12 @@ const applyDraftToForm = () => {
     ? 'order'
     : savedForm.deliveryType || deliveryType.value;
   variants.value = stripDraftImages(savedForm.variants || []);
+  if (props.rentalMode && savedForm.editingProductId) {
+    const staged = stagedProducts.value.find(product => product.id === savedForm.editingProductId)
+    for (const variant of variants.value) {
+      variant.images = staged?.variants?.find((entry: Variant) => entry.id === variant.id)?.images || []
+    }
+  }
 
   selectedProduct.value = {
     id: savedForm.editingProductId || uuidv4(),
@@ -423,11 +444,13 @@ const persistDraftForm = () => {
     live: live.value,
     deliveryType: effectiveDeliveryType.value,
     variants: stripDraftImages(variants.value),
+    ...(props.rentalMode ? { rental: { fee: rentalFee.value, deposit: rentalDeposit.value, depreciation: { ...rentalDepreciation.value } } } : {}),
   };
   if (!sameJson(draft.form.value, nextForm)) {
     draft.form.value = nextForm;
   }
 };
+watch([rentalFee, rentalDeposit, rentalDepreciation], () => { if (props.rentalMode) persistDraftForm() })
 
 const categoryTax = ref<any>(null)
 watch(() => category.value?.id, async (id) => {
@@ -509,6 +532,14 @@ const handleProductSelected = (product:any) => {
   productIsService.value = product.isServiceProduct === true;
   productDimensionId.value = product.dimensionId ?? null;
   variants.value = stripDraftImages(product.variants || []);
+  if (props.rentalMode) {
+    rentalFee.value = product.rental?.fee ?? ''
+    rentalDeposit.value = product.rental?.deposit ?? '0'
+    rentalDepreciation.value = product.rental?.depreciation ? { ...product.rental.depreciation } : rentalDepreciationDraft()
+    for (const variant of variants.value) {
+      variant.images = product.variants.find((entry: Variant) => entry.id === variant.id)?.images || []
+    }
+  }
   selectedProduct.value = {
     ...selectedProduct.value,
     variants: variants.value,
@@ -565,6 +596,8 @@ const snapshotProductForm = () => ({
   customFields: { ...productCustomFields.value },
   serviceConfigurationIds: [...productServiceConfigurationIds.value],
   isServiceProduct: productIsService.value,
+  ...(props.rentalMode ? { rental: { fee: rentalFee.value, deposit: rentalDeposit.value,
+    ...(rentalDepreciation.value.mode !== 'none' ? { depreciation: { ...rentalDepreciation.value } } : {}) } } : {}),
   variants: variants.value.map((variant) => ({
     ...variant,
     items: (variant.items || []).map((item) => ({ ...item })),
@@ -609,6 +642,7 @@ const buildStagedProduct = (productId: string, snap: any, catTax: any) => ({
   customFields: snap.customFields || {},
   serviceConfigurationIds: snap.serviceConfigurationIds || [],
   isServiceProduct: snap.isServiceProduct === true,
+  ...(props.rentalMode ? { rental: snap.rental } : {}),
   // display metadata for the left table + barcode labels
   category: snap.category ? { id: snap.category.id, name: snap.category.name, targetAudience: snap.category.targetAudience } : null,
   variants: (snap.variants || []).map((variant: any) => ({
@@ -653,7 +687,26 @@ const withFreshRowIds = (product: any) => ({
 
 const stagedProductsForSave = () => stagedProducts.value.map(withFreshRowIds)
 
+function rentalFormError() {
+  if (!props.rentalMode) return ''
+  if (!name.value.trim()) return 'Enter a product name.'
+  const validMoney = (value: string | number) => /^\d{1,10}(\.\d{1,2})?$/.test(String(value))
+  if (!validMoney(rentalFee.value) || !validMoney(rentalDeposit.value)) return 'Enter a rental fee and refundable deposit with up to two decimals.'
+  const decrease = rentalDepreciationDraftResult(rentalDepreciation.value, rentalFee.value)
+  if ('error' in decrease) return decrease.error
+  const quantities = variants.value.flatMap(variant => variant.items.map(item => Number(item.qty)))
+  if (!quantities.length || quantities.some(qty => !Number.isInteger(qty) || qty < 1) ||
+      quantities.reduce((sum, qty) => sum + qty, 0) > maxRentalPieces) {
+    return `Enter whole rental quantities between 1 and ${maxRentalPieces} pieces per product.`
+  }
+  if (variants.value.some(variant => variant.items.some(item => item.size !== null && !item.size.trim()))) {
+    return 'Enter a size for each size row.'
+  }
+  return ''
+}
+
 const handleAdd = async (e: Event) => {
+  if (props.rentalMode && (isLoad.value || isSave.value)) return
   isLoad.value = true
   e.preventDefault();
   try {
@@ -665,6 +718,8 @@ const handleAdd = async (e: Event) => {
       toast.add({ title: 'Please fill product category', color: 'red' });
       return;
     }
+    const rentalError = rentalFormError()
+    if (rentalError) { toast.add({ title: rentalError, color: 'red' }); return }
     for (const v of variants.value) {
       if (v.dprice > v.sprice) {
         toast.add({ title: `In variant : Discount price cannot be greater than selling price`, color: 'red' });
@@ -714,6 +769,7 @@ const handleAdd = async (e: Event) => {
 
 
 const handleEdit = async (e: Event) => {
+  if (props.rentalMode && (isLoad.value || isSave.value)) return
   e.preventDefault();
   isLoad.value = true
   try {
@@ -725,6 +781,8 @@ const handleEdit = async (e: Event) => {
       toast.add({ title: 'Please fill product category', color: 'red' });
       return;
     }
+    const rentalError = rentalFormError()
+    if (rentalError) { toast.add({ title: rentalError, color: 'red' }); return }
     for (const v of variants.value) {
       if (v.dprice > v.sprice) {
         toast.add({ title: `In variant : Discount price cannot be greater than selling price`, color: 'red' });
@@ -1292,8 +1350,34 @@ const generateBarcodes = (products: any[]) => {
   )
 }
 
+function showRentalBarcodes(products: any[], labels: { itemId: string; barcode: string; fee: number }[]) {
+  const byItem = new Map<string, typeof labels>()
+  for (const label of labels) {
+    const items = byItem.get(label.itemId) || []
+    items.push(label)
+    byItem.set(label.itemId, items)
+  }
+  barcodes.value = products.flatMap(product => product.variants.flatMap((variant: any) =>
+    variant.items.flatMap((item: any) => (byItem.get(item.id) || []).map(label => ({
+      itemId: item.id,
+      companyId: companyScope.companyId.value,
+      barcode: label.barcode,
+      rentalBarcode: label.barcode,
+      shopname: useAuth().session.value?.companyName,
+      productName: product.name,
+      brand: product.brand?.name || product.subcategory?.name || '',
+      name: variant.name || '',
+      variantName: variant.name || '',
+      code: variant.code || '',
+      size: item.size,
+      sizeLabel: variant.sizeLabel || defaultSizeLabel.value,
+      sprice: label.fee,
+    }))),
+  ))
+}
+
 const handleSave = () => {
-  if (isSave.value || selectingExisting.value || purchaseOrderLoading.value) return
+  if (isSave.value || (props.rentalMode && isLoad.value) || selectingExisting.value || purchaseOrderLoading.value) return
   if (isEditingPurchaseOrder.value && !editPurchaseOrder.value) {
     toast.add({ title: 'Load the purchase order before saving', color: 'red' })
     return
@@ -1306,6 +1390,10 @@ const handleSave = () => {
     return
   }
 
+  if (props.rentalMode) {
+    void handleSaveNoPO()
+    return
+  }
   if (isEditingPurchaseOrder.value) {
     handleSaveEditedPurchaseOrder()
     return
@@ -1353,17 +1441,23 @@ const handleSaveNoPO = async () => {
   isSave.value = true
   try {
     // Batch-create all staged products in ONE transaction (no PO).
+    const products = props.rentalMode ? JSON.parse(JSON.stringify(stagedProducts.value)) : stagedProductsForSave()
+    // The first staged product's ID survives a retry or a draft reload.
+    const rental = props.rentalMode ? { requestId: 'batch-' + products[0].id } : undefined
     const res: any = await $fetch('/api/products/save-batch', {
       method: 'POST',
-      body: { products: stagedProductsForSave() },
+      body: { products, ...(rental ? { rental } : {}) },
     })
-    await invalidateModels('Product', 'Variant', 'Item')
-    generateBarcodes(res?.products || [])
-    clearCurrentDraftForNextProducts()   // reset staged ONLY after success
+    if (props.rentalMode) {
+      showRentalBarcodes(res?.products || [], res?.rentalLabels || [])
+      clearNuxtData('rental-table:' + companyScope.companyId.value + ':units')
+    } else generateBarcodes(res?.products || [])
+    clearCurrentDraftForNextProducts()
     isOpen.value = true
-  } catch (error) {
+    await invalidateModels('Product', 'Variant', 'Item')
+  } catch (error: any) {
     console.error('Failed to save products', error)
-    toast.add({ title: 'Failed to save products', color: 'red' })
+    toast.add({ title: 'Failed to save products', description: error?.data?.statusMessage, color: 'red' })
     // keep staged products as-is so the user can retry
   } finally {
     isSave.value = false
@@ -1505,6 +1599,11 @@ const clearCurrentDraftForNextProducts = () => {
 const handleReset = () => {
 
   clearInputs.value = true
+  if (props.rentalMode) {
+    rentalFee.value = ''
+    rentalDeposit.value = '0'
+    rentalDepreciation.value = rentalDepreciationDraft()
+  }
   productServiceConfigurationIds.value = [];
   productIsService.value = route.query.serviceProduct === "true";
   productCustomFields.value = {}
@@ -1584,6 +1683,7 @@ const onDeleteDraft = (no: string) => {
   if (!no) return
   if (!confirm(`Delete Draft ${no}?`)) return
   draft.deleteDraft(no)
+  if (props.rentalMode) applyDraftToForm()
 }
 
 
@@ -1613,7 +1713,7 @@ let seededProduct = ''
 watch([draft.isReady, companyScope.companyId, editPurchaseOrderId, () => route.query.productId], async ([ready]) => {
   const id = typeof route.query.productId === 'string' ? route.query.productId : ''
   const key = `${companyScope.companyId.value}:${editPurchaseOrderId.value}:${id}`
-  if (!ready || !id || seededProduct === key) return
+  if (props.rentalMode || !ready || !id || seededProduct === key) return
   seededProduct = key
   await addExistingProduct({ id })
 }, { immediate: true })
@@ -1627,7 +1727,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
 
 <template>
     <UDashboardPanelContent>
-      <CompanyFormField toolbar />
+      <CompanyFormField v-if="!rentalMode" toolbar />
           <AddProductTopBar
             ref="addProductTopBarRef"
             @update="handleDistributorValue"
@@ -1643,6 +1743,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
             :purchase-order-no="isEditingPurchaseOrder ? editPurchaseOrder?.purchaseOrderNo : null"
             :show-purchase-info-button="isEditingPurchaseOrder"
             :force-order-delivery-type="isDistributorPurchaseOrderFlow"
+            :hide-delivery-type="rentalMode"
             :submit-loading="isSave"
           >
             <template v-if="!isEditingPurchaseOrder" #draft>
@@ -1652,6 +1753,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                   v-model="selectedDraft"
                   :options="draftProducts"
                   option-attribute="draftNo"
+                  :disabled="rentalMode && (isLoad || isSave)"
                 >
                   <template #label>
                     <span>Draft {{ currentDraftNo }}</span>
@@ -1665,6 +1767,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                         color="red"
                         variant="ghost"
                         square
+                        :disabled="rentalMode && (isLoad || isSave)"
                         @click.stop.prevent="onDeleteDraft(option.draftNo)"
                       />
                     </div>
@@ -1672,13 +1775,15 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                 </USelectMenu>
                 <UButton
                   icon="i-heroicons-plus"
-                  :disabled="draftProducts.length >= draft.MAX_DRAFTS"
+                  :disabled="draftProducts.length >= draft.MAX_DRAFTS || (rentalMode && (isLoad || isSave))"
                   @click="draft.createNewDraft"
                 />
               </div>
             </template>
             <template #product-search>
+              <UButton v-if="rentalMode" :to="returnTo" color="gray" variant="ghost" icon="i-heroicons-arrow-left">Dresses</UButton>
               <AddProductExistingProducts
+                v-else
                 :excluded-ids="unavailableProductIds"
                 :disabled="selectingExisting || isSave || purchaseOrderLoading"
                 @selected="addExistingProduct"
@@ -1697,9 +1802,9 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                         @click="handleSave"
                         color="green"
                         :loading="isSave"
-                        :disabled="isSaveDisable || selectingExisting || purchaseOrderLoading || (isEditingPurchaseOrder && !editPurchaseOrder)"
+                        :disabled="isSaveDisable || selectingExisting || purchaseOrderLoading || (isEditingPurchaseOrder && !editPurchaseOrder) || (rentalMode && (isLoad || !stagedProducts.length))"
                     >
-                        Save Order
+                        {{ rentalMode ? 'Save' : 'Save Order' }}
                     </UButton>
                 </div>
 
@@ -1712,7 +1817,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                   :settledMap="settledMap"
                   :local-only-ids="localOnlyIds"
                   :read-only-ids="selectedExistingIds"
-                  :disabled="isSave"
+                  :disabled="isSave || (rentalMode && isLoad)"
                   :poId="editPurchaseOrderId"
                   :productIds="tableProductIds"
                   :pendingProducts="pendingDraftProducts"
@@ -1726,15 +1831,16 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                         @click="handleSave"
                         :loading="isSave"
                         color="green"
-                        :disabled="isSaveDisable || selectingExisting || purchaseOrderLoading || (isEditingPurchaseOrder && !editPurchaseOrder)"
+                        :disabled="isSaveDisable || selectingExisting || purchaseOrderLoading || (isEditingPurchaseOrder && !editPurchaseOrder) || (rentalMode && (isLoad || !stagedProducts.length))"
                     >
-                        Save Order
+                        {{ rentalMode ? 'Save' : 'Save Order' }}
                     </UButton>
                 </div>
             </div>
             
 
-            <div ref="formPaneRef" class=" md:flex md:flex-col md:w-1/2" @keydown.capture="onFormKeydown">
+            <div ref="formPaneRef" class=" md:flex md:flex-col md:w-1/2"
+              :inert="rentalMode && (isLoad || isSave) || undefined" @keydown.capture="onFormKeydown">
               <div class="flex flex-row">
               <div>
               <div v-if="clearInputs" class="mx-3 mt-3">
@@ -1766,6 +1872,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                 <UPageCard class="m-3" id="Create">
                     <AddProductCreate 
                         ref="createRef"
+                        :rental-mode="rentalMode"
                         :editName="selectedProduct?.name"
                         :editBrand="selectedProduct?.brandId"
                         :editDescription="selectedProduct?.description"
@@ -1779,6 +1886,18 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
           :editIsServiceProduct="selectedProduct?.isServiceProduct ?? (route.query.serviceProduct === 'true')"
                         @update="createValue" />
                 </UPageCard>
+                <UPageCard v-if="rentalMode" class="m-3">
+                  <h2 class="mb-4 text-xl">Rental details</h2>
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <UFormGroup label="Default rental fee" required>
+                      <UInput v-model="rentalFee" type="number" min="0" step="0.01" />
+                    </UFormGroup>
+                    <UFormGroup label="Default refundable deposit" required>
+                      <UInput v-model="rentalDeposit" type="number" min="0" step="0.01" />
+                    </UFormGroup>
+                  </div>
+                  <RentalDepreciationFields v-model="rentalDepreciation" :fee="rentalFee" class="mt-4" />
+                </UPageCard>
 
                 <!-- <UPageCard class="m-3" id="Variants">
                     <AddProductVariants quantity-label="Initial quantity" @update="variantValue" />
@@ -1791,7 +1910,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                       <div class="text-xl mb-4">Variant {{index+1}}</div>
                      
                       <UButton
-                       v-if="variantInputs?.button"
+                       v-if="variantInputs?.button || (rentalMode && variants.length > 1)"
                         @click="removeVariant(index)"
                         variant="outline"
                         color="red"
@@ -1799,7 +1918,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                       </UButton>
                     </div>
                     <hr class="h-px my-4 bg-gray-200 border-0 dark:bg-gray-700" />
-                    <AddProductVariants quantity-label="Initial quantity"
+                    <AddProductVariants :quantity-label="rentalMode ? 'Rental quantity' : 'Initial quantity'" :rental-mode="rentalMode"
                       ref="variantRef"
                       :id="variant.id"
                       :editName="variant.name" 
@@ -1822,7 +1941,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                       :index="index" 
                       :categoryName="category.name"
                       :targetAudience="category.targetAudience"
-                      :productId="selectedProduct?.id"
+                      :productId="rentalMode ? undefined : selectedProduct?.id"
                       :updatedAt= "selectedProduct?.updatedAt"
                       @update="fileValue"
                     />
@@ -1830,7 +1949,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
                   </div>
 
                 <UButton
-                    v-if="variantInputs?.button"
+                    v-if="variantInputs?.button || rentalMode"
                     @click="addVariant"
                     color="green"
                     block

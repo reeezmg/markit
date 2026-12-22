@@ -140,11 +140,11 @@ async function remove(row: FeedbackRow) {
   if (form.id === row.id) resetForm()
 }
 
-const rowActions = (row: FeedbackRow) => [
+const rowActions = (row: FeedbackRow) => canStorefront('storefront.feedback.edit') ? [
   [{ label: 'Edit', icon: 'i-heroicons-pencil-square-20-solid', click: () => edit(row) }],
   [{ label: row.status ? 'Hide' : 'Show', icon: row.status ? 'i-heroicons-eye-slash-20-solid' : 'i-heroicons-eye-20-solid', click: () => toggle(row) }],
   [{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => remove(row) }],
-]
+] : []
 
 // ── Table: search + sort + client-side pagination ─────────────────────────────
 const columns = [
@@ -188,6 +188,7 @@ const pageTo = computed(() => Math.min(page.value * parseInt(pageCount.value), p
 watch([search, pageCount], () => { page.value = 1 })
 
 onMounted(resetForm)
+const canStorefront = await useStaffPermission('storefront', true)
 </script>
 
 <template>
@@ -210,7 +211,7 @@ onMounted(resetForm)
           </div>
           <div class="flex items-center gap-3 flex-wrap">
             <UInput v-model="search" icon="i-heroicons-magnifying-glass-20-solid" placeholder="Search..." size="sm" class="w-full sm:w-48" />
-            <UButton icon="i-heroicons-plus" size="sm" color="primary" label="New feedback" @click="openNew" />
+            <UButton v-if="canStorefront('storefront.feedback.edit')" icon="i-heroicons-plus" size="sm" color="primary" label="New feedback" @click="openNew" />
           </div>
         </div>
       </template>
@@ -256,7 +257,7 @@ onMounted(resetForm)
           />
         </template>
         <template #actions-data="{ row }">
-          <UDropdown :items="rowActions(row)">
+          <UDropdown v-if="canStorefront('storefront.feedback.edit')" :items="rowActions(row)">
             <UButton color="gray" variant="ghost" icon="i-heroicons-ellipsis-horizontal-20-solid" />
           </UDropdown>
         </template>
@@ -325,7 +326,7 @@ onMounted(resetForm)
         <template #footer>
           <div class="flex justify-end gap-2">
             <UButton color="gray" variant="ghost" label="Cancel" @click="closeForm" />
-            <UButton :loading="isSaving" icon="i-heroicons-check" :label="editing ? 'Save changes' : 'Create feedback'" @click="save" />
+            <UButton v-if="canStorefront('storefront.feedback.edit')" :loading="isSaving" icon="i-heroicons-check" :label="editing ? 'Save changes' : 'Create feedback'" @click="save" />
           </div>
         </template>
       </UCard>

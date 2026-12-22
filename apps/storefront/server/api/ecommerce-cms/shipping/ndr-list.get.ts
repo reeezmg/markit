@@ -1,7 +1,9 @@
-import { defineEventHandler, getQuery, createError } from 'h3'
+import { defineEventHandler, getQuery } from 'h3'
 import { pool } from '~/server/db'
 import { runShippingOperation } from '~/server/utils/shipping'
 import { isNdrException, ndrVerdict, type NdrState } from '~/apps/storefront/features/order/shared/utils/ndr'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 
 /**
  * Every shipment with a delivery exception, sorted into the three buckets the
@@ -26,9 +28,8 @@ import { isNdrException, ndrVerdict, type NdrState } from '~/apps/storefront/fea
 const SETTLED = ['DELIVERED', 'CANCELLED', 'RTO_DELIVERED', 'RETURNED']
 
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewDeliveryExceptions')
 
   // A parcel that failed months ago is not something anyone is still resolving;
   // the window keeps the carrier calls (50 waybills each) proportionate.

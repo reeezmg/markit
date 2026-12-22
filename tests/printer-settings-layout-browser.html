@@ -23,6 +23,7 @@ const customLabel = defaultTemplate('label');
 let designs = { ...emptyPrintSettings(), labelId: STANDARD_LABEL_ID, templates: [customLabel] };
 let courierSize = '4R';
 const fetch = async (url, options) => {
+  if (url === '/api/erp-sales-access') return {companyId:'fixture',access:{actions:['managePrinterSettings']}};
   if (url === '/api/ecommerce-cms/shipping/label-size') {
     if (options?.method === 'POST') courierSize = options.body.size;
     return { size: courierSize };

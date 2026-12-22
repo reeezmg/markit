@@ -4,6 +4,9 @@ export const accountantSections = [
     ['money', 'Receive / Pay money'], ['account-transactions', 'Account transactions'], ['account-transfers', 'Transfers'], ['opening-balances', 'Opening balances'], ['bulk-updates', 'Bulk updates'],
     ['ecommerce', 'Ecommerce accounting'],
   ] },
+  { id: 'party-accounts', label: 'Party accounts', icon: 'i-heroicons-user-group', standalone: true, links: [
+    ['party-accounts', 'Party accounts'],
+  ] },
   { id: 'journals', label: 'Journals', icon: 'i-heroicons-document-text', links: [
     ['manual-journals', 'Manual journals'], ['journal-templates', 'Journal templates'], ['recurring-journals', 'Recurring journals'],
     ['reverse-journals', 'Reverse journals'], ['journal-credits', 'Journal credits'], ['thirteenth-month', 'Year-end adjustments'],

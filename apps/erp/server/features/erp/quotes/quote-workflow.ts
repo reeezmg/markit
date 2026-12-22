@@ -5,6 +5,7 @@ import { readQuotePreferences } from './quote-preferences'
 import { createBillSource } from '../billing/create-bill-source'
 import { saveSourceRequest } from '../../../../../../server/utils/source-save-request'
 import { quoteLineAmount, quoteTotals } from '../../../../features/erp/quotes/shared/utils/erp-quote'
+import { assertSalesActions, type SalesGrant } from '../billing/sales-access'
 
 export async function patchQuoteWorkflow(db: any, companyId: string, id: string, workflow: any) {
   await db.query(`INSERT INTO quote_custom_field_values(id,quote_id,company_id,field_values)
@@ -37,7 +38,7 @@ export function quoteInvoiceEntries(quote: any): any[] {
 }
 
 /** Company and quote must already be locked, in that order. One quote produces at most one bill. */
-export async function convertAcceptedQuote(db: any, companyId: string, id: string, actor: string, forceIssue = false) {
+export async function convertAcceptedQuote(db: any, companyId: string, id: string, actor: string, forceIssue = false, grant?: SalesGrant) {
   const quote = await readQuote(db, companyId, id)
   const preferences = await readQuotePreferences(db, companyId)
   const retainedText = { notes: preferences.retainCustomerNotes ? quote.notes : '',
@@ -46,6 +47,11 @@ export async function convertAcceptedQuote(db: any, companyId: string, id: strin
   if (quote.status !== 'ACCEPTED' || workflow.invoiceId) return workflow
   const mode = forceIssue ? 'issue' : preferences.conversion
   if (mode === 'none') return workflow
+  if (grant) {
+    if (mode === 'draft') assertSalesActions(grant, 'convertQuotes')
+    else assertSalesActions(grant, 'issueInvoice')
+    if (mode === 'email') assertSalesActions(grant, 'shareQuotes')
+  }
   await db.query('SAVEPOINT quote_conversion')
   try {
     if (mode === 'draft') {

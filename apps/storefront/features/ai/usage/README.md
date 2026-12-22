@@ -30,7 +30,7 @@ _No static references found._
 
 | File | Used by pages |
 |---|---|
-| [apps/erp/features/erp/billing/shared/utils/billing-units.ts](<../../../../erp/features/erp/billing/shared/utils/billing-units.ts>) | 153 |
+| [apps/erp/features/erp/billing/shared/utils/billing-units.ts](<../../../../erp/features/erp/billing/shared/utils/billing-units.ts>) | 168 |
 | [apps/storefront/server/features/ai/shared/aiProviders.ts](<../../../server/features/ai/shared/aiProviders.ts>) | 3 |
 | [apps/storefront/server/features/ai/shared/aiUsage.ts](<../../../server/features/ai/shared/aiUsage.ts>) | 2 |
 | [apps/storefront/server/features/storefront/editor/awsStorefront.ts](<../../../server/features/storefront/editor/awsStorefront.ts>) | 2 |
@@ -38,9 +38,9 @@ _No static references found._
 | [apps/storefront/server/features/storefront/editor/storefrontSource.ts](<../../../server/features/storefront/editor/storefrontSource.ts>) | 2 |
 | [apps/storefront/server/features/storefront/editor/storefrontTransport.ts](<../../../server/features/storefront/editor/storefrontTransport.ts>) | 2 |
 | [apps/storefront/server/features/storefront/editor/vercelStorefront.ts](<../../../server/features/storefront/editor/vercelStorefront.ts>) | 2 |
-| [auth/server/utils/chunked-session.ts](<../../../../../auth/server/utils/chunked-session.ts>) | 153 |
-| [auth/server/utils/session.ts](<../../../../../auth/server/utils/session.ts>) | 153 |
-| [server/db.ts](<../../../../../server/db.ts>) | 151 |
+| [auth/server/utils/chunked-session.ts](<../../../../../auth/server/utils/chunked-session.ts>) | 168 |
+| [auth/server/utils/session.ts](<../../../../../auth/server/utils/session.ts>) | 168 |
+| [server/db.ts](<../../../../../server/db.ts>) | 166 |
 | [server/utils/schemaReadiness.ts](<../../../../../server/utils/schemaReadiness.ts>) | 8 |
 
 These are static source relationships, including shared code. They are not a list of permissions or a complete API contract. Consult the owning architecture topic and the handler for authorization, inputs and outputs.

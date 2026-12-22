@@ -1,5 +1,8 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
 import { cancelBillServices } from '../../features/after-sales/shared/after-sales-lifecycle'
 import { applyBillStock } from '~/apps/erp/server/features/erp/billing/bill-stock'
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
 import { assertNoBillReceipts } from '~/apps/erp/server/features/erp/billing/bill-receipts'
@@ -16,6 +19,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const owner = await getReadCompanyId(event, companyId)
+  const { grant } = await requireSalesBill(event, [owner], billId, 'deleteBill')
   const client = await pool.connect()
 
   try {
@@ -23,7 +28,7 @@ export default defineEventHandler(async (event) => {
 
     const billRes = await client.query(
       `
-      SELECT id, client_id, bill_points, redeemed_points, credit_user_id
+      SELECT id, invoice_number, client_id, bill_points, redeemed_points, credit_user_id
       FROM bills
       WHERE id = $1
         AND company_id = $2
@@ -42,6 +47,8 @@ export default defineEventHandler(async (event) => {
     }
 
     await assertNoBillReceipts(client, companyId, billId)
+    await setStockMovementContext(client, { kind: 'sale_cancel', id: billId, actorId: grant.userId,
+      reference: billRes.rows[0].invoice_number != null ? `Bill ${billRes.rows[0].invoice_number}` : undefined })
     await applyBillStock(client, billId, companyId, false)
 
     // Reverse client points contribution

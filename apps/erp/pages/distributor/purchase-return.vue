@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 const { invalidateModels } = useModelCache();
 
@@ -299,10 +301,10 @@ const handleDownloadExcel = async () => {
 // ─── Row actions ──────────────────────────────────────────────────────────────
 const rowAction = (row: any) => [
   [
-    { label: 'Edit',         icon: 'i-heroicons-pencil-square-20-solid', click: () => router.push(`/distributor/edit-purchase-return/${row.id}`) },
-    { label: 'Download PDF', icon: 'i-heroicons-document-text',          click: () => downloadPdf(row.id, row.returnNo, row.companyId) },
+    { label: 'Edit', disabled: !allows('editPurchaseReturns', row.companyId),         icon: 'i-heroicons-pencil-square-20-solid', click: () => router.push(`/distributor/edit-purchase-return/${row.id}`) },
+    { label: 'Download PDF', disabled: !allows('exportPurchasing', row.companyId), icon: 'i-heroicons-document-text',          click: () => downloadPdf(row.id, row.returnNo, row.companyId) },
   ],
-  [{ label: 'Delete', icon: 'i-heroicons-trash-20-solid', click: () => confirmDelete(row) }],
+  [{ label: 'Delete', disabled: !allows('deletePurchaseReturns', row.companyId), icon: 'i-heroicons-trash-20-solid', click: () => confirmDelete(row) }],
 ]
 
 // ─── localStorage state ───────────────────────────────────────────────────────
@@ -399,7 +401,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
             icon="i-heroicons-plus"
             size="sm"
             color="primary"
-            label="New Return"
+            v-if="allows('editPurchaseReturns')" label="New Return"
             @click="router.push('/distributor/add-purchase-return')"
           />
         </div>

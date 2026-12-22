@@ -20,7 +20,7 @@ let history=[],commits=0,lostResponse=false,staleReview=false,ready=true,delaySe
 const calls=[];
 const request=async(url,options={})=>{
  calls.push({url,...JSON.parse(JSON.stringify(options))});
- if(url==='/api/stock-transfers'&&options.method!=='POST')return {companies,ready,history,headOfficeId:'head',draftKey:'fixture:admin'};
+ if(url==='/api/stock-transfers'&&options.method!=='POST')return {companies,ready,history,transferCompanyIds:companies.map(company=>company.id),headOfficeId:'head',draftKey:'fixture:admin'};
  if(url.endsWith('/stock')){
    if(delaySearch)await new Promise(r=>setTimeout(r,300));
    const barcode=options.query.barcode;

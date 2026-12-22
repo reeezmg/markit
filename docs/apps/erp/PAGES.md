@@ -67,6 +67,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | `/products/edit/:id` | [apps/erp/pages/products/edit/[id].vue](<../../../apps/erp/pages/products/edit/[id].vue>) | [products/edit/[id]](<../../../apps/erp/features/products/edit/[id]/README.md>) | Screen / redirect |
 | `/products` | [apps/erp/pages/products/index.vue](<../../../apps/erp/pages/products/index.vue>) | [products/index](<../../../apps/erp/features/products/index/README.md>) | Screen / redirect |
 | `/products/purchase` | [apps/erp/pages/products/purchase.vue](<../../../apps/erp/pages/products/purchase.vue>) | [products/purchase](<../../../apps/erp/features/products/purchase/README.md>) | Screen / redirect |
+| `/products/stock-adjustment` | [apps/erp/pages/products/stock-adjustment.vue](<../../../apps/erp/pages/products/stock-adjustment.vue>) | [products/stock-adjustment](<../../../apps/erp/features/products/stock-adjustment/README.md>) | Screen / redirect |
 | `/products/stocks` | [apps/erp/pages/products/stocks/index.vue](<../../../apps/erp/pages/products/stocks/index.vue>) | [products/stocks/index](<../../../apps/erp/features/products/stocks/index/README.md>) | Screen / redirect |
 | `/products/transfers` | [apps/erp/pages/products/transfers.vue](<../../../apps/erp/pages/products/transfers.vue>) | [products/transfers](<../../../apps/erp/features/products/transfers/README.md>) | Screen / redirect |
 | `/quote/:token` | [apps/erp/pages/quote/[token].vue](<../../../apps/erp/pages/quote/[token].vue>) | [quote/[token]](<../../../apps/erp/features/quote/[token]/README.md>) | Screen / redirect |
@@ -117,6 +118,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | GET | `/api/bill/findManyClient` | [apps/erp/server/api/bill/findManyClient.get.ts](<../../../apps/erp/server/api/bill/findManyClient.get.ts>) |
 | GET | `/api/bill/findManyCoupon` | [apps/erp/server/api/bill/findManyCoupon.get.ts](<../../../apps/erp/server/api/bill/findManyCoupon.get.ts>) |
 | GET | `/api/bill/findUniqueClient` | [apps/erp/server/api/bill/findUniqueClient.get.ts](<../../../apps/erp/server/api/bill/findUniqueClient.get.ts>) |
+| GET | `/api/bill/offline-catalog` | [apps/erp/server/api/bill/offline-catalog.get.ts](<../../../apps/erp/server/api/bill/offline-catalog.get.ts>) |
 | POST | `/api/bill/offline` | [apps/erp/server/api/bill/offline.post.ts](<../../../apps/erp/server/api/bill/offline.post.ts>) |
 | POST | `/api/bill/redeemClientPoints` | [apps/erp/server/api/bill/redeemClientPoints.post.ts](<../../../apps/erp/server/api/bill/redeemClientPoints.post.ts>) |
 | GET | `/api/bill/searchItems` | [apps/erp/server/api/bill/searchItems.get.ts](<../../../apps/erp/server/api/bill/searchItems.get.ts>) |
@@ -169,6 +171,10 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | GET | `/api/downloads/purchase-orders.excel` | [apps/erp/server/api/downloads/purchase-orders.excel.get.ts](<../../../apps/erp/server/api/downloads/purchase-orders.excel.get.ts>) |
 | GET | `/api/downloads/purchase-orders.pdf` | [apps/erp/server/api/downloads/purchase-orders.pdf.get.ts](<../../../apps/erp/server/api/downloads/purchase-orders.pdf.get.ts>) |
 | GET | `/api/downloads/purchase-return.pdf` | [apps/erp/server/api/downloads/purchase-return.pdf.get.ts](<../../../apps/erp/server/api/downloads/purchase-return.pdf.get.ts>) |
+| GET | `/api/erp-sales-access` | [apps/erp/server/api/erp-sales-access/index.get.ts](<../../../apps/erp/server/api/erp-sales-access/index.get.ts>) |
+| PUT | `/api/erp-sales-access` | [apps/erp/server/api/erp-sales-access/index.put.ts](<../../../apps/erp/server/api/erp-sales-access/index.put.ts>) |
+| GET | `/api/erp/record-history` | [apps/erp/server/api/erp/record-history.get.ts](<../../../apps/erp/server/api/erp/record-history.get.ts>) |
+| GET | `/api/erp/stock-history` | [apps/erp/server/api/erp/stock-history.get.ts](<../../../apps/erp/server/api/erp/stock-history.get.ts>) |
 | GET | `/api/expenses/next-number` | [apps/erp/server/api/expenses/next-number.get.ts](<../../../apps/erp/server/api/expenses/next-number.get.ts>) |
 | GET | `/api/gettax` | [apps/erp/server/api/gettax.get.ts](<../../../apps/erp/server/api/gettax.get.ts>) |
 | POST | `/api/item` | [apps/erp/server/api/item.post.ts](<../../../apps/erp/server/api/item.post.ts>) |
@@ -248,6 +254,8 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | POST | `/api/sales-orders` | [apps/erp/server/api/sales-orders/index.post.ts](<../../../apps/erp/server/api/sales-orders/index.post.ts>) |
 | GET | `/api/sales-orders/preferences` | [apps/erp/server/api/sales-orders/preferences.get.ts](<../../../apps/erp/server/api/sales-orders/preferences.get.ts>) |
 | PUT | `/api/sales-orders/preferences` | [apps/erp/server/api/sales-orders/preferences.put.ts](<../../../apps/erp/server/api/sales-orders/preferences.put.ts>) |
+| GET | `/api/stock-adjustments` | [apps/erp/server/api/stock-adjustments/index.get.ts](<../../../apps/erp/server/api/stock-adjustments/index.get.ts>) |
+| POST | `/api/stock-adjustments` | [apps/erp/server/api/stock-adjustments/index.post.ts](<../../../apps/erp/server/api/stock-adjustments/index.post.ts>) |
 | POST | `/api/stock-aggregate` | [apps/erp/server/api/stock-aggregate.post.ts](<../../../apps/erp/server/api/stock-aggregate.post.ts>) |
 | GET | `/api/stock-transfers` | [apps/erp/server/api/stock-transfers/index.get.ts](<../../../apps/erp/server/api/stock-transfers/index.get.ts>) |
 | POST | `/api/stock-transfers` | [apps/erp/server/api/stock-transfers/index.post.ts](<../../../apps/erp/server/api/stock-transfers/index.post.ts>) |

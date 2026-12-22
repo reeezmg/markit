@@ -1,10 +1,12 @@
+import { assertSalesActions, requireSalesBill } from '../../features/erp/billing/sales-access'
 import { requireBillAmounts, requireBillEdit } from '../../features/erp/billing/bill-policy'
 import { reconcileBillServices, returnBillServices, afterSalesAvailable } from '../../features/after-sales/shared/after-sales-lifecycle'
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { setDocumentStatusContext } from '~/server/utils/document-status-context'
+import { setStockMovementContext } from '~/server/utils/stock-movement-context'
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import crypto from 'crypto'
-import { createError } from 'h3'
+import { createError, defineEventHandler, readBody } from 'h3'
 import { pool } from '~/server/db'
 import { billAdjustmentValue } from '../../../features/erp/billing/shared/utils/bill-adjustments'
 import { billCreditCents, preserveCreditTender } from '~/apps/erp/features/erp/billing/shared/utils/bill-credit'
@@ -23,6 +25,11 @@ function toNumber(value: unknown) {
 
 function toJson(value: unknown) {
   return value == null ? null : JSON.stringify(value)
+}
+
+function splitAllocation(parts: unknown) {
+  if (!Array.isArray(parts)) return ''
+  return parts.map(part => `${String(part?.method ?? '')}:${Math.round(toNumber(part?.amount) * 100)}`).sort().join(',')
 }
 
 async function applyPointsDelta(
@@ -81,6 +88,8 @@ export default defineEventHandler(async (event) => {
     billData,
   } = body || {}
 
+  if (typeof billData?.id !== 'string') throw createError({ statusCode: 400, statusMessage: 'Select a bill to edit.' })
+  const { grant } = await requireSalesBill(event, [requestSession.data.companyId], billData.id, 'editBill')
   const client = await pool.connect()
 
   try {
@@ -103,7 +112,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const existingBill = billResult.rows[0]
-    const policy = await requireBillEdit(client, existingBill.company_id, requestSession.data.role, existingBill.id)
+    if (Number(billData.couponValue ?? 0) !== Number(existingBill.coupon_value ?? 0)) assertSalesActions(grant, 'applyCoupons')
+    const policy = await requireBillEdit(client, existingBill.company_id, grant.role, existingBill.id)
     requireBillAmounts(policy, { ...billData, adjustment: billData.adjustment ?? existingBill.adjustment }, items)
     let savedNotes
     let savedAdjustment: number | null = null
@@ -125,7 +135,21 @@ export default defineEventHandler(async (event) => {
     catch(e:any) { throw createError({statusCode:409,statusMessage:e.message}) }
     const nextCredit = billCreditCents(billData)
     if (billCreditCents(existingBill) > 0 && nextCredit <= 0) throw createError({statusCode:409,statusMessage:'Use a dated receipt to settle credit instead of changing the original payment method'})
-    if (nextCredit > 0) billData.paymentStatus = 'PENDING'
+    if (nextCredit > 0 && billCreditCents(existingBill) === 0 && !grant.actions.includes('sellOnCredit')) {
+      throw createError({ statusCode: 403, statusMessage: 'Your Sales access does not allow selling on credit.' })
+    }
+    if ((nextCredit > 0) !== (billCreditCents(existingBill) > 0) ||
+        (billData.paymentStatus && billData.paymentStatus !== existingBill.payment_status)) {
+      throw createError({statusCode:409,statusMessage:'Use the payment actions to collect or remove a payment.'})
+    }
+    billData.paymentStatus = existingBill.payment_status
+    if ((billData.paymentMethod || 'Cash') !== existingBill.payment_method ||
+        (billData.paymentStatus || 'PAID') !== existingBill.payment_status ||
+        splitAllocation(billData.splitPayments) !== splitAllocation(existingBill.split_payments) ||
+        (billData.accountId || null) !== (existingBill.account_id ?? null) ||
+        (billData.creditUserId || null) !== (existingBill.credit_user_id ?? null)) {
+      assertSalesActions(grant, 'correctPayment')
+    }
     await assertNoBillReceipts(client, existingBill.company_id, billData.id)
     if (existingBill.deleted) {
       throw createError({ statusCode: 409, statusMessage: 'Restore the deleted bill before editing it' })
@@ -241,6 +265,23 @@ export default defineEventHandler(async (event) => {
       for (const row of oldEntriesRes.rows) {
         oldEntryMap.set(row.id, { qty: row.qty, return: row.return, item_id: row.item_id })
       }
+    }
+
+    if (!grant.actions.includes('adjustBill') && savedAdjustment !== null && savedAdjustment !== Number(existingBill.adjustment ?? 0)) {
+      throw createError({ statusCode: 403, statusMessage: 'Your Sales access does not allow bill adjustments.' })
+    }
+    if (!grant.actions.includes('processReturn')) {
+      const changesReturn = itemsWithId.some((item: any) => {
+        const old = oldEntryMap.get(item.entryId)
+        return Boolean(old?.return || item.return) && (
+          Boolean(old?.return) !== Boolean(item.return) || old?.item_id !== (item.id?.trim() || null) ||
+          Number(old?.qty) !== Number(item.qty || 1)
+        )
+      }) || itemsWithoutId.some((item: any) => item.return) ||
+        removedIds.some((id: string) => oldEntryMap.get(id)?.return) ||
+        Number(existingBill.return_amt ?? 0) !== Number(billData.returnAmt ?? 0) ||
+        Boolean(body.returnedServiceUnitIds?.length)
+      if (changesReturn) throw createError({ statusCode: 403, statusMessage: 'Your Sales access does not allow item returns.' })
     }
 
     // Accumulate every stock delta (edits reverse old + apply new, new rows,
@@ -398,6 +439,8 @@ export default defineEventHandler(async (event) => {
 
     // Apply all accumulated stock deltas in ONE bulk UPDATE
     if (stockDeltas.size) {
+      await setStockMovementContext(client, { kind: 'sale_edit', id: billData.id, actorId: grant.userId,
+        reference: existingBill.invoice_number != null ? `Bill ${existingBill.invoice_number}` : undefined })
       const ids: string[] = []
       const soldDeltas: number[] = []
       const qtyDeltas: number[] = []
@@ -466,6 +509,9 @@ export default defineEventHandler(async (event) => {
         existingCouponUsage.coupon_id !== nextCouponId ||
         existingCouponUsage.client_id !== resolvedClientId)
 
+    if (shouldRemoveExistingCoupon || (nextCouponId && !existingCouponUsage)) {
+      assertSalesActions(grant, 'applyCoupons')
+    }
     if (shouldRemoveExistingCoupon) {
       if (existingCouponUsage.audience_type === 'GENERATE' && existingCouponUsage.client_id) {
         const restoreRes = await client.query(

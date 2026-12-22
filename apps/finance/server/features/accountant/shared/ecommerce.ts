@@ -83,7 +83,8 @@ ecommerceAccountingRouter.get('/orders/:id', async (req, res) => res.json(await 
 
 const money = z.coerce.number().finite().nonnegative().max(1e12).refine(n => Math.abs(n * 100 - Math.round(n * 100)) < 0.00001, 'Use at most two decimal places');
 const eventSchema = z.object({
-  requestId: z.string().uuid(), action: z.enum(['SETTLEMENT', 'REFUND', 'COST', 'COST_PAYMENT', 'CHARGE', 'RECEIPT', 'RETURN']),
+  requestId: z.string().uuid(), action: z.enum(['SETTLEMENT', 'REFUND', 'COST', 'COST_PAYMENT', 'CHARGE', 'RECEIPT', 'RECEIPT_REVERSAL', 'PAYMENT_REVERSAL', 'RETURN']),
+  receiptKey: z.string().max(100).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), amount: money.default(0), fee: money.default(0), tax: money.default(0),
   funding: z.enum(['codClearing', 'gatewayClearing', 'cash', 'bank', 'expensePayable']).default('gatewayClearing'),
   category: z.enum(['shippingExpense', 'gatewayExpense', 'sales', 'deliveryIncome', 'codIncome']).default('shippingExpense'),
@@ -93,17 +94,20 @@ const eventSchema = z.object({
   refundDelivery: z.boolean().default(false), refundCod: z.boolean().default(false),
 });
 const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const reversibleOutgoingPayments = ['REFUND', 'COST_PAYMENT', 'SETTLEMENT'];
 ecommerceAccountingRouter.post('/orders/:id/events', async (req, res) => {
   const b = eventSchema.parse(req.body), { db, companyId, userId } = context();
   const day = new Date(`${b.date}T00:00:00Z`);
   if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== b.date) throw badRequest('Invalid date');
+  if (['RECEIPT', 'RECEIPT_REVERSAL', 'PAYMENT_REVERSAL'].includes(b.action) && b.date > new Date(Date.now() + 19_800_000).toISOString().slice(0, 10)) throw badRequest('Payment date cannot be in the future');
   const key = `ecommerce-event:${b.requestId}`, canonical = JSON.stringify({ orderId: req.params.id, ...b });
   const [prior] = await db.$queryRawUnsafe('SELECT * FROM accountant_v2_erp_sources WHERE company_id=$1 AND source_key=$2', companyId, key);
   if (prior) {
     if (prior.signature?.metadata?.request !== canonical) throw badRequest('Request ID already belongs to a different entry');
     res.json({ journalId: prior.journal_id, reused: true }); return;
   }
-  const s = await state(req.params.id), maps = { ...s.sale.accounts }, balance = s.balances;
+  const s = await state(req.params.id), balance = s.balances;
+  let maps = { ...s.sale.accounts };
   const [last] = await db.$queryRawUnsafe(`SELECT max(j.journal_date)::date::text AS date FROM accountant_v2_manual_journals j
     JOIN accountant_v2_manual_journal_lines l ON l.journal_id=j.id AND l.company_id=j.company_id
     WHERE j.company_id=$1 AND l.source_parties->'ecommerceOrder'->>'id'=$2 AND j.status='PUBLISHED' AND j.deleted_at IS NULL`, companyId, req.params.id);
@@ -118,7 +122,37 @@ ecommerceAccountingRouter.post('/orders/:id/events', async (req, res) => {
   const lines: { role: string; amount: number }[] = [];
   const add = (role: string, amount: number) => { if (round(amount)) lines.push({ role, amount: round(amount) }); };
   let extra: any = {};
-  if (b.action === 'RETURN') {
+  if (b.action === 'RECEIPT_REVERSAL' || b.action === 'PAYMENT_REVERSAL') {
+    const customerReceipt = b.action === 'RECEIPT_REVERSAL';
+    if (customerReceipt) {
+      const [ready] = await db.$queryRawUnsafe(`SELECT strpos(pg_get_functiondef(
+        to_regprocedure('accountant_v2_sync_ecommerce(text,text,boolean)')),'net-ecommerce-receipts-v1')>0 AS ready`);
+      if (!ready?.ready) throw badRequest('Ecommerce receipt reversal posting has not been configured for this database.');
+      if (!['PENDING', 'PAID'].includes(s.order.payment_status) || ['CANCELLED', 'CANCELED', 'RETURNED'].includes(s.order.status)) {
+        throw badRequest('Only active orders can reopen a customer balance.');
+      }
+    }
+    const eligible = customerReceipt ? ['RECEIPT'] : reversibleOutgoingPayments;
+    const payment = s.events.find((event: any) => event.source_key === b.receiptKey && event.journal_id && eligible.includes(event.signature.metadata.action));
+    if (!payment || s.events.some((event: any) => (event.signature.metadata.reversedEvent ?? event.signature.metadata.reversedReceipt) === b.receiptKey)) {
+      throw badRequest('Select an active payment.');
+    }
+    const originalLines: { role: string; amount: number }[] = payment.signature.lines;
+    if (!originalLines?.length) throw badRequest('Review the original payment before removing it.');
+    if (customerReceipt) {
+      const deposit = originalLines.find(line => Number(line.amount) > 0);
+      if (!deposit || originalLines.length !== 2 || !originalLines.some(line => line.role === 'receivable' && Number(line.amount) === -Number(deposit.amount))) {
+        throw badRequest('Review this receipt with Accounting before removing it.');
+      }
+      if (['codClearing', 'gatewayClearing'].includes(deposit.role) && Number(deposit.amount) > round(balance[deposit.role] || 0)) {
+        throw badRequest('This receipt has already been settled or spent from the clearing account.');
+      }
+      extra.receiptAmount = -Number(deposit.amount);
+    }
+    maps = payment.signature.accounts;
+    for (const line of originalLines) add(line.role, -Number(line.amount));
+    Object.assign(extra, { reversedEvent: payment.source_key, receiptParties: payment.signature.metadata.parties });
+  } else if (b.action === 'RETURN') {
     if (!['DELIVERED','RETURNED'].includes(s.order.status)) throw badRequest('Receive returns only for a delivered order');
     let plan;
     try { plan = planEcommerceReturn(s.sale.signature.metadata, s.events.map((e: any) => e.signature.metadata), b); }
@@ -157,6 +191,7 @@ ecommerceAccountingRouter.post('/orders/:id/events', async (req, res) => {
       if (['CANCELLED','CANCELED'].includes(s.order.status)) throw badRequest('Cannot add charges to a cancelled order');
       add('receivable', b.amount); add(b.category, -(b.amount - b.tax)); add('outputTax', -b.tax);
     } else {
+      if (['CANCELLED', 'CANCELED', 'RETURNED'].includes(s.order.status)) throw badRequest('Only active orders can receive customer payments.');
       if (b.funding === 'expensePayable' || b.amount > round(balance.receivable || 0)) throw badRequest('Receipt exceeds the customer amount due');
       add(b.funding, b.amount); add('receivable', -b.amount);
       extra.receiptAmount = b.amount;
@@ -165,9 +200,32 @@ ecommerceAccountingRouter.post('/orders/:id/events', async (req, res) => {
   }
   await db.$queryRawUnsafe("SELECT set_config('app.status_actor',$1,true)", `user:${userId}`);
   await db.$queryRawUnsafe("SELECT set_config('app.ecommerce_event_date',$1,true)", b.date);
+  const parties = { ...(extra.receiptParties || s.sale.signature.metadata.parties) };
+  delete extra.receiptParties;
+  if (['COST', 'COST_PAYMENT', 'SETTLEMENT'].includes(b.action)) {
+    delete parties.client;
+    delete parties.creditAccount;
+  }
   await db.$queryRawUnsafe('SELECT accountant_v2_post_ecommerce($1,$2,$3::timestamp,$4::jsonb,$5::jsonb,$6::jsonb)', companyId, key, b.date,
-    JSON.stringify(lines), JSON.stringify(maps), JSON.stringify({ ...extra, orderId: req.params.id, action: b.action, reference: b.reference, note: b.note, request: canonical, parties: s.sale.signature.metadata.parties }));
-  if (b.action === 'RECEIPT' && round(balance.receivable) === b.amount && s.order.payment_status === 'PENDING') {
+    JSON.stringify(lines), JSON.stringify(maps), JSON.stringify({ ...extra, orderId: req.params.id, action: b.action, reference: b.reference, note: b.note, request: canonical, parties }));
+  const reopenBalance = (b.action === 'RECEIPT_REVERSAL' && round(balance.receivable - extra.receiptAmount) > 0)
+    || (b.action === 'CHARGE' && round(balance.receivable + b.amount) > 0);
+  if (reopenBalance && s.order.payment_status === 'PAID') {
+    await db.$executeRawUnsafe("UPDATE bills SET payment_status='PENDING',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PAID'", s.order.bill_id, companyId);
+    await db.$executeRawUnsafe("UPDATE ecomm_orders SET payment_status='PENDING',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PAID'", s.order.id, companyId);
+    if (s.order.checkout_id) await db.$executeRawUnsafe("UPDATE ecomm_checkouts SET payment_status='PENDING',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PAID'", s.order.checkout_id, companyId);
+    if (b.action === 'RECEIPT_REVERSAL') await db.$executeRawUnsafe(`DELETE FROM accountant_v2_erp_sources WHERE company_id=$1 AND source_key=$2
+      AND journal_id IS NULL AND (signature->'metadata'->>'settledByReceipts'='true' OR (signature->'metadata'->>'collected')::numeric=0)`,
+    companyId, `ecommerce-collection:${req.params.id}`);
+  } else if (b.action === 'RECEIPT' && round(balance.receivable) === b.amount && s.order.payment_status === 'PENDING') {
+    // The dated cash movement is already posted. A collection source marker
+    // keeps the PAID status update from creating a second automatic collection.
+    const collectionKey = `ecommerce-collection:${req.params.id}`;
+    const [collection] = await db.$queryRawUnsafe('SELECT source_key FROM accountant_v2_erp_sources WHERE company_id=$1 AND source_key=$2', companyId, collectionKey);
+    if (!collection) await db.$queryRawUnsafe(
+      "SELECT accountant_v2_post_ecommerce($1,$2,$3::timestamp,'[]'::jsonb,$4::jsonb,$5::jsonb)", companyId, collectionKey, b.date,
+      JSON.stringify(s.sale.accounts), JSON.stringify({ orderId: req.params.id, settledByReceipts: true }),
+    );
     await db.$executeRawUnsafe("UPDATE bills SET payment_status='PAID',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PENDING'", s.order.bill_id, companyId);
     await db.$executeRawUnsafe("UPDATE ecomm_orders SET payment_status='PAID',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PENDING'", s.order.id, companyId);
     if (s.order.checkout_id) await db.$executeRawUnsafe("UPDATE ecomm_checkouts SET payment_status='PAID',status='PAID',updated_at=now() WHERE id=$1 AND company_id=$2 AND payment_status='PENDING'", s.order.checkout_id, companyId);

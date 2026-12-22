@@ -6,6 +6,7 @@ import { documentNotes } from '../apps/erp/features/erp/sales/shared/utils/docum
 import { validateInvoiceSource, writeInvoiceDetails } from '../apps/erp/server/features/erp/billing/invoice-flow'
 import { invoiceListQuery } from '../apps/erp/server/features/erp/billing/invoice-lists'
 import { createBillSource } from '../apps/erp/server/features/erp/billing/create-bill-source'
+import { retainerAction } from '../apps/erp/server/features/erp/retainer-invoices/retainer-invoices'
 import { harness, billing, pageState, plain, composable } from './billing/harness'
 import { renderPrintTemplate } from '../apps/erp/features/print-design/shared/utils/print-template-renderer.client'
 import { noTaxReceiptTemplate, fieldValue } from '../apps/erp/features/print-design/shared/utils/print-templates'
@@ -13,6 +14,36 @@ import { noTaxReceiptTemplate, fieldValue } from '../apps/erp/features/print-des
 const details = { dueDate:'2026-11-10',invoicePaymentTerms:'Net 14',subject:'PO-10' }
 const payload = () => ({...details,billingMode:'invoice',paymentMethod:'Credit',paymentStatus:'PAID',grandTotal:1000,createdAt:'2026-10-28T06:00:00Z',
   client:{connect:{id:'customer'}},company:{connect:{id:'company'}},entries:{create:[]},type:'BILL'})
+
+test('retainer collection and refund tag both ledger accounts with the saved client', async () => {
+  for (const action of ['collect', 'refund']) {
+    const lines: { account: string; side: string; parties: unknown }[] = []
+    const db = { async query(sql: string, values: string[] = []) {
+      if (sql.includes('FROM companies')) return { rows: [{ currency: 'INR' }] }
+      if (sql.includes('FROM retainer_invoices r')) return { rows: [{
+        status: 'SENT', clientId: 'customer', number: 12, amount: 100, retainerDate: '2020-01-01',
+        currency: 'INR', liabilityAccountId: 'liability',
+      }] }
+      if (sql.includes('FROM retainer_events e')) return { rows: action === 'refund'
+        ? [{ kind: 'COLLECTION', amount: 50, eventDate: '2020-01-01' }] : [] }
+      if (sql.includes('FROM clients c JOIN company_clients')) {
+        assert.deepEqual(values, ['customer', 'company'])
+        return { rows: [{ id: 'customer', name: 'Retainer customer' }] }
+      }
+      if (sql.includes('FROM accountant_v2_accounting_accounts')) return { rows: [{ id: values[0] }] }
+      if (sql.includes('INSERT INTO accountant_v2_manual_journal_lines')) {
+        lines.push({ account: values[3], side: values[4], parties: JSON.parse(values[7]) })
+      }
+      return { rows: [] }
+    } }
+    await retainerAction(db, { companyId: 'company', userId: 'staff' }, 'retainer', {
+      requestId: action, action, date: '2020-01-02', amount: 20, paymentMethod: 'Cash', accountId: 'cash',
+    })
+    const parties = { client: { id: 'customer', name: 'Retainer customer' } }
+    const [debit, credit] = action === 'collect' ? ['cash', 'liability'] : ['liability', 'cash']
+    assert.deepEqual(lines, [{ account: debit, side: 'DEBIT', parties }, { account: credit, side: 'CREDIT', parties }])
+  }
+})
 
 test('invoice inputs validate dates, terms and references; partial/full/reversed balances derive from receipts',()=>{
   assert.deepEqual(invoiceDetails(details,'2026-10-28T06:00:00Z'),details)

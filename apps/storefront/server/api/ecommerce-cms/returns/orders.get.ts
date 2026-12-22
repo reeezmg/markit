@@ -1,5 +1,6 @@
-import { defineEventHandler, getQuery, createError } from 'h3'
+import { defineEventHandler, getQuery } from 'h3'
 import { pool } from '~/server/db'
+import { orderRequestAccess } from '../../../features/order/shared/order-request-access'
 
 // Orders a seller can raise a return or exchange against, for the picker in the
 // returns/exchange screens.
@@ -9,9 +10,7 @@ import { pool } from '~/server/db'
 // search covers order number, customer, phone and waybill, because whichever of
 // those the seller has in front of them is the one they will type.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const { companyId } = await orderRequestAccess(event, true)
 
   const { q = '' } = getQuery(event) as { q?: string }
   const term = String(q).trim()

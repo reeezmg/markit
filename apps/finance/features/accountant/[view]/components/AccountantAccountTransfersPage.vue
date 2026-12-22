@@ -7,7 +7,7 @@
           Move money between cash, bank, card, and clearing accounts.
         </p>
       </div>
-      <UButton icon="i-lucide-arrow-left-right" @click="openCreate"
+      <UButton v-if="canFinance('finance.transfers.edit')" icon="i-lucide-arrow-left-right" @click="openCreate"
         >New Transfer</UButton
       >
     </div>
@@ -101,7 +101,7 @@
       :ui="{ content: 'max-w-xl' }"
     >
       <template #body
-        ><form class="space-y-4" @submit.prevent="save">
+        ><form v-if="canFinance('finance.transfers.edit')" class="space-y-4" @submit.prevent="save">
           <div class="grid gap-4 sm:grid-cols-2">
             <UFormGroup label="Transfer Date" required
               ><UInput
@@ -117,12 +117,14 @@
           </div>
           <UFormGroup label="From Account" required
             ><USelectMenu
-              v-model="form.fromAccountId"
-              :options="fromOptions"
+              :model-value="form.fromAccountId"
+              :options="accountOptions"
               value-attribute="value"
               option-attribute="label"
               searchable
+              placeholder="Select source account"
               class="w-full"
+              @update:model-value="selectAccount('fromAccountId', $event)"
           /></UFormGroup>
           <div class="flex justify-center">
             <UButton
@@ -136,12 +138,14 @@
           </div>
           <UFormGroup label="To Account" required
             ><USelectMenu
-              v-model="form.toAccountId"
-              :options="toOptions"
+              :model-value="form.toAccountId"
+              :options="accountOptions"
               value-attribute="value"
               option-attribute="label"
               searchable
+              placeholder="Select destination account"
               class="w-full"
+              @update:model-value="selectAccount('toAccountId', $event)"
           /></UFormGroup>
           <div class="grid gap-4 sm:grid-cols-2">
             <UFormGroup label="Amount" required
@@ -175,6 +179,7 @@
   </div>
 </template>
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { computed, onMounted, reactive, ref, watch } from "vue";
 const api = useAccountantApi();
 const selectedAccountSession = useSelectedAccounts();
@@ -210,21 +215,11 @@ const eligible = computed(() =>
       ) && a.isActive,
   ),
 );
-const fromOptions = computed(() =>
-  eligible.value
-    .filter((a) => a.id !== form.toAccountId)
-    .map((a) => ({
-      value: a.id,
-      label: `${a.name} · ${money(a.balance, baseCurrency.value)}`,
-    })),
-);
-const toOptions = computed(() =>
-  eligible.value
-    .filter((a) => a.id !== form.fromAccountId)
-    .map((a) => ({
-      value: a.id,
-      label: `${a.name} · ${money(a.balance, baseCurrency.value)}`,
-    })),
+const accountOptions = computed(() =>
+  eligible.value.map((a) => ({
+    value: a.id,
+    label: `${a.name} · ${money(a.balance, baseCurrency.value)}`,
+  })),
 );
 const filtered = computed(() =>
   rows.value.filter(
@@ -325,12 +320,19 @@ function swap() {
     form.fromAccountId,
   ];
 }
+function selectAccount(side: "fromAccountId" | "toAccountId", id: string) {
+  const opposite = side === "fromAccountId" ? "toAccountId" : "fromAccountId";
+  if (id && id === form[opposite]) swap();
+  else form[side] = id;
+}
 async function save() {
   if (!form.fromAccountId || !form.toAccountId || form.amount <= 0)
     return toast.add({
       title: "Complete the transfer details",
       color: "red",
     });
+  if (form.fromAccountId === form.toAccountId)
+    return toast.add({ title: "From Account and To Account must be different", color: "red" });
   saving.value = true;
   try {
     const row: any = editingId.value

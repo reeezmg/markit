@@ -1,12 +1,29 @@
 import { createError, defineEventHandler, getQuery, getRouterParam, readBody, setHeader } from 'h3'
 import { pool } from '../../../../../../server/db'
 import { quoteCompany } from '../quotes/erp-quotes'
+import { assertSalesActions, requireSalesAction, type SalesGrant } from './sales-access'
+import type { SalesAction } from '../../../../features/erp/shared/utils/sales-access'
 
-export function invoiceProgramRoute(write: boolean, run: (db: any, context: {companyId: string; userId: string}, body: any, id: string) => Promise<any>) {
+type ProgramView = 'viewRecurring' | 'viewRetainers'
+type ProgramWrite = SalesAction | Readonly<Record<string, SalesAction>>
+export function invoiceProgramRoute(
+  view: ProgramView,
+  write: ProgramWrite | false,
+  run: (db: any, context: { companyId: string; userId: string; grant: SalesGrant }, body: any, id: string) => Promise<any>,
+) {
   return defineEventHandler(async event => {
-    const context = await quoteCompany(event, write, 'invoice programs')
+    const { companyId } = await quoteCompany(event)
+    const grant = await requireSalesAction(event, companyId, view)
+    const context = { companyId, userId: grant.userId, grant }
     const body = write ? await readBody(event) : {}
     if (write && (!body || typeof body !== 'object' || Array.isArray(body))) throw createError({statusCode:400,statusMessage:'Enter the document details.'})
+    if (typeof write === 'string') assertSalesActions(grant, write)
+    else if (write) {
+      if (typeof body.action !== 'string' || !Object.hasOwn(write, body.action)) {
+        throw createError({ statusCode: 400, statusMessage: 'Select a valid invoice program action.' })
+      }
+      assertSalesActions(grant, write[body.action]!)
+    }
     const db = await pool.connect()
     setHeader(event, 'Cache-Control', 'no-store')
     try {

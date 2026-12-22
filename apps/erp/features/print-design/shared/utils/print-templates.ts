@@ -95,7 +95,7 @@ export const templateSchema = z.object({
   elements: z.array(elementSchema).min(1).max(40),
 }).superRefine((t, ctx) => {
   if (t.kind === 'label' && (t.width > 100 || t.height > 150 || t.paperSize)) ctx.addIssue({ code: 'custom', message: 'Labels must be at most 100 x 150 mm' });
-  if (t.labelSheet && (t.kind !== 'label' || !sheetLayout(t.labelSheet, t).capacity))
+  if (t.labelSheet && (t.kind !== 'label' || !sheetLayout(t.labelSheet, { width: t.width, height: t.height }).capacity))
     ctx.addIssue({ code: 'custom', path: ['labelSheet'], message: 'At least one label must fit on the selected sheet.' });
   const paper = t.paperSize && t.paperSize !== 'Custom' ? sheetPaper[t.paperSize] : undefined;
   if (t.kind === 'receipt' && (paper && (t.width !== paper[0] || t.height !== paper[1]) || !t.paperSize && (t.width > 100 || t.height > 297)))
@@ -211,6 +211,7 @@ export function printElementRules(element: PrintElement): DesignerRule[] {
   return rules;
 }
 export function printConditionValue(data: any, key: string): unknown {
+  if (key === 'item.barcode' && data?.rentalBarcode) return fieldValue(data, key);
   if (['receiptTaxGroups','receiptSavings','receiptDiscount','receiptDate','receiptUpiPayment','upiPayment','labelVariantSize'].includes(key)) return fieldValue(data,key);
   if (['sprice','dprice'].includes(key)) return Object.prototype.hasOwnProperty.call(data || {},key) ? data[key] : data?.variant?.[key];
   const raw = nestedLabelValue(data,key);
@@ -291,7 +292,7 @@ export function printElementValue(element: Pick<PrintElement, 'type' | 'field' |
 
 export function fieldValue(data: any, field: string): string {
   if (field === 'barcode') return labelBarcode(data);
-  if (field === 'item.barcode') return labelBarcode({ barcode: data?.item?.barcode, item: { barcode: data?.barcode } });
+  if (field === 'item.barcode') return labelBarcode({ barcode: data?.rentalBarcode || data?.item?.barcode, item: { barcode: data?.barcode } });
   if (field === 'labelVariantSize') return [data.name ?? data.variantName ?? data.variant?.name, data.size ?? data.item?.size].filter(value => value != null && value !== '').join(' - ');
   if (field === 'receiptDiscount') return receiptSummary(data).discountText;
   if (field === 'receiptTaxGroups') return receiptSummary(data).tax.length ? String(receiptSummary(data).tax.length) : '';

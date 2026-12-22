@@ -6,7 +6,7 @@ Finance contains the native Accountant workspace, investment/loan views, stateme
 
 1. [Dynamic Accountant route](../../../apps/finance/pages/accountant/[view].vue) validates the requested view against [accountantSections](../../../apps/finance/utils/accountant-navigation.ts). It selects a specialized component for chart, journals, money, ecommerce, transfers, directories and year end; other valid views use `AccountantManagementPage`. `investors` redirects to `/investments/investors`.
 2. The selected component calls `/api/accountant/...`. One catch-all file serves multiple resources and operations; its filename is not a complete endpoint list.
-3. [API dispatcher](../../../apps/finance/server/api/accountant/[...path].ts) derives company/user/role from `useCompanyRequestSession`, performs `ACCOUNT/READ` RBAC and dispatches to the resource router. Resource-specific permission checks remain in those routers.
+3. The [API dispatcher](../../../apps/finance/server/api/accountant/[...path].ts) resolves the request company and the staff member's live branch role. Explicit Finance assignments use the [finance permission catalog](../../../apps/finance/utils/finance-permissions.ts) before dispatch. Existing role rules apply when Finance inherits access. Resource-specific checks still enforce administrator approval and business constraints.
 4. [runAccountant and request context](../../../apps/finance/server/features/accountant/shared/context.ts) wrap the operation in an interactive transaction. Delegates use request-local context; scoped model arguments include the company, and applicable reads exclude deleted records. The dispatcher requests read-only work for GET/HEAD and logs mutation activity inside its work unit.
 
 ## Pick a task path
@@ -20,6 +20,14 @@ Finance contains the native Accountant workspace, investment/loan views, stateme
 | Statements and AI-assisted classification/execution | [Statement review](<statements/STATEMENTS.md>), [statement processing](<statements/PROCESSING.md>) |
 | Historical balances and archive screens | [Legacy Accounts](<reference/legacy-accounts.md>) |
 | Data adoption/recovery operation | [Adoption](<reference/adoption.md>), [legacy import](<reference/legacy-import.md>); historical approvals do not authorize a new run |
+
+## Staff access
+
+Branch administrators set Finance permissions from [Settings > Staff access](../../shared/settings/SETTINGS.md#staff-access). Finance permissions cover accounts, journals, planning and controls, assets, setup, investments, loans, statements and historical accounts. Journal posting and reversal, statement posting, profit allocation and payout, and financial year closure have explicit grants. A branch profile can allow a clerk to prepare entries and assign posting to another staff member. Financial year finalization and reopening also use the roles required in the [financial-year router](../../../apps/finance/server/features/accountant/shared/financial-years.ts).
+
+Account Settings loads the core account defaults for Finance settings viewers. The ERP, payroll, ecommerce and investment panels each use their own access grants. In Ecommerce Accounting, posting an order event uses the ecommerce posting grant. A journal editor can load an optional template when the staff member has template view access.
+
+The [Finance middleware](../../../server/middleware/finance-access.ts) checks statement and legacy ledger endpoints. The [model route](../../../server/api/model/%5B...%5D.ts) also applies branch grants to statement batches and archive models. ERP credit and posting controls use their existing source permissions.
 
 ## Archive boundary
 

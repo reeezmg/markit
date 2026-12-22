@@ -19,16 +19,21 @@ deployments require their own authorized schema release before using the APIs.
 Expense lists/search/exports display Party and accept typed `partyKeys`; legacy
 `userIds` remain supported. Edit uses `expenseDate`, preserving the document date.
 `server/utils/expense-party.ts` invalidates the native source signature on a
-party-only edit so native posting checks its date locks and reverses/reposts.
-After deferred posting, POST/PUT/status enrich only the current ERP journal lines
-with the selected ID/name snapshot and distributor dimension. Amounts, tax,
-cash/bank/accrual postings and excluded-history rules remain owned by native ERP.
-The enrichment runs through these expense APIs, not arbitrary direct SQL writes.
+party-only edit so native posting checks its date locks and refreshes the journal.
+The expense APIs enrich the current journal lines with the selected party ID and
+name. The prepared `20261221130000_expense_posting_party` migration carries
+the same party through native posting, including imports and rebuilds. For a
+distributor it also saves the ID in the journal line's distributor field.
 Linked distributor-payment expenses resolve their party from DP, are edited/deleted
 through Payments, and never create an extra expense journal. Expenses invalidate
 the Accountant query cache and refresh open distributor Accounts views.
 
 ## `apps/erp/pages/erp/recurring-expenses.vue` — Recurring Expense
+
+Branch administrators grant viewing, editing, pause/resume, and manual generation
+separately. An edit that changes an existing schedule's active state requires the
+pause/resume grant. Scheduled generation uses the company's saved schedules and
+still creates pending expenses.
 
 The sidebar's Expense group contains Daily Expense (the existing `/erp/expenses`
 page) and Recurring Expense. Both links are available in the ERP sidebar on all plans.
@@ -69,6 +74,22 @@ do not run it as part of ordinary feature validation; use the pure date/money ch
 and in-memory service/browser tests until separately authorized database work is scoped.
 
 ## `apps/erp/pages/erp/expenses.vue` — Daily Expense
+
+Branch grants control expense viewing, creation, editing, deletion, payments and
+category maintenance. The edit form displays the current status. The bulk status
+menu applies approval or pending states to expenses without active payments.
+
+Use **Payments** on a pending expense row to record a dated full or partial
+payment from an active cash or bank account. The original expense stays accrued
+in Accounts Payable, and the payment voucher debits Accounts Payable and credits
+the selected account. The expense becomes Paid when the balance reaches zero.
+**Remove payment** records a dated reversal voucher and puts the expense back
+in Pending with the restored balance. Both vouchers retain the original party.
+The [expense payment endpoint](../../../../apps/finance/server/api/accounts/expenses/payment.ts)
+uses the selected branch and requires the Expense settlement grant. Recording
+requires the native expense settlement posting migration. An expense originally
+entered as paid has no separate payment voucher in this workflow. Distributor
+payments are managed through the distributor payment source.
 
 **Fully raw-pg endpoints + TanStack Query on the client — no ZenStack hooks.** All reads/writes go through `/api/accounts/expense*` + `/api/accounts/company-users` (see API table above), but the list is cached and the writes are optimistic via `apps/erp/features/erp/expenses/shared/composables/useExpenses.ts` (`@tanstack/vue-query`).
 

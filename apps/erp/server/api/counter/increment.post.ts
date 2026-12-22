@@ -1,5 +1,7 @@
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { pool } from '~/server/db'
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
+import type { SalesAction } from '../../../features/erp/shared/utils/sales-access'
 
 const VALID_COUNTERS: Record<string, { column: string; sessionKey: string }> = {
   expense: { column: 'expense_counter', sessionKey: 'expenseCounter' },
@@ -10,18 +12,23 @@ const VALID_COUNTERS: Record<string, { column: string; sessionKey: string }> = {
   account: { column: 'account_counter', sessionKey: 'accountCounter' },
   user: { column: 'user_code_counter', sessionKey: 'userCodeCounter' },
 }
+const counterActions: Record<string, SalesAction> = {
+  expense: 'createExpenses', distributor: 'editDistributors', distributorPayment: 'recordDistributorPayments',
+  distributorCredit: 'manageDistributorCredits', account: 'editCredit',
+}
 
 export default eventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const body = await readBody(event)
   const { entity } = body
 
-  const config = VALID_COUNTERS[entity]
+  const config = typeof entity === 'string' && Object.hasOwn(VALID_COUNTERS, entity) ? VALID_COUNTERS[entity] : undefined
   if (!config) {
     throw createError({ statusCode: 400, statusMessage: `Invalid entity: ${entity}` })
   }
 
   const companyId = session.data.companyId
+  if (counterActions[entity]) await requireSalesAction(event, companyId, counterActions[entity]!)
 
   // Atomically increment and return the assigned number (counter - 1)
   const res = await pool.query(
@@ -30,8 +37,5 @@ export default eventHandler(async (event) => {
   )
 
   const assignedNumber = res.rows[0]?.num
-  const newCounter = res.rows[0]?.[config.column.replace(/_/g, '')]  // camelCase doesn't matter, pg returns snake
-
-
   return { number: assignedNumber }
 })

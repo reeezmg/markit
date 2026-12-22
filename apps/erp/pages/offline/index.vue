@@ -1,12 +1,13 @@
 
 <script setup>
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 const companyScope = useCompanyScope('form', true);
+const allows = await useErpAccess(companyScope)
+const canSave = computed(() => allows('viewOfflineSales') && allows('recordOfflineSales'))
 const $fetch = companyScope.fetch;
 await companyScope.ready;
 import { BillingAddClient } from '#components';
 import { companyStorageKey } from '~/utils/companyStorageKey';
-import { useFindManyCategory } from '~/lib/company-hooks/category';
-import { useFindFirstItem } from '~/lib/hooks/item';
 import { v4 as uuidv4 } from 'uuid';
 import { useQueryClient } from '@tanstack/vue-query';
 import Quagga from '@ericblade/quagga2'
@@ -266,6 +267,7 @@ const handleScan = () => {
 
 
 onMounted(() => {
+  if (!resizableTable.value) return
   const bills = JSON.parse(localStorage.getItem(LOCAL_BILLS_KEY) || '[]');
 
   if (bills.length === 0) {
@@ -559,19 +561,13 @@ onMounted(() => {
 });
 
 
-const {
-    data: categories,
-} = useFindManyCategory(
-  {
-    where:{companyId:useAuth().session.value?.companyId},
-    select:{
-      id:true,
-      name:true,
-      hsn:true,
-    }
-},
-{ companyScope: 'form' }
-);
+const { data: categories } = await useAsyncData(
+  `offline-categories:${companyScope.companyId.value}`,
+  () => allows('viewOfflineSales') ? $fetch('/api/bill/findManyCategory', {
+    query: { companyId: companyScope.companyId.value },
+  }) : Promise.resolve([]),
+  { default: () => [], watch: [companyScope.companyId, () => allows('viewOfflineSales')] },
+)
 
 const itemdata = ref(null)
 
@@ -685,6 +681,7 @@ const handleInvalidBarcode = (index) => {
 
 
 const handleSave = async () => {
+  if (!canSave.value) return
   if (isSaving.value) return;
   // Flush a date that is typed but not yet blurred.
   commitDateInput();
@@ -917,7 +914,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UDashboardPanelContent class="p-1">
+  <UDashboardPanelContent v-if="allows('viewOfflineSales')" class="p-1">
     <CompanyFormField toolbar />
       <UCard 
     :ui="{
@@ -960,7 +957,7 @@ onMounted(() => {
     </div>
      <div class="w-full flex flex-wrap gap-4 lg:hidden  py-2 px-2">
           <UButton color="blue" class="flex-1" block @click="newBill" >New</UButton>
-          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
+          <UButton  :loading="isSaving" :disabled="!canSave" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block>Return</UButton>
         </div>
     
@@ -1255,13 +1252,13 @@ onMounted(() => {
 
           <div v-if="isMobile" class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block @click="newBill" >New</UButton>
-          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
+          <UButton  :loading="isSaving" :disabled="!canSave" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block>Return</UButton>
         </div>
 
         <div v-else class="w-full flex-wrap gap-4  px-3 py-3 hidden lg:flex">
           <UButton color="blue" class="flex-1" block @click="newBill" >New</UButton>
-          <UButton  :loading="isSaving" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
+          <UButton  :loading="isSaving" :disabled="!canSave" ref="saveref" color="green" class="flex-1" block @click="handleSave">Save</UButton>
           <UButton class="flex-1" block>Barcode Search</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block>Stock Return</UButton>
         </div>
@@ -1269,6 +1266,7 @@ onMounted(() => {
         </template>
       </UCard>
   </UDashboardPanelContent>
+  <UAlert v-else color="red" title="Offline Sales access is required for this branch." />
 
 
      

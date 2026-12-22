@@ -1,3 +1,4 @@
+import { requireSalesBill } from '../../features/erp/billing/sales-access'
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
 import { getAuthorizedCompanyIds } from '~/server/utils/organizationReadScope'
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  await requireSalesBill(event, companyIds, billId)
   const client = await pool.connect()
 
   try {

@@ -1,10 +1,12 @@
 import { prisma } from '~/server/prisma';
 import { defineEventHandler } from 'h3';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
+import { requireSalesAction } from '../../features/erp/billing/sales-access';
 
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event);
   const companyId = session.data.companyId;
+  await requireSalesAction(event, companyId, 'viewCoupons', 'assignCoupons');
   const body = await readBody(event);
   const { clientId, grandTotal } = body;
   if (typeof clientId !== 'string' || !clientId || typeof grandTotal !== 'number' || !Number.isFinite(grandTotal) || grandTotal < 0) {

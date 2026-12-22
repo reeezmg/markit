@@ -4,7 +4,9 @@ import { jobChargeLines, serviceChargeLine } from '~/apps/erp/features/after-sal
 import { serviceLabel, serviceStatusColor, serviceCurrency } from '~/apps/erp/features/after-sales/shared/utils/after-sales-display'
 import { serviceToday } from '~/apps/erp/features/after-sales/shared/utils/after-sales'
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error'
-const props = defineProps<{ agreement: any; job?: any; occurrenceId?: string }>()
+const props = withDefaults(defineProps<{ agreement: any; job?: any; occurrenceId?: string; readOnly?: boolean; canInvoice?: boolean }>(), {
+  canInvoice: true,
+})
 const emit = defineEmits(['saved', 'cancel', 'busy'])
 const scope = useCompanyScope(), error = ref(''), busy = ref(false), staff = ref<any[]>([]), charges = ref<any[]>([])
 const rules = props.job?.snapshot?.rules || props.agreement.snapshot.rules
@@ -55,6 +57,7 @@ async function save() {
   catch (e) { error.value = billingErrorMessage(e) } finally { busy.value = false }
 }
 async function invoice() {
+  if (!props.canInvoice) return
   busy.value = true; error.value = ''
   try { const result = await scope.fetch<any>('/api/after-sales/jobs/invoice', { method: 'POST', body: { id: props.job.id } }); await navigateTo({ path: '/erp/edit/' + result.billId, query: { entryCompany: scope.companyId.value } }) }
   catch (e) { error.value = billingErrorMessage(e) } finally { busy.value = false }
@@ -69,7 +72,7 @@ const currency = computed(() => scope.auth.session.value?.currency || 'INR')
         <UAlert v-if="error" role="alert" color="red" variant="soft" icon="i-heroicons-exclamation-circle" :title="error"/>
         <UAlert v-if="closed" color="gray" variant="soft" icon="i-heroicons-lock-closed" title="This job is closed" :description="job?.bill_id?'View the linked invoice for payment, printing and sharing.':['COMPLETED','RESOLVED'].includes(job?.status)?'Create an invoice below, including for a free service.':'Saved details remain available in service history.'"/>
         <UAlert v-if="rules.instructions" color="primary" variant="soft" icon="i-heroicons-information-circle" title="Service instructions" :description="rules.instructions"/>
-        <fieldset :disabled="closed||busy" class="space-y-6">
+        <fieldset :disabled="closed || busy || readOnly" class="space-y-6">
           <section class="space-y-4"><h3 class="text-sm font-semibold">Job details</h3><div class="grid grid-cols-1 gap-4 sm:grid-cols-2"><UFormGroup label="Status"><USelect v-model="form.status" :options="statuses.map(value=>({value,label:serviceLabel(value)}))"/></UFormGroup><UFormGroup label="Assigned staff"><USelect v-model="form.assignedTo" :options="[{value:'',label:'Unassigned'},...staff.map(p=>({value:p.id,label:p.name}))]"/></UFormGroup><UFormGroup label="Appointment"><UInput v-model="form.appointmentOn" type="datetime-local"/></UFormGroup><UFormGroup v-if="['COMPLETED','RESOLVED'].includes(form.status)" label="Completed on" required><UInput v-model="form.completedOn" type="date" required/></UFormGroup><UFormGroup v-if="isClaim" label="Complaint" required class="sm:col-span-2"><UTextarea v-model="form.details.complaint" required :rows="3"/></UFormGroup><UFormGroup label="Assessment" class="sm:col-span-2"><UTextarea v-model="form.details.assessment" :rows="2"/></UFormGroup><UFormGroup v-if="isClaim" label="Resolution" :required="form.status==='RESOLVED'" class="sm:col-span-2"><UTextarea v-model="form.details.resolution" :required="form.status==='RESOLVED'" :rows="2"/></UFormGroup><UFormGroup label="Notes" class="sm:col-span-2"><UTextarea v-model="form.details.notes" :rows="2" placeholder="Work performed and any follow-up required"/></UFormGroup></div></section>
           <section v-if="form.details.checklist.length" class="space-y-3 border-t border-gray-200 pt-5 dark:border-gray-800"><h3 class="text-sm font-semibold">Checklist</h3><UCheckbox v-for="check in form.details.checklist" :key="check.label" v-model="check.done" :label="check.label"/></section>
           <section v-if="rules.fields.length" class="space-y-4 border-t border-gray-200 pt-5 dark:border-gray-800"><h3 class="text-sm font-semibold">Readings and answers</h3><AfterSalesValuesEditor v-model="form.details.values" :fields="rules.fields"/></section>
@@ -88,7 +91,7 @@ const currency = computed(() => scope.auth.session.value?.currency || 'INR')
         </fieldset>
         <UButton v-if="!closed" :to="{path:'/after-sales/items',query:{entryCompany:scope.companyId.value}}" target="_blank" color="gray" variant="link" icon="i-heroicons-arrow-top-right-on-square" class="p-0">Manage service items</UButton>
       </div>
-      <template #footer><div class="space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-sm text-gray-500 dark:text-gray-400">Invoice total <span class="text-xs">(including tax)</span></span><strong class="text-lg font-semibold tabular-nums">{{serviceCurrency(total,currency)}}</strong></div><p class="text-xs text-gray-500 dark:text-gray-400">{{closed?'Creating an invoice does not collect a payment.':'Review charges before completing. After saving, choose whether to create an invoice.'}}</p><div class="flex flex-wrap justify-end gap-2"><UButton type="button" color="white" :disabled="busy" @click="emit('cancel')">Close</UButton><UButton v-if="!closed" type="submit" :loading="busy" icon="i-heroicons-check">{{['COMPLETED','RESOLVED'].includes(form.status)?'Complete and save':'Save job'}}</UButton><UButton v-if="job?.id&&!job.bill_id&&['COMPLETED','RESOLVED'].includes(job.status)" type="button" :loading="busy" icon="i-heroicons-document-plus" @click="invoice">Create service invoice</UButton><UButton v-if="job?.bill_id" :to="{path:'/erp/edit/'+job.bill_id,query:{entryCompany:scope.companyId.value}}" icon="i-heroicons-document-text">Open service invoice</UButton></div></div></template>
+      <template #footer><div class="space-y-3"><div class="flex items-center justify-between gap-3"><span class="text-sm text-gray-500 dark:text-gray-400">Invoice total <span class="text-xs">(including tax)</span></span><strong class="text-lg font-semibold tabular-nums">{{serviceCurrency(total,currency)}}</strong></div><p class="text-xs text-gray-500 dark:text-gray-400">{{closed?'Creating an invoice does not collect a payment.':'Review charges before completing. After saving, choose whether to create an invoice.'}}</p><div class="flex flex-wrap justify-end gap-2"><UButton type="button" color="white" :disabled="busy" @click="emit('cancel')">Close</UButton><UButton v-if="!closed && !readOnly" type="submit" :loading="busy" icon="i-heroicons-check">{{['COMPLETED','RESOLVED'].includes(form.status)?'Complete and save':'Save job'}}</UButton><UButton v-if="canInvoice !== false && job?.id&&!job.bill_id&&['COMPLETED','RESOLVED'].includes(job.status)" type="button" :loading="busy" icon="i-heroicons-document-plus" @click="invoice">Create service invoice</UButton><UButton v-if="job?.bill_id" :to="{path:'/erp/edit/'+job.bill_id,query:{entryCompany:scope.companyId.value}}" icon="i-heroicons-document-text">Open service invoice</UButton></div></div></template>
     </UCard>
   </form>
 </template>

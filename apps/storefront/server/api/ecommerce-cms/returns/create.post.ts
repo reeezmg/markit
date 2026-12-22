@@ -1,5 +1,6 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
+import { orderRequestAccess } from '../../../features/order/shared/order-request-access'
 
 /**
  * Raise a return or exchange request on the customer's behalf.
@@ -15,11 +16,6 @@ import { pool } from '~/server/db'
  * never mistaken for one the customer submitted.
  */
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  const userId = session.data?.id as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
-
   const body = await readBody<{
     orderId?: string
     type?: string
@@ -33,6 +29,7 @@ export default defineEventHandler(async (event) => {
   if (!['return', 'exchange'].includes(type)) {
     throw createError({ statusCode: 400, statusMessage: 'type must be return or exchange' })
   }
+  const { companyId, userId } = await orderRequestAccess(event, true, type)
   const reason = String(body.reason || '').trim()
   if (!reason) throw createError({ statusCode: 400, statusMessage: 'A reason is required' })
 

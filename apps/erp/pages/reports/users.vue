@@ -5,6 +5,7 @@ const useAuth = () => companyScope.auth;
 const companyName = computed(() => useAuth().session.value?.companyName);
 const entries = ref<any>(null)
 const loading = ref(false)
+const reportError = ref('')
 
 // ✅ Define selectedDate for v-model binding
 const selectedDate = ref({
@@ -20,6 +21,7 @@ const fetchEntries = async (start?: Date, end?: Date) => {
   const finalEnd = end ?? todayEnd
   loading.value = true
   entries.value=null
+  reportError.value = ''
   try {
     entries.value = await $fetch('/api/user/report', {
       query: {
@@ -27,6 +29,8 @@ const fetchEntries = async (start?: Date, end?: Date) => {
         endDate: finalEnd.toISOString(),
       },
     })
+  } catch (error: any) {
+    reportError.value = error.data?.statusMessage || 'Could not load staff activity.'
   } finally {
     loading.value = false
   }
@@ -70,6 +74,7 @@ watch([selectedDate, companyName], ([newVal, newCompany]) => {
         />
       </div>
       <div class="px-4">
+        <UAlert v-if="reportError" color="red" :description="reportError" />
         <UsersReportChart v-if="entries" :entries="entries" />
       </div>
     </template>

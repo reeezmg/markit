@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { format } from 'date-fns';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
 
 definePageMeta({ auth: true });
 
 const toast = useToast();
+const allows = await useErpAccess(useCompanyScope())
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 // The server does the classifying (it is the only place that talks to the
@@ -275,7 +277,7 @@ const beforeNine = computed(() => new Date().getHours() < 21);
 
         <!-- Bulk apply, Need Action only: the other tabs have nothing to submit. -->
         <div
-          v-if="tabKey === 'needAction' && selected.length"
+          v-if="allows('resolveDeliveryExceptions') && tabKey === 'needAction' && selected.length"
           class="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-gray-50 px-4 py-3 dark:bg-gray-800/60"
         >
           <span class="text-sm text-gray-700 dark:text-gray-200">{{ selected.length }} selected</span>
@@ -383,7 +385,7 @@ const beforeNine = computed(() => new Date().getHours() < 21);
           <template #actions-data="{ row }">
             <div class="flex justify-end">
               <UButton
-                v-if="tabKey === 'needAction'"
+                v-if="allows('resolveDeliveryExceptions') && tabKey === 'needAction'"
                 size="xs"
                 :loading="busy === row.awb"
                 :disabled="!row.actionable"

@@ -1,10 +1,11 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { defineEventHandler, createError, setHeader } from 'h3'
 import { pool } from '~/server/db'
 import { getReadCompanyIds } from '~/server/utils/organizationReadScope'
 import { jsPDF } from 'jspdf'
 
 export default defineEventHandler(async (event) => {
-  const companyIds = await getReadCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getReadCompanyIds(event), 'viewCategories')
 
   const client = await pool.connect()
 

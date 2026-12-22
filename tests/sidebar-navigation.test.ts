@@ -22,12 +22,16 @@ test('ERP, Finance and Payroll are enabled by default; saved selections survive 
   for(const key of ['crm','storefront','connect'] as const)assert.deepEqual(paths(key,defaults),[]);
   const exception=defaultSidebarPreferences();exception.sections.storefront.enabled=true;assert(normalizeSidebarPreferences(exception,true).sections.storefront.enabled);assert(paths('storefront',exception).length>0);assert(!normalizeSidebarPreferences(null).sections.storefront.enabled,'One company\'s exception never changes another company\'s defaults');
   assert.deepEqual(normalizeSidebarPreferences(allSelected(),true),allSelected(),'Explicit company selections override defaults');
+  assert.throws(() => normalizeSidebarPreferences({ ...defaults, sections: {} }, true));
+  const { rentals: previousRentals, ...olderSections } = allSelected().sections;
+  assert.equal(previousRentals.enabled, true);
+  assert.deepEqual(normalizeSidebarPreferences({ ...defaults, sections: olderSections }).sections.rentals, defaults.sections.rentals);
   for(const change of [{...defaults,revision:-1},{...defaults,sections:{...defaults.sections,erp:{enabled:'false',hiddenPages:[]}}},{...defaults,sections:{...defaults.sections,admin:{enabled:true,hiddenPages:[]}}},{...defaults,sections:{...defaults.sections,crm:{enabled:true,hiddenPages:['https://evil.test']}}}])assert.throws(()=>normalizeSidebarPreferences(change,true));
   assert.equal(sidebarPageKey('/client?entryCompany=branch&from=crm'),'/client?from=crm');assert.notEqual(sidebarPageKey('/client'),sidebarPageKey('/client?from=crm'));
   const prefs=defaultSidebarPreferences();prefs.sections.erp.hiddenPages=['/erp/sales','/erp/sales'];assert.equal(normalizeSidebarPreferences(prefs,true).sections.erp.hiddenPages.length,1);
 });
 test('every app exposes its settings once for a manager',()=>{
-  const routes = {erp:'/erp/settings',finance:'/accountant/settings',payroll:'/users/settings',crm:'/crm/settings',storefront:'/storefront/settings',connect:'/connect/settings'};
+  const routes = {erp:'/erp/settings',finance:'/accountant/settings',payroll:'/users/settings',crm:'/crm/settings',storefront:'/storefront/settings',connect:'/connect/settings',rentals:'/rentals/settings'};
   for(const section of sidebarSections){
     assert.equal(paths(section).filter(path=>path===routes[section]).length,1);
     assert(!paths(section).some(path=>path==='/settings'||path.startsWith('/settings/')));
@@ -44,7 +48,7 @@ test('Menus retain existing plan, workflow and staff gates regardless of selecte
     if(role!=='investor')assert.equal(crm.filter(path=>path==='/client?from=crm').length,1,'Clients and leads share one directory entry');
     const erp=paths('erp',undefined,actor),finance=paths('finance',undefined,actor);
     assert.equal(finance.includes('/accountant/chart-of-accounts'),['admin','manager','accountant'].includes(role));
-    assert.equal(buildSidebarMenu('finance',actor,workflow).filter(link=>link.id?.startsWith('accountant-')).length,['admin','manager','accountant'].includes(role)?5:0,'Promoted accounting groups retain their role gate');
+    assert.equal(buildSidebarMenu('finance',actor,workflow).filter(link=>link.id?.startsWith('accountant-')).length,['admin','manager','accountant'].includes(role)?6:0,'Accounting sidebar entries retain their role gate');
     assert(!erp.some(path=>path==='/client'||/^\/settings(\/|$)/.test(path)),'Client and Settings are global user-menu shortcuts, not ERP sidebar pages');
     assert(!erp.some(path=>/^\/(accountant|investments|loans)(\/|$)/.test(path)),'Financial pages belong only to Finance');
     assert(finance.includes('/investments/overview')&&finance.includes('/loans'),'Existing investment and loan visibility is retained');
@@ -56,10 +60,37 @@ test('Menus retain existing plan, workflow and staff gates regardless of selecte
     const reduced=paths('erp',undefined,actor,{includeInvoicing:false,includeAfterSales:false});assert(!reduced.includes('/erp/quotes'));assert(!reduced.includes('/after-sales'));assert(reduced.includes('/erp/billing'));
   }
 });
+test('Sidebar Settings lists all Sales pages with invoicing off and saves choices for when it is enabled', () => {
+  const inactiveWorkflow = { includeInvoicing: false, includeAfterSales: false };
+  const allSalesPages = [
+    '/erp/quotes', '/erp/billing', '/erp/sales', '/erp/accounts', '/erp/sales-orders',
+    '/erp/recurring-invoices', '/erp/retainer-invoices', '/erp/payments',
+  ];
+  for (const plan of ['free', 'lite', 'pro']) {
+    const actor = { ...session, plan };
+    const settings = buildSidebarMenu('erp', actor, inactiveWorkflow, { includeInactiveInvoicing: true });
+    const sales = sidebarPages(settings).filter(page => page.group === 'Sales').map(page => page.key);
+    assert.deepEqual(sales, allSalesPages);
+    assert(!settings.some(link => link.id === 'after-sales'));
+
+    const preferences = allSelected();
+    preferences.sections.erp.hiddenPages = ['/erp/quotes'];
+    assert.deepEqual(paths('erp', preferences, actor, inactiveWorkflow).filter(path => allSalesPages.includes(path)),
+      ['/erp/billing', '/erp/sales', '/erp/accounts']);
+    assert.deepEqual(paths('erp', preferences, actor, { ...inactiveWorkflow, includeInvoicing: true }).filter(path => allSalesPages.includes(path)),
+      allSalesPages.filter(path => path !== '/erp/quotes'));
+  }
+});
 test('Section/page selections prune empty groups and parent destinations in expanded and compact navigation',()=>{
   const prefs=allSelected();prefs.sections.erp.enabled=false;assert.deepEqual(paths('erp',prefs),[]);
   prefs.sections.erp.enabled=true;const full=buildSidebarMenu('finance',session,workflow),account=full.find(link=>link.id==='accountant-accounts')!;
-  assert.deepEqual(full.map(link=>link.label),['Accounts','Journals','Planning and controls','Fixed assets','Setup','Investments','Loans','Settings']);
+  assert.deepEqual(full.map(link=>link.label),['Accounts','Party accounts','Journals','Planning and controls','Fixed assets','Setup','Investments','Loans','Settings']);
+  const partyPath='/accountant/party-accounts',party=full.find(link=>link.to===partyPath);
+  assert.equal(party?.label,'Party accounts');
+  assert.equal(party?.children,undefined);
+  assert.equal(sidebarPages(full).filter(page=>page.key===partyPath).length,1);
+  prefs.sections.finance.hiddenPages=[partyPath];
+  assert(!paths('finance',prefs).includes(partyPath),'Saved page visibility still hides Party accounts');
   assert(!full.some(link=>link.id==='accountant'),'Finance has no outer Accounts wrapper');
   assert(full.filter(link=>link.children).every(link=>link.children?.every(child=>!child.children?.length)),'Finance groups contain page links directly');
   prefs.sections.finance.hiddenPages=sidebarPages(full).map(page=>page.key).filter(key=>key!=='/accountant/manual-journals');

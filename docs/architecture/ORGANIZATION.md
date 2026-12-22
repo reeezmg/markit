@@ -37,8 +37,8 @@ components/, composables/, utils/       Cross-feature application infrastructure
 server/utils/                          Shared server infrastructure
 ```
 
-The root config extends `auth/` plus six layers: `apps/erp`, `apps/finance`,
-`apps/payroll`, `apps/crm`, `apps/storefront` and `apps/connect`. Read
+The root config extends `auth/` plus seven layers: `apps/erp`, `apps/finance`,
+`apps/payroll`, `apps/crm`, `apps/storefront`, `apps/connect` and `apps/rentals`. Read
 [the app ownership guide](<../../apps/README.md>) for their responsibilities.
 They build and deploy together, sharing the root package, shell, sessions,
 company scope and database infrastructure. Layers are source ownership boundaries;
@@ -59,6 +59,7 @@ The sidebar section keys in `utils/sidebar-navigation.ts` match these layer owne
 | CRM | `apps/crm/` | `/crm`, `/client` | [CRM](<../apps/crm/README.md>) |
 | Storetools (`storefront` key) | `apps/storefront/` | `/storefront`, `/ecommerce-cms`, `/ai`, `/order`, `/checkout`, `/cleanup` | [Ecommerce CMS](<../apps/storefront/README.md>) |
 | Connect | `apps/connect/` | `/connect` | [WhatsApp](<../apps/connect/whatsapp-business/WHATSAPP.md>), [Instagram](<../apps/connect/instagram/INSTAGRAM.md>) |
+| Rentals | `apps/rentals/` | `/rentals` | [Rentals](<../apps/rentals/README.md>) |
 
 These are source ownership groups. Shared navigation can link into another app:
 the user dropdown opens the CRM-owned `/client` page and Payroll-owned `/users`.

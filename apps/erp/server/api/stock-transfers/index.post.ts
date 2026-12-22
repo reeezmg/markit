@@ -1,15 +1,27 @@
 import { createError, defineEventHandler, readBody } from 'h3';
 import { pool } from '~/server/db';
 import { commitStockTransfer, previewStockTransfer, stockTransferCompanies, stockTransfersReady } from '../../features/products/transfers/stock-transfers';
+import { assertSalesActions, readSalesGrants } from '../../features/erp/billing/sales-access';
 
 export default defineEventHandler(async event => {
   const { data } = await requireAuthSession(event);
-  await stockTransferCompanies(pool, data);
-  if (!await stockTransfersReady(pool)) throw createError({ statusCode: 503, statusMessage: 'Stock transfers are awaiting database setup.' });
+  const companies = await stockTransferCompanies(pool, data);
   const body = await readBody(event);
+  const ids = [body?.sourceCompanyId, body?.destinationCompanyId];
+  if (ids.some(id => typeof id !== 'string' || !companies.some(branch => branch.id === id))) {
+    throw createError({ statusCode: 403, statusMessage: 'Choose two accessible branches in this organization.' });
+  }
+  const preview = body.preview === true;
+  const scoped = [...new Set([data.companyId, ...ids])];
+  const grants = await readSalesGrants(event, scoped);
+  for (const id of scoped) {
+    const grant = grants.get(id);
+    assertSalesActions(grant, 'viewStockTransfers');
+    if (!preview) assertSalesActions(grant, 'transferStock');
+  }
+  if (!await stockTransfersReady(pool)) throw createError({ statusCode: 503, statusMessage: 'Stock transfers are awaiting database setup.' });
   const db = await pool.connect();
   try {
-    const preview = body?.preview === true;
     await db.query(preview ? 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY' : 'BEGIN ISOLATION LEVEL SERIALIZABLE');
     const result = preview ? await previewStockTransfer(db, data, body) : await commitStockTransfer(db, data, body);
     await db.query('COMMIT');

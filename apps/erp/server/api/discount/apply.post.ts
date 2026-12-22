@@ -1,5 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { Pool } from 'pg'
+import { getReadCompanyId } from '~/server/utils/organizationReadScope'
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -17,6 +19,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const owner = await getReadCompanyId(event, companyId)
+  await requireSalesAction(event, owner, 'viewProducts', 'editProducts')
   const client = await pool.connect()
 
   try {

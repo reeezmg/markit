@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storetools · Offline Billing</title>
+  <link rel="stylesheet" href="/billing-offline/till.css">
+  <script type="module" src="/billing-offline/till.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Offline Billing</h1><p id="branch"></p></div>
+      <a id="online-billing" href="/erp/billing">Open online Billing</a>
+    </header>
+    <p id="status" role="status">Loading till…</p>
+    <section id="checkout" hidden>
+      <form id="scan">
+        <label for="barcode">Barcode</label>
+        <div class="actions"><input id="barcode" type="text" autocomplete="off" required><button>Add item</button></div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Amount</th><th scope="col">Remove</th></tr></thead>
+          <tbody id="cart"></tbody>
+        </table>
+      </div>
+      <footer class="actions"><strong id="total"></strong><button id="save" type="button" disabled>Save cash sale</button></footer>
+    </section>
+    <section id="sync" hidden>
+      <div class="actions"><h2 id="pending-count">Pending sync</h2><button id="sync-now" type="button">Sync now</button></div>
+      <ul id="pending"></ul>
+    </section>
+  </main>
+</body>
+</html>

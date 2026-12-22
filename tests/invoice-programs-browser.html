@@ -13,6 +13,7 @@ const recurring={id:'profile',company_id:'company',name:'Monthly maintenance',cu
 const retainer={id:'retainer',number:1,clientId:'customer',clientName:'Sample Customer',clientPhone:'1234567890',currency:'INR',retainerDate:today,status:'DRAFT',description:'Advance for website project',reference:'PO-10',amount:1000,liabilityAccountId:'advance',liabilityAccountName:'Unearned Revenue',revision:'r1',notes:'Thank you for your business.',termsAndConditions:'Unused advances can be refunded.',events:[]}
 const accounts=[{id:'advance',name:'Unearned Revenue',type:'OTHER_CURRENT_LIABILITY'},{id:'cash',name:'Cash',type:'CASH'},{id:'bank',name:'Primary Bank',type:'BANK'}]
 const requests=[],payments=[]
+const permissions=['viewRecurring','editRecurring','pauseRecurring','generateRecurring','issueRecurring','issueInvoice','viewRetainers','editRetainers','sendRetainers','voidRetainers','collectRetainers','applyRetainers','refundRetainers','reverseRetainers']
 const clone=value=>JSON.parse(JSON.stringify(value))
 function currentRetainer(){return {...clone(retainer),...retainerBalances(retainer.events)}}
 let rejectNext=false
@@ -23,7 +24,7 @@ const scope={ready:Promise.resolve(),companyId:ref('company'),readIds:ref(['comp
   if(url==='/api/bill/findManyClient')return [{id:'customer',name:'Sample Customer',phone:'1234567890'}]
   if(url==='/api/bill/searchItems')return []
   if(url==='/api/billSale/invoices')return {rows:[{id:'invoice',invoiceCode:'INV-10',clientId:'customer',balanceDue:600}]}
-  if(url==='/api/recurring-invoices' && !body)return {rows:[clone(recurring)]}
+  if(url==='/api/recurring-invoices' && !body)return {rows:[clone(recurring)],permissions}
   if(url==='/api/recurring-invoices/profile' && !body)return clone(recurring)
   if(url==='/api/recurring-invoices' && body){Object.assign(recurring,body,{id:'profile',clientName:'Sample Customer'});return {id:'profile',revision:'r2'}}
   if(url==='/api/recurring-invoices/profile/actions'){
@@ -33,7 +34,7 @@ const scope={ready:Promise.resolve(),companyId:ref('company'),readIds:ref(['comp
     if(body.action==='resume')recurring.status='ACTIVE'
     return {success:true}
   }
-  if(url==='/api/retainer-invoices' && !body)return {rows:[currentRetainer()]}
+  if(url==='/api/retainer-invoices' && !body)return {rows:[currentRetainer()],permissions}
   if(url==='/api/retainer-invoices/options')return {accounts}
   if(url==='/api/retainer-invoices/retainer' && !body)return currentRetainer()
   if(url==='/api/retainer-invoices' && body){Object.assign(retainer,body);return {id:'retainer',revision:'r2'}}

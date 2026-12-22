@@ -1,3 +1,5 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
+import { requireRequestCompanyId } from '~/server/utils/companyRequestScope'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { pool } from '~/server/db'
 import { pickupTagPath } from '~/apps/storefront/server/features/order/pickup/pickup-shipments'
@@ -11,9 +13,8 @@ const ALLOWED = ['REQUESTED', 'PICKED', 'CANCELLED']
 // before pickups became shipment-keyed hold bare order ids, which are read as
 // forward legs.
 export default defineEventHandler(async (event) => {
-  const session = await useAuthSession(event)
-  const companyId = session.data?.companyId as string | undefined
-  if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const companyId = await requireRequestCompanyId(event)
+  await requireSalesAction(event, companyId, 'viewOrderPickups', 'scheduleOrderPickups')
 
   const { id, status } = await readBody<{ id: string; status: string }>(event)
   if (!id || !ALLOWED.includes(status)) {

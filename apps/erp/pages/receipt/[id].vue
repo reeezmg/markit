@@ -12,7 +12,7 @@
     <div v-else-if="printData">
       <div class="receipt-actions flex flex-wrap gap-2 mb-4">
         <UButton label="Download PDF" :loading="busy" @click="downloadPdf" />
-        <UButton v-if="!route.query.share" label="Copy PDF link" :loading="busy" @click="shareReceipt" />
+        <UButton v-if="printData.canShareReceipt" label="Copy PDF link" :loading="busy" @click="shareReceipt" />
       </div>
       <p v-if="actionMessage" role="status" class="receipt-actions mb-3 text-sm">{{ actionMessage }}</p>
       <input v-if="shareUrl" class="receipt-actions w-full mb-3" aria-label="Receipt share link" readonly :value="shareUrl" @focus="($event.target as HTMLInputElement).select()" />

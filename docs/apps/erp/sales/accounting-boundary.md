@@ -37,21 +37,25 @@ receivable account. `/api/accountant/erp/customers/:id` sums published receivabl
 lines tagged with that identity, including reversals, to return its due balance.
 Company membership is validated for new/changed links.
 These dimensions do not create separate accounts or turn a staff user into a debtor.
-Party changes reverse/repost; reversals retain the original snapshots. Current posted
-sources are enriched by migration without changing balances; superseded journals
+Party changes refresh the current journal through the prepared source correction
+policy. Historical journals retain their snapshots. Current posted sources are
+enriched by migration without changing balances; superseded journals
 are not assigned unverified historical identities. Journal details and account
 transaction rows display these labels. Excluded history remains excluded.
 
 
 `20260927150000_erp_accounting` adds settings/source snapshots and deferred triggers
 on bills, entries, expenses and distributor-payment links. Writes and journals commit
-together; edits/deletions reverse previous journals, and restored documents re-post.
+together. The prepared source correction migration updates the current journal on
+edit, withdraws it on deletion, and reuses it on restoration. See
+[Source Corrections](../../finance/reference/source-corrections.md).
 Accounts are frozen per source. Company/date locks and balanced journals are enforced.
 Cash/bank/credit/split bills post sales and output tax; entry tax is extracted from
 tax-inclusive values and allocated proportionately to invoice totals. COGS uses the
 variant purchase price captured per entry/variant on first posting, including returns;
 unknown purchase prices contribute zero. This is not FIFO inventory valuation.
-Only non-Markit `BILL` documents in PAID/PENDING state post. Other states reverse them.
+Only non-Markit `BILL` documents in PAID/PENDING state post. Under the source
+correction policy, other states withdraw the current posting.
 Paid expenses credit cash/bank; pending/unpaid expenses credit accrued expenses.
 Expense quick-add and edit forms capture total inclusive of tax, included tax and
 an explicit full/none/partial recovery choice. `Expense.recoverableTaxAmount` alone

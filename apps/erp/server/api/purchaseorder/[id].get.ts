@@ -1,3 +1,4 @@
+import { filterErpCompanies } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { afterSalesAvailable } from '../../features/after-sales/shared/after-sales-lifecycle'
 import { defineEventHandler, getRouterParam, createError } from 'h3'
 import { pool } from '~/server/db'
@@ -6,7 +7,7 @@ import { getAuthorizedCompanyIds } from '~/server/utils/organizationReadScope'
 // Raw-SQL replacement for useFindUniquePurchaseOrder (with products > category/brand/
 // subcategory + variants > items) used by add.vue's PO edit flow / barcode generation.
 export default defineEventHandler(async (event) => {
-  const companyIds = await getAuthorizedCompanyIds(event)
+  const companyIds = await filterErpCompanies(event, await getAuthorizedCompanyIds(event), 'viewPurchaseOrders')
 
   const id = getRouterParam(event, 'id')
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing PO id' })

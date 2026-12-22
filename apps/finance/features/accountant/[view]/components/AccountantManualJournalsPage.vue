@@ -8,7 +8,7 @@
           purchase workflows.
         </p>
       </div>
-      <UButton to="/accountant/manual-journals/add" icon="i-lucide-plus"
+      <UButton v-if="canFinance('finance.journals.edit')" to="/accountant/manual-journals/add" icon="i-lucide-plus"
         >New Journal</UButton
       >
     </div>
@@ -92,7 +92,7 @@
             </div>
             <div class="flex gap-2">
               <UButton
-                v-if="selected.status === 'DRAFT' && !selected.isSystemGenerated"
+                v-if="selected.status === 'DRAFT' && !selected.isSystemGenerated && !['PARTY_BALANCE', 'PARTY_RECEIVE', 'PARTY_PAY'].includes(selected.sourceType)"
                 color="gray"
                 variant="soft"
                 icon="i-lucide-pencil"
@@ -100,18 +100,18 @@
                 >Edit</UButton
               >
               <UButton
-                v-if="selected.status === 'DRAFT'"
+                v-if="canFinance('finance.journals.post') && (selected.status === 'DRAFT')"
                 icon="i-lucide-send"
                 @click="publish"
                 >Publish</UButton
               >
-              <UButton v-if="selected.status === 'DRAFT'" color="gray" @click="approve">Approve ({{ selected.approvals?.length || 0 }})</UButton>
+              <UButton v-if="canFinance('finance.journals.post') && (selected.status === 'DRAFT')" color="gray" @click="approve">Approve ({{ selected.approvals?.length || 0 }})</UButton>
               <UButton
-                v-if="
+                v-if="canFinance('finance.journals.reverse') && (
                   selected.status === 'PUBLISHED' && !selected.isSystemGenerated &&
                   !selected.reversedFrom &&
                   !selected.reversals.length
-                "
+                )"
                 color="gray"
                 variant="soft"
                 icon="i-lucide-undo-2"
@@ -119,7 +119,7 @@
                 >Reverse</UButton
               >
               <UButton
-                v-if="selected.status === 'DRAFT' && !selected.isSystemGenerated"
+                v-if="canFinance('finance.journals.edit') && (selected.status === 'DRAFT' && !selected.isSystemGenerated)"
                 color="red"
                 variant="soft"
                 icon="i-lucide-trash-2"
@@ -241,7 +241,7 @@
               variant="ghost"
               @click="reverseOpen = false"
               >Cancel</UButton
-            ><UButton @click="reverseJournal">Create Reversal</UButton>
+            ><UButton v-if="canFinance('finance.journals.reverse')" @click="reverseJournal">Create Reversal</UButton>
           </div>
         </div></template
       >
@@ -249,6 +249,7 @@
   </div>
 </template>
 <script setup lang="ts">
+const canFinance = await useStaffPermission('finance')
 import { computed, onMounted, ref } from "vue";
 const api = useAccountantApi();
 const route = useRoute();

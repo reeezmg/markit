@@ -25,13 +25,19 @@ const { data: preferenceData, error: preferenceError, refresh: refreshPreference
 const preferences = computed(() => preferenceData.value?.preferences || emptyQuotePreferences())
 const persistedStatus = ref('')
 const workflow = ref<any>({})
-const canEdit = computed(() => !(isSalesOrder ? ['CLOSED', 'CANCELLED'].includes(persistedStatus.value) : persistedStatus.value === 'ACCEPTED') || preferences.value.allowAcceptedEdits)
+const grants = computed<string[]>(() => preferenceData.value?.permissions ?? [])
+const canWrite = computed(() => grants.value.includes(isSalesOrder ? 'editSalesOrders' : 'editQuotes'))
+const canChangeStatus = computed(() => grants.value.includes(isSalesOrder ? 'changeSalesOrderStatus' : 'changeQuoteStatus'))
+const canEdit = computed(() => canWrite.value && (
+  !(isSalesOrder ? ['CLOSED', 'CANCELLED'].includes(persistedStatus.value) : persistedStatus.value === 'ACCEPTED') ||
+  preferences.value.allowAcceptedEdits
+))
 const currency = computed(() => session.value?.currency || 'INR')
 const money = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency.value }).format(value || 0)
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 const rememberedStatus = ref<QuoteInput['status']>('DRAFT')
 const blank = (): QuoteInput => ({ clientId: '', quoteDate: today(), expiryDate: '', referenceNumber: '', subject: '',
-  salesperson: '', status: rememberedStatus.value, notes: preferences.value.customerNotes, termsAndConditions: preferences.value.termsAndConditions, paymentTerms: '', deliveryEstimate: '',
+  salesperson: '', status: canChangeStatus.value ? rememberedStatus.value : 'DRAFT', notes: preferences.value.customerNotes, termsAndConditions: preferences.value.termsAndConditions, paymentTerms: '', deliveryEstimate: '',
   pdfTemplate: 'classic', hideZeroValueItems: preferences.value.hideZeroValueItems,
   discount: 0, discountType: 'amount', adjustment: 0, items: [newQuoteLine(uuid())] })
 const form = ref(blank())
@@ -285,8 +291,8 @@ onMounted(() => {
       form.value.status = rememberedStatus.value; baseline.value = JSON.stringify(form.value)
       const draft = readQuoteLocalDraft(localStorage.getItem(localKey('draft')), statusChoices)
       if (draft) {
-        form.value = draft.form; requestId.value = draft.requestId; customer.value = draft.customer
-        rememberedStatus.value = draft.form.status
+        form.value = { ...draft.form, status: canChangeStatus.value ? draft.form.status : 'DRAFT' }; requestId.value = draft.requestId; customer.value = draft.customer
+        rememberedStatus.value = canChangeStatus.value ? draft.form.status : 'DRAFT'
         customerSearch.value = draft.customerSearch; staffSearch.value = draft.staffSearch; productSearch.value = draft.productSearch
       }
     } catch { /* Start with the normal defaults if browser storage cannot be read. */ }
@@ -320,7 +326,7 @@ if (props.savedQuoteId) {
       <div><h1 class="text-xl font-semibold">{{ quoteNumber || (savedQuoteId ? 'Edit ' + documentName : 'New ' + documentName) }}</h1><p class="mt-1 text-sm text-gray-500">Prepare prices, validity and terms for your customer.</p></div>
       <div class="flex gap-2">
         <UButton color="gray" icon="i-heroicons-arrow-left" :to="quotesTo" :disabled="saving || busy">Back to {{ documentPlural }}</UButton>
-        <UButton v-if="quoteId || savedQuoteId" icon="i-heroicons-plus" :disabled="saving || busy" @click="newQuote">New {{ documentName }}</UButton>
+        <UButton v-if="canWrite && (quoteId || savedQuoteId)" icon="i-heroicons-plus" :disabled="saving || busy" @click="newQuote">New {{ documentName }}</UButton>
         <UButton v-else-if="dirty" color="gray" :disabled="saving || busy" @click="reset">Clear draft</UButton>
       </div>
     </div>
@@ -334,7 +340,8 @@ if (props.savedQuoteId) {
     <UAlert v-if="workflow.conversionError || workflow.emailError" color="orange" title="Quote saved; invoice workflow needs attention" :description="workflow.conversionError || workflow.emailError" class="mb-4" />
     <p v-if="workflow.invoiceId" class="mb-4 text-sm text-gray-500">This quote has a linked invoice. Quote edits do not change that invoice.</p>
     <UButton v-if="workflow.invoiceDraft" color="gray" class="mb-4" :to="{ path: '/erp/invoice-drafts', query: { entryCompany: scope.companyId.value } }">Review invoice draft</UButton>
-    <UAlert v-if="!canEdit" color="orange" :title="isSalesOrder ? 'This sales order is locked' : 'This accepted quote is locked'" :description="isSalesOrder ? 'Enable editing of closed/cancelled orders in Preference to make changes.' : 'Enable Allow editing of accepted quotes in Preference to make changes.'" class="mb-4" />
+    <UAlert v-if="!canWrite && !preferenceError" color="orange" title="Read-only access" :description="`You can view this ${documentName}. Ask a branch administrator for edit access.`" class="mb-4" />
+    <UAlert v-else-if="canWrite && !canEdit" color="orange" :title="isSalesOrder ? 'This sales order is locked' : 'This accepted quote is locked'" :description="isSalesOrder ? 'Enable editing of closed/cancelled orders in Preference to make changes.' : 'Enable Allow editing of accepted quotes in Preference to make changes.'" class="mb-4" />
     <form v-if="!initialLoadError && !preferenceError" @submit.prevent="save()">
       <fieldset :disabled="saving || busy || !canEdit" class="space-y-5">
         <UCard>
@@ -376,7 +383,7 @@ if (props.savedQuoteId) {
                 <div v-if="staffError" class="mt-1 text-xs text-red-500">{{ staffError }} <UButton color="gray" variant="link" size="xs" :padded="false" @click="searchStaff">Retry</UButton></div>
               </div>
             </UFormGroup>
-            <UFormGroup label="Status"><USelect v-model="form.status" :options="[...statusChoices]" :aria-label="`${documentTitle} status`" /></UFormGroup>
+            <UFormGroup label="Status"><USelect v-model="form.status" :disabled="!canChangeStatus" :options="[...statusChoices]" :aria-label="`${documentTitle} status`" /></UFormGroup>
           </div>
         </UCard>
 
@@ -455,7 +462,7 @@ if (props.savedQuoteId) {
       <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
         <span v-if="dirty" class="mr-auto text-xs text-gray-500">{{ isNewQuote() && !localDraftError ? 'Changes kept on this device' : 'Unsaved changes' }}</span>
         <UButton v-if="quoteId" color="gray" icon="i-heroicons-arrow-path" :disabled="saving || busy" @click="loadQuote(quoteId)">Reload saved</UButton>
-        <UButton v-if="!canEdit" color="gray" icon="i-heroicons-printer" :disabled="busy" @click="preview(quoteId)">Print {{ documentName }}</UButton>
+        <UButton v-if="!canEdit && quoteId" color="gray" icon="i-heroicons-printer" :disabled="busy" @click="preview(quoteId)">Print {{ documentName }}</UButton>
         <UButton v-if="canEdit" color="gray" icon="i-heroicons-printer" :loading="saving" :disabled="busy" @click="save(true)">Save &amp; print</UButton>
         <UButton v-if="canEdit" type="submit" icon="i-heroicons-check" :loading="saving" :disabled="busy">Save {{ documentName }}</UButton>
       </div>

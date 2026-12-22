@@ -337,6 +337,8 @@
         "recurringInvoices": "Recurring invoice profiles owned by this company.",
         "recurringInvoiceOccurrences": "Dated invoice drafts/issued child receipts owned by this company.",
         "retainerInvoices": "Retainer advance requests owned by this company.",
+        "rentalUnits": "",
+        "rentalOrders": "",
         "retainerEvents": "Immutable retainer financial activity owned by this company.",
         "recurringExpenses": "Fixed monthly expense schedules owned by this company.",
         "accountantStockControl": "Optional company stock reconciliation configuration and current valuation snapshot.",
@@ -1679,6 +1681,7 @@
         "soldQty": "Quantity sold from this stock row.",
         "transferredInQty": "Cumulative units received through immutable branch stock transfers; preserves purchase and sales baselines. Prepared migration, not installed.",
         "transferredOutQty": "Cumulative units sent through immutable branch stock transfers. Available stock includes transferred in minus transferred out. Prepared migration, not installed.",
+        "adjustedQty": "Signed net change from manual stock adjustments, included in available quantity.",
         "weight": "shipping weight in kg (per size)",
         "length": "Length in centimeters for this stock option.",
         "width": "Width in centimeters for this stock option.",
@@ -1691,6 +1694,44 @@
         "writeId": "Client-side write identifier used for offline synchronization.",
         "cartItems": "Links this Item record to TrynbuyCartItem.",
         "returnedItems": "Links this Item record to TrynbuyReturnedItem."
+      }
+    },
+    "ItemStockMovement": {
+      "purpose": "Company-scoped ledger of posted changes to available stock, recorded atomically with each item write.",
+      "fields": {
+        "id": "Unique movement ID.",
+        "companyId": "Branch that owned the stock being changed.",
+        "productId": "Product ID at the time of movement, retained after catalog removal.",
+        "variantId": "Variant ID at the time of movement.",
+        "itemId": "Item ID for the row whose available quantity changed.",
+        "variantName": "Variant name recorded at the time of movement.",
+        "barcode": "Item barcode at the time of movement, if present.",
+        "size": "Item size at the time of movement, if present.",
+        "kind": "Movement category set by the source or inferred from the stock counters.",
+        "sourceId": "Source document or request identifier, empty when the writer supplies none.",
+        "sourceReference": "Display reference for the source document, when available.",
+        "actorId": "Staff user ID supplied by the authenticated write path, when available.",
+        "reason": "Optional source note, with read access controlled by the originating workflow's permissions.",
+        "beforeQty": "Available quantity before the first change for this item and source in the transaction.",
+        "afterQty": "Available quantity after the final change for this item and source in the transaction.",
+        "transactionId": "PostgreSQL transaction ID used to combine consecutive writes for a single item and source.",
+        "createdAt": "Time the stock change was recorded, independent of the source document date."
+      }
+    },
+    "StockAdjustment": {
+      "purpose": "Company-scoped audit record for a manual increase or decrease to available stock.",
+      "fields": {
+        "id": "Unique identifier for this stock adjustment.",
+        "companyId": "Company or branch where the adjustment was made.",
+        "requestKey": "Company-scoped request identifier used to prevent duplicate adjustments on retry.",
+        "createdBy": "User ID of the administrator who submitted the adjustment.",
+        "itemId": "ID of the item that received the adjustment.",
+        "delta": "Signed change in units, positive for an increase and negative for a decrease.",
+        "reason": "Required explanation recorded by the administrator.",
+        "beforeQty": "Available quantity just before the adjustment.",
+        "afterQty": "Available quantity just after the adjustment.",
+        "itemSnapshot": "Saved product, variant, size and barcode details at the time of adjustment.",
+        "createdAt": "Time the adjustment was recorded."
       }
     },
     "StockTransfer": {
@@ -2194,6 +2235,19 @@
         "actorId": "Optional user:<id> or client:<id>; null for unknown/system actor."
       }
     },
+    "ErpRecordSnapshot": {
+      "purpose": "Preserves saved product and purchase-order versions for ERP detail history.",
+      "fields": {
+        "id": "Primary key for the saved version.",
+        "companyId": "Company that owned the record when the version was saved.",
+        "entityType": "ERP record kind, either PRODUCT or PURCHASE_ORDER.",
+        "entityId": "Source document ID preserved independently of the source row.",
+        "transactionId": "Database transaction identifier used to group writes into one saved version per document.",
+        "operation": "INSERT for a new document or UPDATE for a subsequent revision.",
+        "changedAt": "Time the deferred trigger captured the revision.",
+        "data": "Saved product and catalog rows, or purchase order, purchased lines and payment details."
+      }
+    },
     "BillHistory": {
       "purpose": "Records a historical change to a bill.",
       "fields": {
@@ -2360,6 +2414,88 @@
         "createdAt": "Time this source was created.",
         "updatedAt": "Time this source was last updated.",
         "events": "Immutable collections, invoice applications, refunds and application removals."
+      }
+    },
+    "RentalUnit": {
+      "purpose": "An individually barcoded physical dress linked to an existing catalog size for rental use.",
+      "fields": {
+        "id": "",
+        "companyId": "",
+        "company": "",
+        "catalogItemId": "Source catalog item checked against the same company when issuing.",
+        "productId": "Product identifier captured when the dress was registered.",
+        "productName": "Product name captured for reporting.",
+        "label": "Captured product, variant and size label.",
+        "barcode": "Unique uppercase company barcode for this physical piece.",
+        "currency": "Currency used for purchase recovery and rental amounts.",
+        "purchaseCost": "Original per-piece acquisition cost used for lifetime recovery.",
+        "rentalFee": "Current default for the next checkout. A successful checkout advances it when the dress has a depreciation rule.",
+        "feeDepreciation": "Optional per-piece rule with mode, decrease step in minor currency units or basis points, and a minimum fee in minor currency units.",
+        "deposit": "Default refundable amount used in new checkout forms.",
+        "condition": "Available, cleaning, repair or retired. An open line separately records that the piece is out.",
+        "createdAt": "",
+        "createdBy": "",
+        "lines": "",
+        "costs": ""
+      }
+    },
+    "RentalOrder": {
+      "purpose": "Company checkout receipt and shared rental terms for one or more physical pieces.",
+      "fields": {
+        "id": "",
+        "companyId": "",
+        "company": "",
+        "clientId": "",
+        "customerName": "",
+        "customerPhone": "",
+        "number": "Company-local receipt sequence.",
+        "currency": "",
+        "incomeAccountId": "",
+        "depositAccountId": "Liability account frozen at checkout for future deductions and refunds.",
+        "paymentAccountId": "Receiving account for the first tender leg. Older checkouts record their entire payment here.",
+        "paymentReference": "",
+        "checkoutDetails": "Pay Now receipt snapshot including method, payment legs, coupon discount and points redeemed or earned.",
+        "issuedAt": "",
+        "dueAt": "Return deadline shared by all pieces on this checkout.",
+        "createdBy": "",
+        "lines": ""
+      }
+    },
+    "RentalLine": {
+      "purpose": "Per-piece checkout amounts, return condition and refundable balance settlement.",
+      "fields": {
+        "id": "",
+        "companyId": "",
+        "orderId": "",
+        "order": "",
+        "unitId": "",
+        "unit": "",
+        "rentalFee": "Rental fee before tax or deposit.",
+        "tax": "Tax collected at checkout outside rental earnings.",
+        "deposit": "Refundable amount collected for this piece.",
+        "returnedAt": "",
+        "returnedBy": "",
+        "returnNotes": "",
+        "returnCondition": "Condition recorded when the piece came back.",
+        "retained": "Finalized late or damage deduction applied against this deposit.",
+        "refundedAt": "When the remaining balance was paid to the customer.",
+        "refundedBy": "",
+        "refundAccountId": "",
+        "refundReference": ""
+      }
+    },
+    "RentalCost": {
+      "purpose": "A paid cleaning or repair cost attributed to one physical piece for the lifetime report.",
+      "fields": {
+        "id": "",
+        "companyId": "",
+        "unitId": "",
+        "unit": "",
+        "amount": "",
+        "kind": "Cleaning or repair.",
+        "notes": "",
+        "createdAt": "",
+        "createdBy": ""
       }
     },
     "RetainerEvent": {

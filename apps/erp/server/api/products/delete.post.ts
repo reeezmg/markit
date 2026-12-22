@@ -1,3 +1,4 @@
+import { requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, readBody, createError } from 'h3'
@@ -11,6 +12,7 @@ export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'No company in session' })
+  await requireSalesAction(event, companyId, 'viewProducts', 'deleteProducts')
 
   const { id } = (await readBody(event)) || {}
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing product id' })

@@ -1,6 +1,7 @@
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
 import { defineEventHandler, getQuery, createError } from 'h3'
 import { pool } from '~/server/db'
+import { requireSalesAction } from '../../features/erp/billing/sales-access'
 
 export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
   }
 
+  await requireSalesAction(event, companyId, 'viewOfflineSales')
   const { barcode } = getQuery(event)
 
   if (!barcode) {

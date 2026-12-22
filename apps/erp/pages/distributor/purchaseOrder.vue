@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { purchaseOrderPayments, purchaseOrderDue } from '~/apps/erp/features/distributor/shared/utils/purchase-order-payments';
+import { useErpAccess } from '~/apps/erp/features/erp/shared/composables/useErpAccess'
+import { purchaseOrderPayments, purchaseOrderDue, purchaseOrderReturned } from '~/apps/erp/features/distributor/shared/utils/purchase-order-payments';
+import ErpRecordDetailTabs from '~/apps/erp/features/erp/shared/components/ErpRecordDetailTabs.vue'
+import ErpRecordHistory from '~/apps/erp/features/erp/shared/components/ErpRecordHistory.vue'
 const companyScope = useCompanyScope('table');
+const allows = await useErpAccess(companyScope);
 const $fetch = companyScope.fetch;
 const { invalidateModels } = useModelCache();
 
@@ -25,9 +29,12 @@ const deletingRowIdentinty = ref<any>(null)
 const isAdd = ref(false)
 const isOpenPay = ref(false)
 const isDetailsOpen = ref(false)
+const detailTab = ref<'detail' | 'history'>('detail')
+const historyRevision = ref(0)
 
 const selectedRow = ref<any>(null)
 const selectedDetailsRow = ref<any>(null)
+watch(companyScope.readIds, () => { isDetailsOpen.value = false })
 
 // -------------------------------------
 // COMPUTED
@@ -267,6 +274,8 @@ const queryArgs = computed(() => ({
   },
   select: {
     id: true,
+    companyId: true,
+    distributorId: true,
     company: { select: { name: true } },
     createdAt: true,
     paymentType: true,
@@ -300,11 +309,13 @@ const queryArgs = computed(() => ({
       },
     },
 
-    paymentAllocations: { select: { amount: true, payment: { select: { id: true, amount: true, paymentType: true, billNo: true, createdAt: true, remarks: true } } } },
+    purchaseReturns: { select: { companyId: true, distributorId: true, totalAmount: true } },
+    paymentAllocations: { select: { amount: true, payment: { select: { id: true, amount: true, purchaseReturnId: true, paymentType: true, billNo: true, createdAt: true, remarks: true } } } },
     distributorPayment: {
       select: {
         id: true,
         amount: true,
+        purchaseReturnId: true,
         paymentType: true,
         createdAt: true,
         remarks: true,
@@ -456,6 +467,7 @@ const detailsGrandTotal = computed(() =>
     + Number(selectedDetailsRow.value?.adjustment || 0)
 )
 const detailsDue = computed(() => Math.max(0, purchaseOrderDue(selectedDetailsRow.value)))
+const detailsReturned = computed(() => purchaseOrderReturned(selectedDetailsRow.value))
 
 // -------------------------------------
 // FINAL ROWS
@@ -467,7 +479,6 @@ const rows = computed(() =>
     paymentAllocations: [],
     qty: getPurchaseOrderQty(po),
     due: getDueAmount(po),
-    distributorId: po.distributorCompany?.distributorId,
     distributor: po.distributorCompany?.distributor,
   })) ?? []
 )
@@ -554,18 +565,18 @@ const openPayModal = (row: any) => {
 const onPaymentSaved = async () => {
   await invalidateModels('DistributorPayment')
   await Promise.all([refetch(), refetchCount()])
+  historyRevision.value++
 }
 
-const setDueCleared = async (row: any, dueCleared: boolean) => {
-  const actionLabel = dueCleared ? 'clear' : 'restore'
-  if (!window.confirm(`Are you sure you want to ${actionLabel} the due for PO-${row.purchaseOrderNo ?? ''}?`)) return
+const restoreDue = async (row: any) => {
+  if (!window.confirm(`Restore due for PO-${row.purchaseOrderNo ?? ''}?`)) return
 
   try {
     await $fetch('/api/purchaseorder/due-cleared', {
       method: 'PATCH',
-      body: { poId: row.id, dueCleared },
+      body: { poId: row.id, dueCleared: false },
     })
-    showToast(dueCleared ? 'Due cleared' : 'Due restored', 'green')
+    showToast('Due restored', 'green')
     await invalidateModels('PurchaseOrder')
     await refetch()
   } catch (error: any) {
@@ -575,14 +586,24 @@ const setDueCleared = async (row: any, dueCleared: boolean) => {
 
 const openDetailsModal = (row: any) => {
   selectedDetailsRow.value = row
+  detailTab.value = 'detail'
   isDetailsOpen.value = true
 }
 
+let ignorePurchaseOrderRowClick = false
+
+function rememberPurchaseOrderRowClick(event: MouseEvent) {
+  const target = event.target as Element | null
+  ignorePurchaseOrderRowClick = Boolean(target?.closest('button,a,input,select,textarea,[role="checkbox"],[role="switch"],[role="combobox"],[role="menuitem"]'))
+}
+
+function selectPurchaseOrderRow(row: any) {
+  if (!ignorePurchaseOrderRowClick) openDetailsModal(row)
+}
+
 const printPurchaseOrder = async (row?: any) => {
-  if (row) {
-    selectedDetailsRow.value = row
-    isDetailsOpen.value = true
-  }
+  if (row) openDetailsModal(row)
+  detailTab.value = 'detail'
 
   await nextTick()
   window.print()
@@ -620,12 +641,12 @@ const action = (row: any) => {
         click: () => openDetailsModal(row),
       },
       {
-        label: 'Print',
+        label: 'Print', disabled: !allows('exportPurchasing', row.companyId),
         icon: 'i-heroicons-printer-20-solid',
         click: () => printPurchaseOrder(row),
       },
       {
-        label: 'Edit',
+        label: 'Edit', disabled: !allows('editPurchaseOrders', row.companyId),
         icon: 'i-heroicons-pencil-square-20-solid',
         click: () => openEdit(row),
       },
@@ -636,20 +657,15 @@ const action = (row: any) => {
     const dueActions: any[] = []
     if (!row.dueCleared && row.due > 0) {
       dueActions.push({
-        label: 'Pay',
+        label: 'Pay', disabled: !allows('recordDistributorPayments', row.companyId),
         icon: 'i-heroicons-banknotes-20-solid',
         click: () => openPayModal(row),
       })
-      dueActions.push({
-        label: 'Clear Due',
-        icon: 'i-heroicons-check-circle-20-solid',
-        click: () => setDueCleared(row, true),
-      })
     } else if (row.dueCleared) {
       dueActions.push({
-        label: 'Restore Due',
+        label: 'Restore Due', disabled: !allows('recordDistributorPayments', row.companyId),
         icon: 'i-heroicons-arrow-path-20-solid',
-        click: () => setDueCleared(row, false),
+        click: () => restoreDue(row),
       })
     }
     if (dueActions.length) items.push(dueActions)
@@ -657,7 +673,7 @@ const action = (row: any) => {
 
   items.push([
     {
-      label: 'Delete',
+      label: 'Delete', disabled: !allows('deletePurchaseOrders', row.companyId),
       icon: 'i-heroicons-trash-20-solid',
       click: () => confirmDelete(row),
     },
@@ -724,7 +740,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
             icon="i-heroicons-plus"
             size="sm"
             color="primary"
-            label="New PO"
+            v-if="allows('editPurchaseOrders')" label="New PO"
             :loading="isAdd"
             @click="handleAdd"
           />
@@ -790,7 +806,14 @@ watch(companyScope.readIds, () => { page.value = 1; });
         sort-mode="manual"
         :multiple-expand="false"
         class="w-full"
+        @click.capture="rememberPurchaseOrderRowClick"
+        @select="selectPurchaseOrderRow"
       >
+        <template #purchaseOrderNo-data="{ row }">
+          <button type="button" class="hover:underline" @click.stop="openDetailsModal(row)">
+            {{ row.purchaseOrderNo ?? 'Details' }}
+          </button>
+        </template>
         <!-- DISTRIBUTOR -->
         <template #distributorName-data="{ row }">
           {{ row.distributor?.name || '-' }}
@@ -929,15 +952,18 @@ watch(companyScope.readIds, () => { page.value = 1; });
       </template>
     </UCard>
 
-    <!-- DETAILS MODAL -->
-    <UModal
+    <USlideover
       v-model="isDetailsOpen"
-      :ui="{ width: 'sm:max-w-5xl' }"
+      side="right"
+      :ui="{ width: 'max-w-5xl' }"
     >
       <UCard
+        v-if="selectedDetailsRow"
+        class="po-details-card"
         :ui="{
+          base: 'flex h-full flex-col',
           header: { padding: 'px-5 py-4' },
-          body: { padding: 'p-0' },
+          body: { base: 'po-details-body min-h-0 flex-1 overflow-auto', padding: 'p-0' },
           footer: { padding: 'px-5 py-4' },
         }"
       >
@@ -960,13 +986,14 @@ watch(companyScope.readIds, () => { page.value = 1; });
               variant="ghost"
               icon="i-heroicons-x-mark-20-solid"
               class="po-no-print"
+              aria-label="Close purchase order details"
               @click="isDetailsOpen = false"
             />
           </div>
         </template>
 
+        <ErpRecordDetailTabs v-model="detailTab" detail-label="Purchase Order">
         <div
-          v-if="selectedDetailsRow"
           class="po-print-area bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100"
         >
           <div class="border-b border-gray-200 p-5 text-center dark:border-gray-800">
@@ -1123,6 +1150,10 @@ watch(companyScope.readIds, () => { page.value = 1; });
                 <span class="text-gray-500 dark:text-gray-400">Paid</span>
                 <span>{{ formatCurrency(getPaidAmount(selectedDetailsRow)) }}</span>
               </div>
+              <div v-if="detailsReturned" class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Return credit</span>
+                <span>{{ formatCurrency(detailsReturned) }}</span>
+              </div>
               <div class="flex justify-between text-red-600 dark:text-red-400">
                 <span>Due</span>
                 <span>{{ formatCurrency(detailsDue) }}</span>
@@ -1130,6 +1161,15 @@ watch(companyScope.readIds, () => { page.value = 1; });
             </div>
           </div>
         </div>
+
+          <template #history>
+            <ErpRecordHistory
+              :key="`${selectedDetailsRow.companyId}:${selectedDetailsRow.id}`" entity="PURCHASE_ORDER"
+              :record-id="selectedDetailsRow.id" :company-id="selectedDetailsRow.companyId"
+              :revision="historyRevision" :fetcher="$fetch"
+            />
+          </template>
+        </ErpRecordDetailTabs>
 
         <template #footer>
           <div class="po-no-print flex justify-end gap-2">
@@ -1140,6 +1180,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
               @click="isDetailsOpen = false"
             />
             <UButton
+              v-if="detailTab === 'detail'"
               color="primary"
               icon="i-heroicons-printer-20-solid"
               label="Print"
@@ -1148,7 +1189,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
           </div>
         </template>
       </UCard>
-    </UModal>
+    </USlideover>
 
     <DistributorPaymentFormModal v-model="isOpenPay" :company-id="selectedRow?.companyId"
       :distributor-id="selectedRow?.distributorId" :purchase-order-id="selectedRow?.id" @saved="onPaymentSaved" />
@@ -1219,6 +1260,12 @@ watch(companyScope.readIds, () => { page.value = 1; });
     width: 100% !important;
     background: #ffffff !important;
     color: #111827 !important;
+  }
+
+  .po-details-card,
+  .po-details-body {
+    height: auto !important;
+    overflow: visible !important;
   }
 
   .po-no-print,

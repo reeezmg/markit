@@ -10,6 +10,7 @@ import { creditAmountFromBill, upsertUserLedgerEntry } from '../../../../../payr
 import { validateInvoiceSource, writeInvoiceDetails } from './invoice-flow'
 import { documentNotes } from '../../../../features/erp/sales/shared/utils/document-notes'
 import { billAdjustmentValue } from '../../../../features/erp/billing/shared/utils/bill-adjustments'
+import { setStockMovementContext } from '../../../../../../server/utils/stock-movement-context'
 
 /** Source writes only. Caller owns the transaction, ownership locks and retry receipt.
  * Invoice numbering and native accounting remain owned by the installed triggers.
@@ -104,6 +105,8 @@ export async function createBillSource(db: any, body: any, options: { allowZeroT
   }
 
   // Derive physical stock effects from the entries actually saved, as delete/restore do.
+  await setStockMovementContext(db, { kind: 'bill', id: billId, actorId: body.userId,
+    reference: bill.invoice_number != null ? `Bill ${bill.invoice_number}` : undefined })
   await applyBillStock(db, billId, companyId, true, insertedEntries.rows)
 
   if (couponId && clientId) {

@@ -900,26 +900,12 @@ investorRouter.post('/:id/reverse/:eventId', async (req, res) => {
         where: { id: original.journal_id },
         include: { lines: true, reversals: true },
     });
-    if (!journal || journal.reversals.length)
+    if (!journal || journal.status !== 'PUBLISHED' || journal.reversals.length)
         throw badRequest('Journal is missing or already reversed');
-    const eventId = randomUUID(),
-        j = await writeInvestorJournal(
-            p,
-            eventId,
-            date,
-            Number(original.amount),
-            journal.lines.map((l: any) => ({
-                accountId: l.accountId,
-                amount: Number(l.amount),
-                side: l.side === 'DEBIT' ? 'CREDIT' : 'DEBIT',
-            })),
-            b.reason,
-            '',
-            'INVESTOR_REVERSAL'
-        );
+    const eventId = randomUUID();
     await db.manualJournal.update({
-        where: { id: j.id },
-        data: { reversedFromId: journal.id },
+        where: { id: journal.id },
+        data: { deletedAt: new Date() },
     });
     const shareChange = reversedSharePreview ? await applyCapitalTerms(p.id, b.date, reversedSharePreview, eventId) : null;
     await execute(
@@ -929,10 +915,10 @@ investorRouter.post('/:id/reverse/:eventId', async (req, res) => {
         p.id,
         b.date,
         Number(original.amount),
-        j.id,
+        null,
         eventId,
         original.id,
-        JSON.stringify({ originalKind: original.kind, note: b.reason, ...(original.details.settleTradeId ? {settleTradeId:original.details.settleTradeId} : {}), ...(shareChange ? { shareChange } : {}) })
+        JSON.stringify({ originalKind: original.kind, note: b.reason, withdrawnJournalId: journal.id, ...(original.details.settleTradeId ? {settleTradeId:original.details.settleTradeId} : {}), ...(shareChange ? { shareChange } : {}) })
     );
     await assertInvestorBalances(p.id);
     res.json({ id: eventId });

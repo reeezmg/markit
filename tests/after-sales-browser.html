@@ -6,7 +6,7 @@ import ProductSelector from '../apps/erp/features/products/shared/components/Aft
 import JobEditor from '../apps/erp/features/after-sales/products/[customerProductId]/components/AfterSalesJobEditor.vue'
 import ValuesEditor from '../apps/erp/features/after-sales/products/[customerProductId]/components/AfterSalesValuesEditor.vue'
 import Items from '../apps/erp/features/after-sales/items/components/AfterSalesItems.vue'
-import ProductNumbering from '../components/Settings/CustomerProductNumbering.vue'
+import ProductNumbering from '../features/settings/shared/components/SettingsCustomerProductNumbering.vue'
 import RecordTable from '../apps/erp/features/after-sales/shared/components/AfterSalesRecordTable.vue'
 import CustomerSelect from '../apps/erp/features/after-sales/index/components/AfterSalesCustomerSelect.vue'
 import CustomerHistory from '../apps/erp/features/after-sales/customers/[clientId]/components/AfterSalesCustomerHistory.vue'
@@ -31,6 +31,7 @@ import USlideover from '../node_modules/@nuxt/ui/dist/runtime/components/overlay
 import USkeleton from '../node_modules/@nuxt/ui/dist/runtime/components/layout/Skeleton.vue'
 import heroicons from '../node_modules/@iconify-json/heroicons/icons.json'
 import {defaultServiceRules} from '../apps/erp/features/after-sales/shared/utils/after-sales'
+import { salesActionKeys } from '../apps/erp/features/erp/shared/utils/sales-access'
 const {createApp,h,ref,Suspense,nextTick}=Vue
 Object.assign(window, {ref:Vue.ref,computed:Vue.computed,watch:Vue.watch,onMounted:Vue.onMounted,onBeforeUnmount:Vue.onBeforeUnmount,toRaw:Vue.toRaw,nextTick:Vue.nextTick,reactive:Vue.reactive});
 const requests=[],config={id:'config',kind:'MAINTENANCE',name:'Quarterly check',revision:1,archived:false,rules:defaultServiceRules()}
@@ -43,7 +44,8 @@ const purchases=[...units.map((unit,i)=>({...unit,id:'unit:'+unit.id,customer_pr
 let failNumberingSave=false,numberingAvailable=true;const numbering={company:{prefix:'PR',nextNumber:'3'},branch:{prefix:'BR',nextNumber:'12'}}
 let failRead=false,failJobSave=false,failInvoice=false,holdInvoice=false,finishInvoice
 const catalog={charges:[{id:'labour',name:'Labour',rate:100,tax:18,unit:'Hour',archived:false}],products:[{id:'repair',name:'Repair filter',product_no:1,status:true,variants:[]}]},navigation=[]
-const scope={ready:Promise.resolve(),companyId:company,auth:{session:ref({companyId:'company',currency:'INR'})},async fetch(url,options={}){
+const scope={ready:Promise.resolve(),companyId:company,readIds:Vue.computed(()=>[company.value]),auth:{session:ref({companyId:'company',currency:'INR'})},async fetch(url,options={}){
+ if(url==='/api/erp-sales-access')return {companies:[{id:company.value,sales:'branch',actions:salesActionKeys,canManage:true}]}
  requests.push({url,options:JSON.parse(JSON.stringify(options))});if(failRead&&!options.body)throw Error('Please try again')
  if(url==='/api/after-sales/customers/customer-1'){
   const {q='',page=1,pageSize=20}=options.query,filtered=purchases.filter(row=>JSON.stringify(row).toLowerCase().includes(q.toLowerCase()))
@@ -72,6 +74,7 @@ const scope={ready:Promise.resolve(),companyId:company,auth:{session:ref({compan
  throw Error('Unexpected request '+url)
 }}
 window.useCompanyScope=()=>scope
+window.useAsyncData=async(_key,load)=>({data:ref(await load())})
 window.useSettingsCompany=async()=>({scope,auth:scope.auth,fetch:scope.fetch})
 window.navigateTo=async to=>{navigation.push(to)}
 const agreement={id:'agreement',kind:'MAINTENANCE',completed_visits:0,snapshot:{name:'Quarterly check',rules:{...defaultServiceRules(),freeVisits:1,fields:[{key:'reading',label:'Meter reading',type:'NUMBER',unit:'hours',required:true}]}}}

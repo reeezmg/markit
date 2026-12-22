@@ -8,25 +8,39 @@ recheck database head-office membership and organization ownership.
 
 `pages/settings/sidebar.vue` adds **Settings → Sidebar**, retaining the existing
 authorized `entryCompany` settings scope. Administrators and managers select ERP,
-Finance, Payroll, CRM, Storetools (the existing storefront tools) and Connect, plus individual pages
+Finance, Payroll, CRM, Storetools (the existing storefront tools), Connect and Rentals, plus individual pages
 within each section. `features/settings/sidebar/components/SettingsSidebarPreferences.vue` provides search,
 section toggles, grouped page checkboxes, select/clear, Show all, Hide all and save.
 Other members can inspect settings but cannot save them. Connect includes separate
 WhatsApp Business and Instagram pages for administrators and managers. Both use
 the existing section/page preferences and company scope.
 
-`utils/sidebar-menu.ts` owns the menus previously declared in `layouts/default.vue`.
-Both Sidebar Settings and the actual sidebar use this single menu source. ERP omits
+Sidebar Settings lists the full Rentals page catalog for the selected branch.
+The live sidebar uses the intersection of those saved choices and the staff
+member's Rentals page grants. Rentals opens the combined bookings table and its **New rental**
+action opens Billing for staff with checkout access. [Rental permissions](../apps/rentals/workflow/RENTALS.md#sidebar-and-staff-access)
+
+`utils/app-settings.ts` registers the app-owned `settings.manifest.ts` files. The
+registry supplies sidebar labels, icons, ordering, route matching and default
+visibility. Both Sidebar Settings and the live layout call `utils/sidebar-menu.ts`.
+It dispatches to the manifest menu for Rentals, CRM and Connect and retains
+the existing shared menu builders for ERP, Finance, Payroll and Storetools. New
+sections can implement their menu entirely in their manifest. ERP omits
 the top-level Client and global Settings groups. The seller user dropdown provides
 Settings (`/settings`), Users (`/users`), Client (`/client`), AI Chat and Sign out;
 Help & Support is omitted. These global shortcuts remain available even when
 company sidebar preferences hide all sections. Each app exposes its own Settings destination. The user menu opens common Settings. Existing plan, role,
-invoicing, after-sales and staff-tracking gates run before presentation filtering.
+invoicing, after-sales and staff-tracking gates run before presentation filtering in
+the live sidebar. Sidebar Settings lists all eight Sales pages so managers can
+configure their visibility while invoicing is off. The settings page indicates
+when invoicing is off and links authorized staff to ERP Workflows for the selected
+company. The live sidebar applies the invoicing gate and saved page choices together.
 Finance appears immediately after ERP with a banknotes icon. Its seven top-level
 groups are Accounts, Journals, Planning and controls, Fixed assets, Setup,
-Investments and Loans, followed by a Settings link for accounting roles. The first five come from
-`apps/finance/utils/accountant-navigation.ts` and contain their page links directly;
-there is no outer Accounts dropdown. Each has a stable group ID and icon.
+Investments and Loans. Party accounts is a direct link immediately after Accounts.
+Settings appears after Loans for accounting roles. The Finance navigation catalog
+in `apps/finance/utils/accountant-navigation.ts` supplies Accounts through Setup,
+including Party accounts. Each entry has a stable ID and icon.
 Investments contains Overview, Investors, Capital, Allocate profit, Profit payouts
 and Settings; Loans contains Loan accounts, Repayments, Settings and Earlier history.
 The accounting groups remain restricted to admin, manager and accountant roles.
@@ -58,8 +72,8 @@ visible unless their saved page key was explicitly hidden.
 Expanded and collapsed layout sections use the same filtered menu. With zero or one
 available section, the entire switcher header is omitted in both modes; a sole
 section's pages remain visible automatically. With multiple sections, the expanded
-sidebar shows section icons in one horizontal row with no filled button backgrounds.
-Each icon has a tooltip and accessible section name, a 40px-high click target (32-40px wide in the expanded strip to fit all six tabs), and an
+sidebar shows section icons in a horizontal strip that wraps when the available width cannot fit them.
+Each icon has a tooltip and accessible section name, a 40px-high click target (32–40px wide in the expanded strip), and an
 orange underline for the active section. Left/Right and Home/End select sections;
 only the active icon is a Tab stop, with a visible keyboard focus ring.
 Collapsed sections use the same icons in a centered vertical column with an active
@@ -68,7 +82,8 @@ Empty switchers are hidden. Switching sections starts the new link list at the t
 in both sidebar modes.
 Expanded Finance uses the standard `UDashboardSidebarLinks` for each peer group;
 the group containing the current page opens automatically. Collapsed Finance gives
-each group its own icon and scrollable page popover. Active icon matching includes
+each group its own icon and scrollable page popover. The Party accounts icon opens
+the page directly. Active icon matching for groups includes
 child routes and nested pages. Both modes consume the same filtered menu, so hidden
 pages and empty groups stay hidden. The retained
 `apps/finance/components/Accountant/SidebarNavigation.vue` component is no longer
@@ -76,7 +91,7 @@ mounted by the default layout.
 Route-based section selection falls back to the first nonempty enabled section.
 `layouts/default.vue` keeps the selected section in company-keyed Nuxt state so
 layout remounts retain the choice. CRM routes (including `/client?from=crm`),
-Connect, after-sales and Storetools-specific routes select their owning section.
+Connect, Rentals, after-sales and Storetools-specific routes select their owning section.
 `/accountant`, `/accounts` archive routes, `/investments` and `/loans`, including
 their descendants, select Finance.
 Shared Settings and plain `/client` destinations preserve the originating section;
@@ -93,7 +108,8 @@ Settings. Saving updates the edited company immediately. Read generations and lo
 save revisions prevent an older GET or another company's response replacing a saved
 value. Requests use the authorized company header; SSR uses the request fetcher.
 Settings displays loading/save failures and offers reload. Companies without saved
-preferences have ERP, Finance and Payroll enabled; CRM, Storetools and Connect default to false.
+preferences have ERP, Finance and Payroll enabled. CRM, Storetools, Connect and Rentals default to false.
+Rentals is available to administrators and managers. Older preferences without its key get the same default.
 Explicit saved section flags override these defaults, so company exceptions persist
 without hard-coded merchant names or IDs in application behavior.
 Older version-1 JSON missing `finance` is normalized in memory: Finance inherits
@@ -113,7 +129,7 @@ including its backup.
 
 Persistence uses existing `general_preferences` rows with
 `page_name='sidebar-navigation'`, `preference_key='defaults'` and `defaults-backup`.
-JSON is `{version:1,revision,sections:{erp,finance,payroll,crm,storefront,connect}}`; section values
+JSON is `{version:1,revision,sections:{erp,finance,payroll,crm,storefront,connect,rentals}}`. Section values
 are `{enabled,hiddenPages}`. The physical `storefront` key remains stable while its
 visible section label is Storetools. The authoritative GeneralPreference contract
 is recorded in `schema.zmodel`. No database schema change or migration is required.
@@ -121,11 +137,12 @@ is recorded in `schema.zmodel`. No database schema change or migration is requir
 Focused verification lives in `tests/sidebar-navigation.test.ts` and
 `tests/sidebar-navigation-browser.html`. The browser fixture mounts the real layout,
 settings editor, shared composable and seller user dropdown with presentation
-stubs and mocked HTTP. Finance checks cover seven peer groups, independent compact
-icons, active nested routes and hidden-page/empty-group filtering. Firebase/Capacitor push mocks were removed with push support; the fixture calls no live logout services. It checks all 63 nonempty section combinations at sidebar
+stubs and mocked HTTP. Finance checks cover seven peer groups, the direct Party
+accounts link in both modes, independent compact icons, active nested routes and
+hidden-page/empty-group filtering. Firebase/Capacitor push mocks were removed with push support; the fixture calls no live logout services. It checks all 63 nonempty section combinations at sidebar
 widths 200, 250 and 300px in both modes, including single-row icon placement, accessible names, section selection,
 collapsed icon bounds, centering and keyboard selection. It does not send customer messages or modify live
-data. The browser runner's `--preview` option displays one to six section counts for
+data. The browser runner's `--preview` option displays one to seven section counts for
 visual inspection; `PRINT_TEST_SCREENSHOT` optionally captures that fixture.
 
 Run `npm run test:sidebar-navigation` and `npm run test:sidebar-navigation:mobile`.

@@ -195,10 +195,19 @@ const disconnectConfirm = ref<ProviderId | null>(null);
 const testStatus     = ref<'idle' | 'testing' | 'ok' | 'error'>('idle');
 const testMessage    = ref('');
 
+const canStorefront = await useStaffPermission('storefront', true)
+const mayEditConfig = computed(() => canStorefront('storefront.shipping.edit'))
+const { data: publicConfig, pending: publicPending } = await useFetch<{
+  value: Partial<ShippingConfig>
+}>('/api/ecommerce-cms/configuration/shipping', {
+  immediate: !mayEditConfig.value,
+  watch: false,
+})
 const preferenceQuery = useFindFirstGeneralPreference({
   where: { companyId: companyId.value, pageName: PAGE_NAME, key: PREF_KEY },
-});
-const { data: prefData, isLoading } = preferenceQuery;
+}, { enabled: mayEditConfig });
+const prefData = computed(() => mayEditConfig.value ? preferenceQuery.data.value : publicConfig.value);
+const isLoading = computed(() => mayEditConfig.value ? preferenceQuery.isLoading.value : publicPending.value);
 if (import.meta.server && companyId.value && preferenceQuery.isFetching.value) {
   await preferenceQuery.suspense().catch(() => {});
 }
@@ -354,8 +363,8 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
                 <UBadge v-if="idx === 0" color="primary" variant="subtle" size="xs">Primary</UBadge>
                 <UBadge v-else color="gray" variant="subtle" size="xs">Fallback {{ idx }}</UBadge>
                 <div class="flex items-center gap-0.5">
-                  <UButton icon="i-heroicons-chevron-up" size="2xs" color="gray" variant="ghost" :disabled="idx === 0" @click="moveInPriority(p.id, -1)" />
-                  <UButton icon="i-heroicons-chevron-down" size="2xs" color="gray" variant="ghost" :disabled="idx === orderedConnected.length - 1" @click="moveInPriority(p.id, 1)" />
+                  <UButton v-if="canStorefront('storefront.shipping.edit')" icon="i-heroicons-chevron-up" size="2xs" color="gray" variant="ghost" :disabled="idx === 0" @click="moveInPriority(p.id, -1)" />
+                  <UButton v-if="canStorefront('storefront.shipping.edit')" icon="i-heroicons-chevron-down" size="2xs" color="gray" variant="ghost" :disabled="idx === orderedConnected.length - 1" @click="moveInPriority(p.id, 1)" />
                 </div>
               </div>
             </div>
@@ -442,7 +451,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
 
               <!-- Actions -->
               <div class="flex items-center gap-2">
-                <UButton
+                <UButton v-if="canStorefront('storefront.shipping.edit')"
                   size="sm"
                   variant="outline"
                   color="gray"
@@ -454,7 +463,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
                 </UButton>
 
                 <UButton
-                  v-if="isConnected(provider.id) && !isPrimary(provider.id)"
+                  v-if="canStorefront('storefront.shipping.edit') && (isConnected(provider.id) && !isPrimary(provider.id))"
                   size="sm"
                   icon="i-heroicons-star"
                   variant="soft"
@@ -466,7 +475,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
                 </UButton>
 
                 <UButton
-                  v-if="isConnected(provider.id)"
+                  v-if="canStorefront('storefront.shipping.edit') && (isConnected(provider.id))"
                   size="sm"
                   color="red"
                   variant="ghost"
@@ -483,7 +492,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
                 >
                   <p class="text-xs text-red-600 dark:text-red-400 mb-2 font-medium">Disconnect {{ provider.label }}?</p>
                   <div class="flex gap-2">
-                    <UButton size="xs" color="red" class="flex-1" @click="disconnect(provider.id)">Yes, disconnect</UButton>
+                    <UButton v-if="canStorefront('storefront.shipping.edit')" size="xs" color="red" class="flex-1" @click="disconnect(provider.id)">Yes, disconnect</UButton>
                     <UButton size="xs" variant="ghost" color="gray" class="flex-1" @click="disconnectConfirm = null">Cancel</UButton>
                   </div>
                 </div>
@@ -588,7 +597,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
       <template #footer>
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-3">
-            <UButton
+            <UButton v-if="canStorefront('storefront.shipping.edit')"
               variant="ghost"
               color="gray"
               icon="i-heroicons-signal"
@@ -610,7 +619,7 @@ function moveInPriority(id: ProviderId, dir: -1 | 1) {
           </div>
           <div class="flex gap-2">
             <UButton variant="ghost" color="gray" @click="modalOpen = false">Cancel</UButton>
-            <UButton :loading="isSaving" :disabled="!isFormValid" icon="i-heroicons-link" @click="saveCredentials">Save & Connect</UButton>
+            <UButton v-if="canStorefront('storefront.shipping.edit')" :loading="isSaving" :disabled="!isFormValid" icon="i-heroicons-link" @click="saveCredentials">Save & Connect</UButton>
           </div>
         </div>
       </template>

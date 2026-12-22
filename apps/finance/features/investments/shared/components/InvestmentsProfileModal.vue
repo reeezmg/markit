@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canManageDefaults = await useStaffPermission('finance')
 import { investmentToday } from '~/apps/finance/utils/investments';
 const props = defineProps<{ investor?: any }>(),
     emit = defineEmits(['close', 'saved']);
@@ -30,7 +31,9 @@ onMounted(async () => {
     try {
         users.value = await api.get('/investors/users');
         {
-            const settings = await api.post('/account-settings/investment-defaults', {});
+            const settings = canManageDefaults('finance.investments.settings')
+                ? await api.post('/account-settings/investment-defaults', {})
+                : await api.get('/account-settings/defaults');
             const [options, shares] = await Promise.all([api.get('/investors/options'), api.get('/investors/share-settings')]);
             includeShares.value = shares.includeShares;
             accounts.value = options;

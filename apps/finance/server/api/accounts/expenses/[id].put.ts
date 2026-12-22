@@ -1,3 +1,4 @@
+import { assertSalesActions, requireSalesAction } from '~/apps/erp/server/features/erp/billing/sales-access'
 import { expenseTaxAmounts } from '~/apps/erp/features/erp/expenses/shared/utils/expense-tax';
 import { lockCompanyRequest } from '~/server/utils/lockCompanyRequest';
 import { useCompanyRequestSession } from '~/server/utils/companyRequestScope';
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   const session = await useCompanyRequestSession(event)
   const companyId = session.data?.companyId as string | undefined
   if (!companyId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+  const grant = await requireSalesAction(event, companyId, 'viewExpenses', 'editExpenses')
   const id = event.context.params?.id
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Expense id is required' })
   const body = await readBody<any>(event)
@@ -25,11 +27,21 @@ export default defineEventHandler(async (event) => {
   try {
     await client.query('BEGIN')
       await lockCompanyRequest(event, client);
-    const previous = (await client.query('SELECT from_id AS "userId",distributor_id AS "distributorId",client_id AS "clientId" FROM expenses WHERE id=$1 AND company_id=$2 FOR UPDATE', [id, companyId])).rows[0];
+    const previous = (await client.query('SELECT from_id AS "userId",distributor_id AS "distributorId",client_id AS "clientId",status FROM expenses WHERE id=$1 AND company_id=$2 FOR UPDATE', [id, companyId])).rows[0];
     if (!previous) throw createError({ statusCode: 404, statusMessage: 'Expense not found' });
     if ((await client.query('SELECT id FROM distributor_payments WHERE expense_id=$1 AND company_id=$2', [id, companyId])).rowCount) {
       throw createError({ statusCode: 409, statusMessage: 'Edit this linked expense through its distributor payment' });
     }
+    const nextStatus = previous.status || 'Pending'
+    if (body.status && String(body.status).toUpperCase() !== nextStatus.toUpperCase())
+      throw createError({statusCode:409,statusMessage:'Change payment status through the expense payment action.'})
+    if ((await client.query(`SELECT 1 FROM accountant_v2_manual_journals p WHERE p.company_id=$1 AND p.source_type='ERP_EXPENSE_PAYMENT'
+      AND p.source_id=$2 AND p.deleted_at IS NULL AND NOT EXISTS (
+        SELECT 1 FROM accountant_v2_manual_journals r WHERE r.company_id=p.company_id AND r.reversed_from_id=p.id
+        AND r.source_type='ERP_EXPENSE_PAYMENT_REVERSAL' AND r.deleted_at IS NULL
+      )`, [companyId, id])).rowCount)
+      throw createError({statusCode:409,statusMessage:'Remove active expense payments before changing the expense.'})
+    if (nextStatus.toUpperCase() === 'PAID') assertSalesActions(grant, 'settleExpenses')
     const party = await validateExpenseParty(client, companyId, body, previous);
     await markExpensePartyChange(client, companyId, id, previous, party);
     const res = await client.query(
@@ -53,7 +65,7 @@ export default defineEventHandler(async (event) => {
       WHERE id = $1 AND company_id = $2
       RETURNING id
       `,
-      [id, companyId, party.userId, body.expensecategoryId, expenseDate, body.note || null, body.paymentMode || 'CASH', body.status || 'Pending', body.receipt || null, body.receiptName || null, taxAmounts.taxAmount, totalAmount, body.expenseNumber || null, taxAmounts.recoverableTaxAmount, party.distributorId, party.clientId],
+      [id, companyId, party.userId, body.expensecategoryId, expenseDate, body.note || null, body.paymentMode || 'CASH', nextStatus, body.receipt || null, body.receiptName || null, taxAmounts.taxAmount, totalAmount, body.expenseNumber || null, taxAmounts.recoverableTaxAmount, party.distributorId, party.clientId],
     )
     if (!res.rowCount) throw createError({ statusCode: 404, statusMessage: 'Expense not found' })
 

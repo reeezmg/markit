@@ -16,7 +16,9 @@ const editLink = (id: string) => link(`/erp/sales-orders/edit/${encodeURICompone
 const money = (amount: any) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: scope.auth.session.value?.currency || 'INR' }).format(Number(amount || 0))
 const loadRows = computed(() => {
   const id = scope.companyId.value
-  return (query: DocumentListState) => scope.fetch<any>('/api/sales-orders', { query, headers: { 'x-company-id': id, 'x-company-filter': id } })
+  return (query: DocumentListState, forExport = false) => scope.fetch<any>('/api/sales-orders', {
+    query: forExport ? { ...query, export: '1' } : query, headers: { 'x-company-id': id, 'x-company-filter': id },
+  })
 })
 const { data, pending, error, refresh } = await useAsyncData(`erp-sales-orders:${scope.companyId.value}`, () => loadRows.value(table.value),
   { watch: [table, scope.companyId], default: () => ({ rows: [], total: 0, summary: {} }) })
@@ -30,10 +32,11 @@ const columns = [
 const cards = computed(() => [{ label: 'Total orders', value: money(data.value?.summary?.amount), icon: 'i-heroicons-document-duplicate', filter: '' },
   ...salesOrderStatuses.map(status => ({ label: status[0] + status.slice(1).toLowerCase(), value: money(data.value?.summary?.[status.toLowerCase()]), icon: 'i-heroicons-document-text', filter: status }))])
 const exportValue = (row: any, key: string) => key === 'total' ? Number(row.total) : key === 'invoiced' ? row.invoiced ? 'Yes' : 'No' : row[key] || ''
+const allowed = (action: string) => data.value?.permissions?.includes(action) === true
 const actions = (row: any) => [[
-  { label: 'Edit sales order', to: editLink(row.id), disabled: busy.value },
+  { label: allowed('editSalesOrders') ? 'Edit sales order' : 'View sales order', to: editLink(row.id), disabled: busy.value },
   { label: 'Print sales order', click: () => preview(row.id), disabled: busy.value },
-  { label: 'Delete sales order', click: () => { deleting.value = row }, disabled: busy.value || row.invoiced },
+  ...(allowed('deleteSalesOrders') ? [{ label: 'Delete sales order', click: () => { deleting.value = row }, disabled: busy.value || row.invoiced }] : []),
 ]]
 const statusColor = (status: string) => ({ DRAFT: 'gray', CONFIRMED: 'blue', CLOSED: 'green', CANCELLED: 'red' }[status] as any)
 async function preview(id: string) {
@@ -54,9 +57,9 @@ async function remove() {
 </script>
 <template>
   <UDashboardPanelContent class="pb-8"><CompanyFormField toolbar :locked="busy" />
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-xl font-semibold">Sales orders</h1><p class="mt-1 text-sm text-gray-500">Prepare, track and print your customer orders.</p></div><div class="flex gap-2"><UButton color="gray" icon="i-heroicons-adjustments-horizontal" @click="preferencesOpen = true">Preference</UButton><UButton :to="link('/erp/sales-orders/add')" icon="i-heroicons-plus" :disabled="busy">Add sales order</UButton></div></div>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-xl font-semibold">Sales orders</h1><p class="mt-1 text-sm text-gray-500">Prepare, track and print your customer orders.</p></div><div class="flex gap-2"><UButton color="gray" icon="i-heroicons-adjustments-horizontal" @click="preferencesOpen = true">Preference</UButton><UButton v-if="allowed('editSalesOrders')" :to="link('/erp/sales-orders/add')" icon="i-heroicons-plus" :disabled="busy">Add sales order</UButton></div></div>
     <UAlert v-if="error" color="red" title="Could not load sales orders" :description="billingErrorMessage(error)" class="mb-4" />
-    <DocumentTable v-model="table" title="Sales orders" :storage-key="`erp-sales-orders-columns:${scope.companyId.value}`" :rows="data.rows || []" :total="data.total || 0" :columns="columns" :loading="pending" :cards="cards" filter-key="status" :filter-options="[{ label: 'All statuses', value: '' }, ...salesOrderStatuses.map(value => ({ label: value, value }))]" :load-rows="loadRows" :export-value="exportValue" @refresh="refresh()">
+    <DocumentTable v-model="table" title="Sales orders" :storage-key="`erp-sales-orders-columns:${scope.companyId.value}`" :rows="data.rows || []" :total="data.total || 0" :columns="columns" :loading="pending" :cards="cards" filter-key="status" :filter-options="[{ label: 'All statuses', value: '' }, ...salesOrderStatuses.map(value => ({ label: value, value }))]" :load-rows="loadRows" :can-export="data?.permissions?.includes('exportErpReports') === true" :export-value="exportValue" @refresh="refresh()">
       <template #orderNumber-data="{ row }"><UButton variant="link" :padded="false" :to="editLink(row.id)">{{ row.orderNumber }}</UButton></template>
       <template #clientName-data="{ row }"><div>{{ row.clientName }}</div><div class="text-xs text-gray-500">{{ row.clientPhone }}</div></template>
       <template #status-data="{ row }"><UBadge variant="subtle" :color="statusColor(row.status)">{{ row.status }}</UBadge></template>

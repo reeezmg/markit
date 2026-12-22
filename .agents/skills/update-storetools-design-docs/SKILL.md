@@ -7,6 +7,10 @@ description: Maintain Storetools frontend and backend standards or durable compa
 
 Open [the standards index](../../../docs/standards/README.md) and the affected guide. Reuse the task's source findings. Verify behavior against the relevant component, storage helper or handler. Keep proposed conventions distinguishable from behavior already implemented.
 
+The shared visual references are `/rentals` for tables and preference drawers and `/rentals/new` for forms. Use the links in [the table guide](../../../docs/standards/TABLES.md) and [the form guide](../../../docs/standards/FORMS.md) to compare the live implementation, then record the expected section order, placement and interactions in the owning standard. Use short, sourced Vue examples for layout or control behavior that needs precise markup and keep the implementation skill pointed to those same references.
+
+For each reusable recipe, record the component and its placement, exact styling or props where they establish the reference design, behavior at desktop and narrow widths, relevant state transitions, and observable acceptance checks. Keep domain rules in the owning app guide and link them when needed. Validate local links, heading anchors and Vue template snippets when they change.
+
 | Scope | Update |
 |---|---|
 | Reusable Storetools default | The affected guide under `docs/standards/` |

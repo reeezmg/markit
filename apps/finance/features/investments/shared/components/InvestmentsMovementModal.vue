@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const canManageDefaults = await useStaffPermission('finance')
 import { investmentToday, investmentMoney, investmentMovementKinds, type InvestmentMovementMode } from '~/apps/finance/utils/investments';
 const props = defineProps<{mode:InvestmentMovementMode;investorId?:string;initialKind?:'CAPITAL_IN'|'CAPITAL_OUT';initialTradeId?:string}>(), emit=defineEmits(['close','saved']);
 const api=useAccountantApi(), auth=useAuth();
@@ -38,7 +39,9 @@ watch(()=>form.date,loadProfiles);watch(()=>[form.investorId,form.date],loadDues
 watch(()=>form.settleTradeId,()=>{if(settling.value&&selectedDue.value)form.amount=String(selectedDue.value.due);});
 watch(()=>form.kind,()=>{if(settling.value){form.settleTradeId='';form.amount='';}});
 onMounted(async()=>{try{
- const settings=await api.post('/account-settings/investment-defaults',{});
+ const settings = canManageDefaults('finance.investments.settings')
+     ? await api.post('/account-settings/investment-defaults', {})
+     : await api.get('/account-settings/defaults');
  if(props.mode==='capital'){includeShares.value=(await api.get('/investors/share-settings')).includeShares;if(!props.initialTradeId)form.action=includeShares.value?'NEW':'CAPITAL';}
  accounts.value=(await api.get('/investors/options')).filter((a:any)=>['CASH','BANK'].includes(a.accountType));
  const saved=settings.defaults.investments || {},suggested=props.mode==='payouts'?saved.payoutAccountId:saved.counterAccountId;

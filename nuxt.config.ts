@@ -15,6 +15,7 @@ export default defineNuxtConfig({
     './apps/crm',
     './apps/storefront',
     './apps/connect',
+    './apps/rentals',
   ],
   buildDir: auditBuildDir || '.nuxt',
   debug: auditBuildDir ? false : undefined,
