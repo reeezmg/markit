@@ -32,7 +32,11 @@ async function api(body: any) {
   const queries: any[]=[]
   const db={query:async(sql:string,values:any[])=>{
     queries.push({sql,values})
-    if(sql.includes('COUNT(*) OVER()'))return {rows:[{id:'bill',total_count:1,grandTotal:1000,amountReceived:400,balanceDue:600,invoiceCode:'INV-42',splitPayments:[]}]}
+    if(sql.includes('COUNT(*) OVER()')){
+      const bill = {id:'bill',companyId:'company',grandTotal:1000,amountReceived:400,balanceDue:600,invoiceCode:'INV-42',splitPayments:[]}
+      const deleted = !sql.includes('AND b.deleted = false')
+      return {rows:[{...bill,deleted:false,total_count:deleted ? 2 : 1}, ...(deleted ? [{...bill,id:'deleted-bill',deleted:true,total_count:2}] : [])]}
+    }
     if(sql.includes('AS received'))return {rows:[{total:1000,received:400,balance:600,overdue:600}]}
     return {rows:[{credit_collections:400,total_collections:400}]}
   },release(){}}
@@ -44,6 +48,14 @@ async function api(body: any) {
     '~/apps/erp/server/features/reports/shared/report-bill-sales':{billSalesSql:()=> 'SELECT collections'},
     '~/server/utils/sales-view':{salesViewSql},
     '~/apps/erp/server/features/erp/billing/invoice-flow':{invoiceSendStatusSql:'NULL'},
+    '../../features/erp/billing/sales-access':{
+      readSalesGrants:async()=>new Map([['company',{sales:'branch',role:'owner',actions:['deleteBill','editBill','viewPayments','collectPayment','exportErpReports','viewOnlineSales']}]]),
+      salesBillVisibility:()=> 'TRUE',
+    },
+    '../../features/erp/billing/bill-policy':{
+      companyBillPolicy:async()=>({}),
+      billEditPermissions:async(_client:any,_policy:any,_company:any,_role:any,ids:string[])=>new Map(ids.map(id=>[id,true])),
+    },
     '~/server/db':{pool:{connect:async()=>db}},
     h3:{defineEventHandler:(fn:any)=>fn,readBody:async()=>body,createError:({statusMessage}:any)=>Error(statusMessage)},
   }
@@ -53,6 +65,72 @@ async function api(body: any) {
   return {queries,result}
 }
 const request={companyId:'company',excludeMarkit:true,startDate:'2026-01-01',endDate:'2026-12-31',page:1,pageCount:5}
+
+test('Sales can list deleted rows while totals, exports and Online Sales exclude them', async () => {
+  const { queries, result } = await api({ ...request, includeDeleted: true })
+  assert.equal(result.total, 2)
+  assert.equal(result.rows[1].deleted, true)
+  assert.equal(result.rows[1].canDeleteBill, true)
+  assert.equal(result.rows[1].canEditBill, false)
+  assert.equal(result.rows[1].canCollectPayment, false)
+  assert.doesNotMatch(queries[0].sql, /AND b\.deleted = false/)
+  assert.match(queries[1].sql, /AND b\.deleted = false/)
+  assert.equal(result.totals.total, 1000)
+
+  for (const flags of [{}, { includeDeleted: true, exportRows: true }, { includeDeleted: true, isMarkitOnly: true }]) {
+    const response = await api({ ...request, ...flags })
+    assert.equal(response.result.rows.length, 1)
+    assert.match(response.queries[0].sql, /AND b\.deleted = false/)
+  }
+})
+
+test('Undo restores a deleted sale in its owning branch and refreshes the table', async () => {
+  const deleted = { id: 'deleted-bill', companyId: 'branch', deleted: true, canDeleteBill: true }
+  const sale = { id: 'active-bill', companyId: 'branch', deleted: false, canDeleteBill: true }
+  const sales = ref([deleted, sale])
+  const selectedSale = ref(null)
+  const calls: any[] = []
+  const toasts: any[] = []
+  let refreshed = 0
+  let failRestore = false
+  const h = harness('apps/erp/pages/erp/sales.vue', ['styledSales', 'selectSale', 'restoringBillId', 'restoreBill'], {
+    sales, selectedSale,
+    companyScope: { fetch: async (path: string, options: any) => {
+      calls.push({ path, ...options })
+      if (failRestore) throw new Error('Restore failed')
+    } },
+    fetchSales: async () => { refreshed++ },
+    toast: { add: (toast: any) => toasts.push(toast) },
+  })
+  try {
+    const c = h.context
+    assert.match(c.styledSales.value[0].class, /bg-red-50/)
+    assert.equal(c.styledSales.value[0].disabledExpand, true)
+    assert.equal(c.styledSales.value[1].class, undefined)
+    c.selectSale(deleted)
+    assert.equal(selectedSale.value, null)
+
+    await c.restoreBill(sale)
+    await c.restoreBill({ ...deleted, canDeleteBill: false })
+    const restore = c.restoreBill(deleted)
+    assert.equal(c.restoringBillId.value, deleted.id)
+    await c.restoreBill(deleted)
+    await restore
+    assert.deepEqual(plain(calls), [{
+      path: '/api/billSale/restoreBill', method: 'POST',
+      headers: { 'x-company-id': 'branch' }, body: { billId: 'deleted-bill', companyId: 'branch' },
+    }])
+    assert.equal(refreshed, 1)
+
+    failRestore = true
+    await c.restoreBill(deleted)
+    assert.equal(refreshed, 1)
+    assert.equal(c.restoringBillId.value, '')
+    assert.equal(toasts.at(-1).title, 'Failed to restore bill')
+  } finally {
+    h.stop()
+  }
+})
 test('the real sales API applies tabs to both rows and totals before pagination and returns invoice balances',async()=>{
   for(const view of ['all','paynow','invoices','unpaid']){
     const {queries,result}=await api({...request,salesView:view,dateFilter:'all'})

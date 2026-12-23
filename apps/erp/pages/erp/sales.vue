@@ -90,11 +90,13 @@ const requireReceiptReversal = (row: any, error?: any) => {
   return true;
 };
 const openDeleteBill = (row: any) => {
+  if (row.deleted) return;
   if (requireReceiptReversal(row)) return;
   deletingRowIdentity.value = {...row,name:row.invoiceNumber};
   isDeleteModalOpen.value = true;
 };
 const isDeleteModalOpen = ref(false)
+const restoringBillId = ref('')
 const deletingRowIdentity = ref<any>({})
 const isChangePaymentMethodOpen = ref(false)
 const changePaymentMethodDraft = ref('Cash')
@@ -115,7 +117,7 @@ const rememberSaleClick = (event: MouseEvent) => {
   const target = event.target as HTMLElement | null
   ignoreSaleClick = Boolean(target?.closest('button,a,input,select,textarea,[role="checkbox"],[role="combobox"]'))
 }
-const selectSale = (row: any) => { selectedSale.value = row }
+const selectSale = (row: any) => { if (!row.deleted) selectedSale.value = row }
 const selectSaleRow = (row: any) => { if (!ignoreSaleClick) selectSale(row) }
 const ranges = [
   { label: 'Last 7 days', duration: { days: 7 } },
@@ -354,7 +356,8 @@ const columnsTable = computed(() =>
   columns.value.filter((column) => selectedColumns.value.some(selected => selected.key === column.key))
 );
 // Selected Rows
-const selectedRows = ref([]);
+const selectedRows = ref<{ id: string; deleted?: boolean }[]>([]);
+const selectedActiveRows = computed(() => selectedRows.value.filter(row => !row.deleted))
 const notes = ref<any>({})
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '');
@@ -494,6 +497,7 @@ const fetchSales = async () => {
         sortColumn: sort.value.column,
         sortDirection: sort.value.direction,
         excludeMarkit: true,
+        includeDeleted: true,
         closingDate: useAuth().session.value?.closingDate ?? null,
         showCleanedValues: canUseCleanupToggle.value && showCleanedValues.value,
       },
@@ -538,7 +542,9 @@ if (initialSales.data.value) {
 const styledSales = computed(() =>
   (sales.value || []).map(row => ({
     ...row,
-    class: row.precedence ? 'bg-red-50 text-red-600' : undefined
+    disabledExpand: row.deleted === true,
+    class: row.deleted ? '!bg-red-50 text-red-700 dark:!bg-red-950/40 dark:text-red-300'
+      : row.precedence ? 'bg-red-50 text-red-600' : undefined,
   }))
 )
 
@@ -983,6 +989,8 @@ const deleteBill = async () => {
       title: `Bill No ${res.invoiceNumber} deleted successfully!`,
       color: 'green',
     })
+    if (selectedSale.value?.id === deletingRowIdentity.value.id) selectedSale.value = null
+    selectedRows.value = selectedRows.value.filter(row => row.id !== deletingRowIdentity.value.id)
 
     // 🔁 Refresh list after delete
     await fetchSales()
@@ -995,6 +1003,24 @@ const deleteBill = async () => {
     })
   } finally {
     isDeleteModalOpen.value = false
+  }
+}
+
+const restoreBill = async (row: any) => {
+  if (!row.deleted || !row.canDeleteBill || restoringBillId.value) return
+  restoringBillId.value = row.id
+  try {
+    await companyScope.fetch('/api/billSale/restoreBill', {
+      method: 'POST',
+      headers: { 'x-company-id': row.companyId },
+      body: { billId: row.id, companyId: row.companyId },
+    })
+    toast.add({ title: 'Bill restored', color: 'green' })
+    await fetchSales()
+  } catch (error) {
+    toast.add({ title: 'Failed to restore bill', description: billingErrorMessage(error), color: 'red' })
+  } finally {
+    restoringBillId.value = ''
   }
 }
 
@@ -1358,7 +1384,7 @@ const download = async () => {
 
 watch(companyScope.readIds, () => { selectedSale.value=null;page.value = 1; void fetchSales(); });
 watch(sales, rows => {
-  if (selectedSale.value) selectedSale.value=rows.find(row=>row.id===selectedSale.value.id && row.companyId===selectedSale.value.companyId) || null
+  if (selectedSale.value) selectedSale.value=rows.find(row=>!row.deleted && row.id===selectedSale.value.id && row.companyId===selectedSale.value.companyId) || null
 })
 </script>
 
@@ -1507,8 +1533,8 @@ watch(sales, rows => {
                     </div>
 
                     <UDropdown
-                        v-if="selectedRows.length > 1"
-                        :items="active(selectedRows)"
+                        v-if="selectedActiveRows.length > 1"
+                        :items="active(selectedActiveRows)"
                         :ui="{ width: 'w-36' }"
                     >
                         <UButton
@@ -1584,12 +1610,16 @@ watch(sales, rows => {
             >
 
                 <template #invoiceNumber-data="{ row }">
-                    <button type="button" class="text-primary-600 hover:underline" @click.stop="selectSale(row)">{{ row.invoiceCode || (row.billPrefix ? `${row.billPrefix}-${row.invoiceNumber}` : row.invoiceNumber) }}</button>
+                    <span v-if="row.deleted">{{ row.invoiceCode || (row.billPrefix ? `${row.billPrefix}-${row.invoiceNumber}` : row.invoiceNumber) }}</span>
+                    <button v-else type="button" class="text-primary-600 hover:underline" @click.stop="selectSale(row)">{{ row.invoiceCode || (row.billPrefix ? `${row.billPrefix}-${row.invoiceNumber}` : row.invoiceNumber) }}</button>
                     <p v-if="salesView==='all'" class="text-xs text-gray-500">{{ row.invoiceCode?'Invoice':'Pay now' }}</p>
                 </template>
 
                 <template #actions-data="{ row }">
-                    <UDropdown  :items="forOwner(action(row), row.companyId)">
+                    <UButton v-if="row.deleted && row.canDeleteBill" label="Undo" icon="i-heroicons-arrow-uturn-left"
+                        size="xs" color="red" variant="ghost" :loading="restoringBillId === row.id" :disabled="!!restoringBillId"
+                        @click.stop="restoreBill(row)" />
+                    <UDropdown v-else-if="!row.deleted" :items="forOwner(action(row), row.companyId)">
                         <UButton
                             color="gray"
                             variant="ghost"
@@ -1599,9 +1629,9 @@ watch(sales, rows => {
                     </UDropdown>
                 </template>
 
-                <template #dueDate-data="{ row }"><span :class="row.overdue?'font-medium text-red-500':''">{{ row.dueDate || '—' }}</span><UBadge v-if="row.overdue" color="red" variant="subtle" size="xs" class="ml-1">Overdue</UBadge></template>
-                <template #amountReceived-data="{ row }">{{ formatCurrency(Number(row.amountReceived ?? invoiceBalance(row).amountReceived)) }}</template>
-                <template #balanceDue-data="{ row }">{{ formatCurrency(Number(row.balanceDue ?? invoiceBalance(row).balanceDue)) }}</template>
+                <template #dueDate-data="{ row }"><span :class="row.overdue && !row.deleted ? 'font-medium text-red-500' : ''">{{ row.dueDate || '—' }}</span><UBadge v-if="row.overdue && !row.deleted" color="red" variant="subtle" size="xs" class="ml-1">Overdue</UBadge></template>
+                <template #amountReceived-data="{ row }">{{ row.deleted ? '—' : formatCurrency(Number(row.amountReceived ?? invoiceBalance(row).amountReceived)) }}</template>
+                <template #balanceDue-data="{ row }">{{ row.deleted ? '—' : formatCurrency(Number(row.balanceDue ?? invoiceBalance(row).balanceDue)) }}</template>
                 <template #invoicePaymentTerms-data="{ row }"><span class="whitespace-normal">{{ row.invoicePaymentTerms || '—' }}</span></template>
                 <template #subject-data="{ row }"><span class="whitespace-normal">{{ row.subject || '—' }}</span></template>
                 <template #sendStatus-data="{ row }">{{ row.invoiceCode ? row.sendStatus : '—' }}</template>
@@ -1621,7 +1651,7 @@ watch(sales, rows => {
 
                 <template #paymentMethod-data="{ row }">
                     <button
-                      v-if="row.paymentMethod === 'Split'"
+                      v-if="row.paymentMethod === 'Split' && !row.deleted"
                       type="button"
                       class="text-primary-600 dark:text-primary-400 underline underline-offset-2"
                       @click="openSplitModal(row)"
@@ -1644,7 +1674,8 @@ watch(sales, rows => {
 
 
                <template #paymentStatus-data="{ row }">
-                    <div v-if="row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')" class="space-y-1">
+                    <UBadge v-if="row.deleted" color="red" variant="subtle" size="xs">Deleted</UBadge>
+                    <div v-else-if="row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')" class="space-y-1">
                       <div v-if="canCollectPayment(row) || hasReversiblePayments(row)" class="inline-flex items-center gap-1 rounded-md border border-gray-200 p-0.5 dark:border-gray-700">
                         <UButton v-if="canCollectPayment(row)" label="Collect" size="xs" variant="ghost" @click="openCreditCollection(row, 'collect')" />
                         <UButton v-if="hasReversiblePayments(row)" label="Remove payment" size="xs" color="red" variant="ghost" @click="openCreditCollection(row, 'reverse')" />
@@ -1657,7 +1688,8 @@ watch(sales, rows => {
 
 
                 <template #notes-data="{ row }">
-                    <UPopover> 
+                    <span v-if="row.deleted">{{ row.notes || '—' }}</span>
+                    <UPopover v-else>
                         <UButton 
                             color="white" 
                             :label="row.notes ? 'Open' : 'Add'" 
@@ -1746,13 +1778,16 @@ watch(sales, rows => {
           <aside class="w-full shrink-0 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 lg:w-72" aria-label="Sales list">
             <div class="border-b border-gray-200 p-3 dark:border-gray-800"><UInput v-model="search" icon="i-heroicons-magnifying-glass" placeholder="Search sales" aria-label="Search sales" /></div>
             <div class="max-h-48 divide-y divide-gray-200 overflow-auto dark:divide-gray-800 lg:max-h-[65vh]">
-              <div v-for="sale in styledSales" :key="`${sale.companyId}:${sale.id}`" class="flex items-center gap-1 p-2" :class="selectedSale.id===sale.id && selectedSale.companyId===sale.companyId?'bg-primary-50 dark:bg-primary-950':''">
-                <button type="button" class="min-w-0 flex-1 rounded p-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800" :aria-current="selectedSale.id===sale.id?'true':undefined" @click="selectSale(sale)">
+              <div v-for="sale in styledSales" :key="`${sale.companyId}:${sale.id}`" class="flex items-center gap-1 p-2" :class="sale.deleted ? sale.class : selectedSale.id===sale.id && selectedSale.companyId===sale.companyId ? 'bg-primary-50 dark:bg-primary-950' : ''">
+                <button type="button" class="min-w-0 flex-1 rounded p-2 text-left enabled:hover:bg-gray-50 dark:enabled:hover:bg-gray-800" :disabled="sale.deleted" :aria-current="selectedSale.id===sale.id?'true':undefined" @click="selectSale(sale)">
                   <span class="block truncate text-sm font-medium">{{ sale.invoiceCode || `Bill #${sale.invoiceNumber}` }}</span>
                   <span class="block truncate text-xs text-gray-500">{{ sale.client?.name || sale.client?.phone || 'Walk-in customer' }}</span>
-                  <span class="block text-xs">{{ formatCurrency(Number(sale.grandTotal)) }} · {{ sale.paymentStatus }}</span>
+                  <span class="block text-xs">{{ formatCurrency(Number(sale.grandTotal)) }} · {{ sale.deleted ? 'Deleted' : sale.paymentStatus }}</span>
                 </button>
-                <UDropdown :items="forOwner(action(sale),sale.companyId)"><UButton icon="i-heroicons-ellipsis-horizontal" color="gray" variant="ghost" aria-label="Sale actions" /></UDropdown>
+                <UButton v-if="sale.deleted && sale.canDeleteBill" label="Undo" icon="i-heroicons-arrow-uturn-left"
+                    size="xs" color="red" variant="ghost" :loading="restoringBillId === sale.id" :disabled="!!restoringBillId"
+                    @click="restoreBill(sale)" />
+                <UDropdown v-else-if="!sale.deleted" :items="forOwner(action(sale),sale.companyId)"><UButton icon="i-heroicons-ellipsis-horizontal" color="gray" variant="ghost" aria-label="Sale actions" /></UDropdown>
               </div>
             </div>
             <div class="border-t border-gray-200 p-3 dark:border-gray-800"><UPagination v-model="page" :page-count="Number(pageCount)" :total="Number(pageTotal)" size="xs" /></div>

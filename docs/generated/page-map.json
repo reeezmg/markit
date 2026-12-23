@@ -7397,6 +7397,7 @@
         "/api/billSale/history",
         "/api/billSale/receipt",
         "/api/billSale/receipts",
+        "/api/billSale/restoreBill",
         "/api/billSale/reverseReceipt",
         "/api/billSale/share-receipt",
         "/api/billSale/updateBillNotes",
@@ -7416,6 +7417,7 @@
         "apps/erp/server/api/billSale/receipt.get.ts",
         "apps/erp/server/api/billSale/receipts.get.ts",
         "apps/erp/server/api/billSale/receipts.post.ts",
+        "apps/erp/server/api/billSale/restoreBill.post.ts",
         "apps/erp/server/api/billSale/reverseReceipt.post.ts",
         "apps/erp/server/api/billSale/share-receipt.post.ts",
         "apps/erp/server/api/billSale/updateBillNotes.post.ts",
@@ -46033,6 +46035,7 @@
     ],
     "apps/erp/server/api/billSale/restoreBill.post.ts": [
       "erp/payments",
+      "erp/sales",
       "saleshistory/index"
     ],
     "apps/erp/server/api/billSale/updatePaymentMethod.post.ts": [

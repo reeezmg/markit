@@ -42,12 +42,14 @@ export default defineEventHandler(async (event) => {
     sortDirection = 'desc',
     isMarkitOnly = false,
     exportRows = false,
+    includeDeleted = false,
     excludeMarkit = false,
     closingDate = null,
     showCleanedValues = false,
     salesView = 'all',
     dateFilter = 'range',
   } = body
+  const showDeleted = includeDeleted === true && excludeMarkit === true && !exportRows && !isMarkitOnly
   if (isMarkitOnly === true || exportRows === true) {
     for (const [id, grant] of grants) {
       if ((isMarkitOnly === true && !grant.actions.includes('viewOnlineSales')) ||
@@ -141,7 +143,6 @@ export default defineEventHandler(async (event) => {
 
     let whereSQL = `
       b.company_id = ANY($1::text[])
-      AND b.deleted = false
       AND NOT EXISTS (
         SELECT 1
         FROM ecomm_checkouts pending_checkout
@@ -266,6 +267,7 @@ export default defineEventHandler(async (event) => {
         co.name AS "companyName",
         co.bill_prefix AS "billPrefix",
         b.precedence,
+        b.deleted,
         b.is_markit        AS "isMarkit",
         b.created_at       AS "createdAt",
         t.order_number     AS "orderNumber",
@@ -320,7 +322,7 @@ export default defineEventHandler(async (event) => {
       LEFT JOIN entries e ON e.bill_id = b.id
       LEFT JOIN categories cat ON cat.id = e.category_id
 
-      WHERE ${whereSQL}
+      WHERE ${whereSQL}${showDeleted ? '' : ' AND b.deleted = false'}
 
       GROUP BY b.id, c.id, co.id, t.order_number
 
@@ -444,7 +446,7 @@ export default defineEventHandler(async (event) => {
           END
         ) AS split_item
       ) split_totals ON true
-      WHERE ${whereSQL}
+      WHERE ${whereSQL} AND b.deleted = false
     `
 
     values.push(
@@ -462,6 +464,7 @@ export default defineEventHandler(async (event) => {
     const permissions = new Map<string, boolean>()
     const grouped = new Map<string, string[]>()
     for (const row of res.rows) {
+      if (row.deleted) continue
       if (!grouped.has(row.companyId)) grouped.set(row.companyId, [])
       grouped.get(row.companyId)!.push(row.id)
     }
@@ -481,7 +484,7 @@ export default defineEventHandler(async (event) => {
           canEditBill: actions.includes('editBill') && permissions.get(row.id) === true,
           canCorrectPayment: actions.includes('correctPayment') && permissions.get(row.id) === true,
           canDeleteBill: actions.includes('deleteBill'), canViewPayments,
-          canCollectPayment: actions.includes('collectPayment'), canReversePayment: actions.includes('reversePayment'),
+          canCollectPayment: !row.deleted && actions.includes('collectPayment'), canReversePayment: !row.deleted && actions.includes('reversePayment'),
           splitPayments: typeof splitPayments === 'string'
             ? (() => { try { return JSON.parse(splitPayments) } catch { return [] } })()
             : (splitPayments ?? []),
