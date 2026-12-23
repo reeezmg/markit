@@ -20,8 +20,14 @@ function summary(file: string) {
   const tree = baseParse(template)
   const found = new Map<string, any>()
   function visit(node: any) {
-    if (node.type === 1) for (const name of ['billing-footer-bar', 'billing-summary']) {
-      if (node.props.some((p: any) => p.name === 'class' && p.value?.content.split(/\s+/).includes(name))) found.set(name, node)
+    if (node.type === 1) {
+      for (const name of ['billing-footer-bar', 'billing-summary']) {
+        if (node.props.some((p: any) => p.name === 'class' && p.value?.content.split(/\s+/).includes(name))) found.set(name, node)
+      }
+      if (node.props.some((p: any) => p.name === 'if' && p.exp?.content === 'isMobile')) {
+        if (node.loc.source.includes('-mobile-credit-account')) found.set('mobile-fields', node)
+        if (node.loc.source.includes('billing-save-button')) found.set('mobile-actions', node)
+      }
     }
     for (const child of node.children || []) visit(child)
   }
@@ -47,15 +53,16 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
     state.dateInput='2026-10-29';state.dueDate='2026-10-29';
     state.invoiceTerms='Due on receipt';state.invoiceDueDate='2026-10-29';
     state.isSavingAcc=false;state.accountLoaded=false;state.clientFound=false;state.couponFound=false;
-    state.allows=()=>true;state.canEdit=true;state.canDelete=true;state.canCorrectPayment=true;state.paymentSelection='Cash';
+    state.allows=()=>true;state.canSaveBill=true;state.canEdit=true;state.canDelete=true;state.canCorrectPayment=true;state.paymentSelection='Cash';
+    state.paymentOptions=[{label:'Cash',value:'Cash'},{label:'Credit',value:'Credit',disabled:true}];
     state.editPaymentOptions=[{label:'Cash',value:'Cash'},{label:'Card',value:'Card'},{label:'Credit',value:'Credit',disabled:true}];
     const noop=()=>{};
     for(const name of ['handleSave','handleEdit','handleSplit','handleCreateNewDraft','newBill','handleRedeemPoints','handleEnterMainDiscount','handleEnterPayment','openClientSuggestions','handleClientSearchEnter','handleClientSuggestionSelect','handleClearClient','formatCreditPartyOption']) state[name]=()=>{clicked.push(name);if(name==='handleClearClient')state.phoneNo=''};
     const app=Vue.createApp({render,setup:()=>state});
-    app.component('UButton',{inheritAttrs:false,props:['icon','label','disabled','loading','color','variant','square','block'],setup(p,{attrs,slots}){return()=>Vue.h('button',{...attrs,disabled:p.disabled,'data-icon':p.icon||'','data-color':p.color||'primary','data-variant':p.variant||'solid',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',height:'32px',flexShrink:0}},[p.icon?Vue.h('span',{'data-icon-shape':p.icon,style:{width:'20px',height:'20px',display:'inline-block'}}):null,slots.default?.()||p.label])}});
+    app.component('UButton',{inheritAttrs:false,props:['icon','label','disabled','loading','color','variant','square','block'],setup(p,{attrs,slots}){return()=>Vue.h('button',{...attrs,disabled:p.disabled,'data-icon':p.icon||'','data-color':p.color||'primary','data-variant':p.variant||'solid',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',height:Vue.normalizeClass(attrs.class).includes('billing-save-button')?undefined:'32px',flexShrink:0}},[p.icon?Vue.h('span',{'data-icon-shape':p.icon,style:{width:'20px',height:'20px',display:'inline-block'}}):null,slots.default?.()||p.label])}});
     app.component('UInput',{inheritAttrs:false,props:['modelValue','value','type','disabled','icon','loading'],emits:['update:modelValue'],setup(p,{attrs,emit}){return()=>Vue.h('div',{class:'input-wrap'},[Vue.h('input',{...attrs,type:p.type||'text',value:p.modelValue??p.value??'',disabled:p.disabled,onInput:e=>emit('update:modelValue',e.target.value)})])}});
     for(const name of ['USelect','UInputMenu','USelectMenu'])app.component(name,{inheritAttrs:false,props:['modelValue','options','placeholder','disabled'],emits:['update:modelValue'],setup(p,{attrs,emit}){
-      return()=>attrs.id==='edit-payment-method'
+      return()=>name==='USelect' && attrs.id?.endsWith('payment-method')
         ? Vue.h('select',{...attrs,value:p.modelValue,disabled:p.disabled,onChange:event=>emit('update:modelValue',event.target.value)},p.options.map(o=>Vue.h('option',{value:o.value,disabled:o.disabled},o.label)))
         : Vue.h('div',{...attrs,class:[attrs.class,'select-wrap']},[Vue.h('button',{'aria-haspopup':'listbox',disabled:p.disabled},String(p.modelValue?.label||p.modelValue||p.placeholder||''))]);
     }});
@@ -125,7 +132,25 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
     assert.equal(metrics.columns, 5); assert.equal(metrics.panelScroll, metrics.min + 8 > height, `${page} ${width}x${height}`)
     if (rows === 25) assert.equal(metrics.tableScroll, true)
     assert.ok(metrics.phone.every((r: any) => Math.abs(r.y - metrics.phone[0].y) < 1)); assert.equal(metrics.phone.length, page === 'edit' ? 3 : 2)
-    assert.ok(metrics.font.every((size: string) => size === '12px')); assert.ok(metrics.labels.every((text: string) => !/\s/.test(text)))
+    assert.ok(metrics.font.every((size: string) => size === '12px')); assert.ok(metrics.labels.every((text: string) => text === 'Credit account' || !/\s/.test(text)))
+    const checkoutControls = async (prefix: string) => evaluate(`(()=>{
+      const input=document.getElementById('${prefix}-credit-account');
+      const payment=document.getElementById('${prefix}-payment-method');
+      const button=document.querySelector('button.billing-save-button[aria-label^="Save"]');
+      return {
+        label:document.querySelector('label[for="${prefix}-credit-account"]')?.textContent.trim(),
+        placeholder:input?.textContent.trim(),
+        creditDisabled:payment?.querySelector('[value="Credit"]')?.disabled,
+        caption:button?.textContent.trim(),
+        icon:button?.dataset.icon,
+        height:button?.getBoundingClientRect().height,
+        whiteSpace:button&&getComputedStyle(button).whiteSpace,
+      }
+    })()`)
+    await evaluate('__state.selectedAction="print";__state.saveActionSuffix=" & Print"')
+    const controls = { label:'Credit account', placeholder:'Credit account', creditDisabled:true,
+      caption:'Save', icon:'i-heroicons-printer', height:32, whiteSpace:'nowrap' }
+    assert.deepEqual(await checkoutControls(page), controls)
     if (page === 'edit') {
       const payment = await evaluate(`(()=>{const field=document.querySelector('#edit-payment-method');return {tag:field?.tagName,value:field?.value,disabled:field?.disabled,creditDisabled:field?.querySelector('[value="Credit"]')?.disabled}})()`)
       assert.deepEqual(payment, { tag: 'SELECT', value: 'Cash', disabled: false, creditDisabled: true })
@@ -152,7 +177,7 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
       await evaluate('new Promise(resolve=>requestAnimationFrame(resolve))')
       assert.equal(await evaluate(`!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(saveLabel)})`),true)
       assert.equal(await evaluate(`!!document.querySelector('.billing-primary-action button[data-icon="i-heroicons-chevron-up"]')`),true)
-      assert.equal(await evaluate(`!!document.querySelector('[aria-label="Account Name"]')`),false)
+      assert.equal(await evaluate(`!!document.querySelector('label[for$="credit-account"]')`),false)
       assert.equal(await evaluate(`!![...document.querySelectorAll('label')].find(l=>l.textContent.trim()==='Payment')`),false)
       const invoiceLayout = await evaluate(`(()=>{const y=e=>e.getBoundingClientRect().y;const create=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(saveLabel)});return {actions:[create,document.querySelector('[aria-label="Delete"]'),document.querySelector('[aria-label="Sales Return"]')].map(y),fields:['invoice-payment-terms','invoice-due-date'].map(id=>y(document.getElementById(id)))}})()`)
       assert.ok(invoiceLayout.actions.every((y:number)=>Math.abs(y-invoiceLayout.actions[0])<3),JSON.stringify({width,height,...invoiceLayout}))
@@ -214,6 +239,9 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
       mkdirSync(root+'tests/billing/reports', { recursive: true })
       const screenshot = await command('Page.captureScreenshot', { format: 'png' }, session)
       writeFileSync(root+`tests/billing/reports/${page}-footer.png`, Buffer.from(screenshot.data, 'base64'))
+      await command('Emulation.setDeviceMetricsOverride', { width:390, height:800, deviceScaleFactor:1, mobile:false }, session)
+      await evaluate('__state.isMobile=true')
+      assert.deepEqual(await checkoutControls(page + '-mobile'), controls)
     }
   }
 })

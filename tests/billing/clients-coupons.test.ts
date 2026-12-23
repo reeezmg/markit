@@ -60,7 +60,14 @@ test('edit local redemption and undo preserve coupon and do not write to server'
 })
 test('split confirmation emits only funded methods and rejects mismatched total', t => {
   const emitted: any[] = [], alerts: string[] = []
-  const h = harness('apps/erp/features/erp/shared/components/BillingSplitModal.vue', ['totalSplitAmount', 'submit'], { props: { grandTotal: 100 }, tempSplits: ref({ Cash: { method: 'Cash', amount: 40 }, Card: { method: 'Card', amount: 60 }, UPI: { method: 'UPI', amount: null } }), open: ref(true), emit: (...args: any[]) => emitted.push(args), alert: (message: string) => alerts.push(message) }); t.after(h.stop)
+  const h = harness('apps/erp/features/erp/shared/components/BillingSplitModal.vue', ['activeSplits', 'totalSplitAmount', 'submit'], {
+    props: { grandTotal: 100, paymentOptionsInSplit: ['Cash', 'Card', 'UPI'] },
+    tempSplits: ref({
+      Cash: { method: 'Cash', amount: 40 }, Card: { method: 'Card', amount: 60 },
+      UPI: { method: 'UPI', amount: null }, Credit: { method: 'Credit', amount: 10 },
+    }),
+    open: ref(true), emit: (...args: any[]) => emitted.push(args), alert: (message: string) => alerts.push(message),
+  }); t.after(h.stop)
   h.context.submit(); assert.equal(h.context.open.value, false); assert.deepEqual(plain(emitted[0][1]), [{ method: 'Cash', amount: 40 }, { method: 'Card', amount: 60 }])
   h.context.tempSplits.value.Cash.amount = 30; h.context.submit(); assert.equal(alerts.length, 1); assert.equal(emitted.length, 1)
 })

@@ -149,6 +149,7 @@ const account = ref({
     pincode: '',
 });
 const selected = ref(null);
+const creditPartySelected = computed(() => Boolean(parseCreditParty(selected.value).id))
 const pastBillPoints = ref(0);
 const originalRedeemedPoints = ref(0);
 const pointsValue = Number(useAuth().session.value?.pointsValue || 0);
@@ -729,7 +730,8 @@ const editPaymentOptions = computed(() =>
     .map(value => ({
       label: value,
       value,
-      disabled: hasSavedCredit.value ? value !== bill.value?.paymentMethod : value === 'Credit',
+      disabled: (hasSavedCredit.value ? value !== bill.value?.paymentMethod : value === 'Credit') ||
+        (value === 'Credit' && !creditPartySelected.value),
     }))
 )
 const paymentSelection = computed({
@@ -1100,6 +1102,12 @@ const handleEdit = async () => {
     if (!Number.isFinite(Number(grandTotal.value))) throw new Error('Grand total is invalid. Check discount values.')
     if (!paymentMethod.value) throw new Error('Select a payment method before saving.')
     if (paymentMethod.value === 'Split' && !splitPayments.value?.length) throw new Error('Confirm the split payment breakdown before saving.')
+    if (!bill.value?.invoiceCode && !parseCreditParty(selected.value).id &&
+      (paymentMethod.value === 'Credit' || (paymentMethod.value === 'Split' &&
+        splitPayments.value.some(part => part.method === 'Credit' && Number(part.amount) > 0))) &&
+      (bill.value?.accountId || bill.value?.creditUserId || !hasSavedCredit.value)) {
+      throw new Error('Select a credit account before saving a credit payment.')
+    }
     if (!date.value || Number.isNaN(new Date(date.value).getTime())) throw new Error('Bill date is invalid.')
 
     if (finalitems.length === 0) {
@@ -1462,7 +1470,7 @@ const totalSplitAmount = computed(() =>
 )
 const canConfirmSplit = computed(() => canCorrectPayment.value &&
   Object.values(tempSplits.value).every(entry => Number(entry.amount || 0) >= 0) &&
-  (hasSavedCredit.value ? Number(tempSplits.value.Credit?.amount) > 0 : totalSplitAmount.value > 0) &&
+  (hasSavedCredit.value ? creditPartySelected.value && Number(tempSplits.value.Credit?.amount) > 0 : totalSplitAmount.value > 0) &&
   Math.round(totalSplitAmount.value * 100) === Math.round(grandTotal.value * 100)
 )
 
@@ -2141,7 +2149,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     </div>
      <div class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block @click="newBill" :disabled="bill?.isMarkit">New</UButton>
-          <UButton  :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" block @click="handleEdit" @keydown.enter.prevent="handleEdit" :disabled="!canEdit">{{ 'Save' + saveActionSuffix }}</UButton>
+          <UButton  :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" :aria-label="'Save' + saveActionSuffix" color="green" class="billing-save-button flex-1" block @click="handleEdit" @keydown.enter.prevent="handleEdit" :disabled="!canEdit">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block :disabled="bill?.isMarkit">Return</UButton>
         </div>
     
@@ -2540,20 +2548,21 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             <UButton
               :loading="isSaving"
               :icon="billSaveActionIcon(selectedAction)"
-              ref="saveref" :title="'Save' + saveActionSuffix"
+              ref="saveref" :title="'Save' + saveActionSuffix" :aria-label="'Save' + saveActionSuffix"
               color="green"
-              class="flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }"
+              class="billing-save-button flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }"
               block
               @click="handleEdit"
               @keydown.enter.prevent="handleEdit"
               :disabled="!canEdit"
             >
-              {{ 'Save' + saveActionSuffix }}
+              Save
             </UButton>
             <UDropdown v-if="allowedReceiptActions.length > 1" :items="actionItems" :disabled="isSaving">
               <UButton
                 color="green"
-                class="rounded-l-none px-3"
+                class="billing-save-button shrink-0 rounded-l-none px-3"
+                aria-label="After-save action"
                 icon="i-heroicons-chevron-up"
                 :disabled="bill?.isMarkit"
               />
@@ -2595,18 +2604,21 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             </div>
 </div>
 <div v-if="!bill?.invoiceCode" class="billing-summary-account flex gap-2">
-              <UInputMenu v-model="selected" placeholder="Account" aria-label="Account Name" :options="accounts" value-attribute="id" option-attribute="name" :disabled="bill?.isMarkit">
-                <template #option="{ option }">
-                  <div
-                    :class="option.kind === 'header'
-                      ? 'px-1 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500'
-                      : 'flex items-center justify-between gap-2'"
-                  >
-                    <span>{{ formatCreditPartyOption(option) }}</span>
-                    <UBadge v-if="option.kind === 'user' && option.code" color="gray" variant="subtle" size="xs">{{ option.code }}</UBadge>
-                  </div>
-                </template>
-              </UInputMenu>
+              <div class="min-w-0">
+                <label for="edit-credit-account" class="block text-gray-700 font-medium">Credit account</label>
+                <UInputMenu id="edit-credit-account" v-model="selected" placeholder="Credit account" :options="accounts" value-attribute="id" option-attribute="name" :disabled="bill?.isMarkit">
+                  <template #option="{ option }">
+                    <div
+                      :class="option.kind === 'header'
+                        ? 'px-1 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500'
+                        : 'flex items-center justify-between gap-2'"
+                    >
+                      <span>{{ formatCreditPartyOption(option) }}</span>
+                      <UBadge v-if="option.kind === 'user' && option.code" color="gray" variant="subtle" size="xs">{{ option.code }}</UBadge>
+                    </div>
+                  </template>
+                </UInputMenu>
+              </div>
             <UButton icon="i-heroicons-plus" aria-label="Add account" title="Add account" square @click="isOpen=true" :loading="isSavingAcc" :disabled="bill?.isMarkit" />
 </div>
 <div v-else>
@@ -2795,9 +2807,10 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
   </div>
 </div>
 
-        <div class="">
+        <div v-if="!bill?.invoiceCode">
+          <label for="edit-mobile-credit-account" class="block text-gray-700 font-medium">Credit account</label>
           <div class="w-full flex flex-row gap-2">
-            <UInputMenu class="flex-1" v-model="selected" placeholder="Account Name" aria-label="Account Name" :options="accounts" value-attribute="id" option-attribute="name" :disabled="bill?.isMarkit">
+            <UInputMenu class="min-w-0 flex-1" id="edit-mobile-credit-account" v-model="selected" placeholder="Credit account" :options="accounts" value-attribute="id" option-attribute="name" :disabled="bill?.isMarkit">
               <template #option="{ option }">
                 <div
                   :class="option.kind === 'header'
@@ -2816,6 +2829,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             square
             variant="solid"
             class="w-auto"
+            aria-label="Add account"
             :disabled="isSavingAcc || bill?.isMarkit"
             @click="isOpen=true"
             />
@@ -2830,7 +2844,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 
           <div v-if="isMobile" class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block @click="newBill" :disabled="bill?.isMarkit">New</UButton>
-          <UButton  :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" block @click="handleEdit" @keydown.enter.prevent="handleEdit" :disabled="!canEdit">{{ 'Save' + saveActionSuffix }}</UButton>
+          <UButton  :loading="isSaving" :icon="billSaveActionIcon(selectedAction)" ref="saveref" :aria-label="'Save' + saveActionSuffix" color="green" class="billing-save-button flex-1" block @click="handleEdit" @keydown.enter.prevent="handleEdit" :disabled="!canEdit">Save</UButton>
           <UButton class="flex-1" @click="issalesReturnModelOpen = true" block :disabled="bill?.isMarkit">Return</UButton>
         </div>
         </template>
@@ -2907,7 +2921,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
         step="0.01"
         placeholder="Enter amount"
         class="w-1/2"
-        :disabled="!canCorrectPayment || (hasSavedCredit && (part.method !== 'Credit' || !parseCreditParty(selected).id))"
+        :disabled="!canCorrectPayment || (hasSavedCredit && (part.method !== 'Credit' || !creditPartySelected))"
       />
     </div>
 

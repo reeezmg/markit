@@ -8,9 +8,8 @@ const emit = defineEmits(['confirmed'])
 const open = defineModel()
 const tempSplits = defineModel('tempSplits')
 
-const totalSplitAmount = computed(() =>
-  Object.values(tempSplits.value || {}).reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
-)
+const activeSplits = computed(() => props.paymentOptionsInSplit.map(method => tempSplits.value?.[method]).filter(Boolean))
+const totalSplitAmount = computed(() => activeSplits.value.reduce((sum, entry) => sum + Number(entry.amount || 0), 0))
 
 const handleAmountEntry = (method) => {
   const entry = tempSplits.value[method]
@@ -23,7 +22,7 @@ const submit = () => {
     alert(`Total split amount must be exactly ${props.grandTotal}`)
     return
   }
-  const splitPayments = Object.values(tempSplits.value)
+  const splitPayments = activeSplits.value
     .filter(entry => entry.amount)
     .map(entry => ({ method: entry.method, amount: entry.amount }))
   emit('confirmed', splitPayments)

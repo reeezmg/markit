@@ -56,9 +56,14 @@ for (const page of ['billing', 'edit']) {
     ['infinite total', { grandTotal: ref(Infinity) }, /total.*invalid/],
     ['loading', { currentRequestIds: ref({ 0: Symbol('loading') }) }, /finish loading/],
     ['payment', { paymentMethod: ref('') }, /payment method/],
+    ['credit without an account', { paymentMethod: ref('Credit'), bill: ref({ accountId: 'removed-account' }) }, /select a credit account/i],
+    ['credit split without an account', {
+      paymentMethod: ref('Split'), bill: ref({ accountId: 'removed-account' }),
+      splitPayments: ref([{ method: 'Cash', amount: 60 }, { method: 'Credit', amount: 40 }]),
+    }, /select a credit account/i],
     ['split', { paymentMethod: ref('Split') }, /split payment/],
     ['date', { date: ref('invalid') }, /date.*invalid/],
-    ['offline', { navigator: { onLine: false } }, /No internet/],
+    ['offline', { navigator: { onLine: false } }, page === 'billing' ? /Open the offline till/ : /No internet/],
     ['positive discount prefix', { discount: ref('+2') }, /Discount.*Do not use/],
     ['invalid adjustment', { adjustment: ref('2x') }, /Adjustment/],
   ]
@@ -105,12 +110,12 @@ test('edit deletion passes current bill and company and navigates only on succes
 test('edit payment dropdown respects correction access and applies split changes only after confirmation', t => {
   const canEdit = ref(true), allowed = ref(false), isSaving = ref(false)
   const h = harness(edit, [
-    'paymentOptions', 'canCorrectPayment', 'hasSavedCredit', 'editPaymentOptions', 'paymentSelection',
+    'paymentOptions', 'parseCreditParty', 'creditPartySelected', 'canCorrectPayment', 'hasSavedCredit', 'editPaymentOptions', 'paymentSelection',
     'openPaymentSplit', 'totalSplitAmount', 'canConfirmSplit', 'submitSplitPayment',
   ], {
     canEdit, isSaving, allows: (action: string, company: string) => action === 'correctPayment' && company === 'company' && allowed.value,
     bill: ref({ paymentMethod: 'Cash', paymentStatus: 'PAID', companyId: 'company', splitPayments: [] }),
-    paymentMethod: ref('Cash'), splitPayments: ref([]), tempSplits: ref({}), showSplitModal: ref(false), grandTotal: ref(100),
+    selected: ref(null), paymentMethod: ref('Cash'), splitPayments: ref([]), tempSplits: ref({}), showSplitModal: ref(false), grandTotal: ref(100),
   })
   t.after(h.stop)
   const state = h.context
@@ -121,6 +126,9 @@ test('edit payment dropdown respects correction access and applies split changes
   assert.equal(state.paymentMethod.value, 'Card')
   state.paymentSelection.value = 'Credit'
   assert.equal(state.paymentMethod.value, 'Card')
+  state.selected.value = 'account:customer'
+  state.paymentSelection.value = 'Credit'
+  assert.equal(state.paymentMethod.value, 'Card', 'A paid sale keeps its settlement state')
   state.paymentSelection.value = 'Split'
   assert.equal(state.showSplitModal.value, true)
   assert.equal(state.tempSplits.value.Credit, undefined)
@@ -138,6 +146,33 @@ test('edit payment dropdown respects correction access and applies split changes
   isSaving.value = true
   state.paymentSelection.value = 'UPI'
   assert.equal(state.paymentMethod.value, 'Split')
+  isSaving.value = false
+  state.bill.value = { paymentMethod: 'Credit', paymentStatus: 'PENDING', companyId: 'company' }
+  assert.equal(state.editPaymentOptions.value.find(option => option.value === 'Credit').disabled, false)
+  state.selected.value = null
+  assert.equal(state.editPaymentOptions.value.find(option => option.value === 'Credit').disabled, true)
+})
+
+test('Billing offers Credit and Credit split amounts only after a permitted party is selected', t => {
+  const selected = ref<string | null>(null), allowed = ref(true)
+  const h = harness(billing, ['parseCreditParty', 'canSelectCredit', 'paymentOptionsInsplit', 'paymentOptions'], {
+    selected, paymentMethod: ref('Cash'), allows: () => allowed.value,
+  })
+  t.after(h.stop)
+  const state = h.context
+  const credit = () => state.paymentOptions.value.find(option => option.value === 'Credit')
+  assert.equal(credit().disabled, true)
+  assert.equal(state.paymentOptionsInsplit.value.includes('Credit'), false)
+  selected.value = 'account:customer'
+  assert.equal(credit().disabled, false)
+  assert.equal(state.paymentOptionsInsplit.value.includes('Credit'), true)
+  selected.value = '__account_heading'
+  assert.equal(credit().disabled, true)
+  selected.value = 'user:staff'
+  assert.equal(credit().disabled, false)
+  allowed.value = false
+  assert.equal(credit(), undefined)
+  assert.equal(state.paymentOptionsInsplit.value.includes('Credit'), false)
 })
 
 test('edit waits for registration reads and preserves staged unit details and removal selections', async t => {

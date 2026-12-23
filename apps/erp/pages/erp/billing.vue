@@ -52,7 +52,6 @@ const { data: salesAccess, error: salesAccessError, refresh: refreshSalesAccess 
   { watch: [companyScope.companyId] },
 )
 const allows = action => salesAccess.value?.companyId === companyScope.companyId.value && salesAccess.value.access.actions.includes(action)
-const paymentOptionsInsplit = computed(() => allows('sellOnCredit') ? ['Cash', 'UPI', 'Card', 'Credit'] : ['Cash', 'UPI', 'Card'])
 
 
 // ─── Draft / bill state ────────────────────────────────────────────────────
@@ -394,19 +393,25 @@ let startX = 0;
 let startWidth = 0;
 let columnIndex = 0;
 
+const canSelectCredit = computed(() => allows('sellOnCredit') && Boolean(parseCreditParty(selected.value).id))
+const paymentOptionsInsplit = computed(() => canSelectCredit.value ? ['Cash', 'UPI', 'Card', 'Credit'] : ['Cash', 'UPI', 'Card'])
+
 watch(selected, (newSelected) => {
   if (String(newSelected || '').startsWith('__')) {
     selected.value = null
     return
   }
-  if(newSelected){
+  if (canSelectCredit.value && !isInvoiceMode.value && paymentMethod.value !== 'Split') {
     paymentMethod.value = 'Credit'
   }
 })
 
 
-const paymentOptions = computed(() => paymentMethod.value === 'Split'
-  ? [...paymentOptionsInsplit.value, 'Split'] : paymentOptionsInsplit.value)
+const paymentOptions = computed(() => [
+  'Cash', 'UPI', 'Card',
+  ...(allows('sellOnCredit') ? ['Credit'] : []),
+  ...(paymentMethod.value === 'Split' ? ['Split'] : []),
+].map(value => ({ label: value, value, disabled: value === 'Credit' && !canSelectCredit.value })))
 
 
 
@@ -871,6 +876,9 @@ const handleSave = async () => {
       if (Number(grandTotal.value) <= 0) throw new Error('Invoice total must be greater than zero.')
       invoice = invoiceDetails({ dueDate: dueDate.value, invoicePaymentTerms: invoicePaymentTerms.value, subject: invoiceReference.value }, date.value)
       paymentMethod.value = 'Credit'; splitPayments.value = []; selected.value = null
+    } else if (!parseCreditParty(selected.value).id && (paymentMethod.value === 'Credit' ||
+      (paymentMethod.value === 'Split' && splitPayments.value.some(part => part.method === 'Credit' && Number(part.amount) > 0)))) {
+      throw new Error('Select a credit account before saving a credit payment.')
     }
 
     // ── Pre-flight validation (runs before counter is incremented) ────────────
@@ -1284,7 +1292,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     </div>
      <div class="w-full flex flex-wrap gap-4 lg:hidden  py-2 px-2">
           <UButton color="blue" class="flex-1" block :disabled="!canCreateDraft" @click="handleCreateNewDraft" >New</UButton>
-          <UButton  :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
+          <UButton  :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" :aria-label="(isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix" color="green" class="billing-save-button flex-1" block @click="handleSave">{{ isInvoiceMode ? 'Create invoice' : 'Save' }}</UButton>
           <UButton class="flex-1" :disabled="!allows('processReturn')" @click="issalesReturnModelOpen = true" block>Return</UButton>
         </div>
     
@@ -1730,21 +1738,22 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     <UButton
       :loading="isSaving"
       :icon="billSaveActionIcon(selectedAction)"
-      ref="saveref" :title="(isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix"
+      ref="saveref" :title="(isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix" :aria-label="(isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix"
       color="green"
-      class="flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }"
+      class="billing-save-button flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }"
       block
       @keydown.enter.prevent="handleSave"
       @click="handleSave"
     >
-      {{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}
+      {{ isInvoiceMode ? 'Create invoice' : 'Save' }}
     </UButton>
 
     <!-- Dropdown -->
     <UDropdown v-if="allowedReceiptActions.length > 1" :items="actionItems" :disabled="isSaving">
       <UButton
         color="green"
-        class="rounded-l-none px-3"
+        class="billing-save-button shrink-0 rounded-l-none px-3"
+        aria-label="After-save action"
         icon="i-heroicons-chevron-up"
       />
     </UDropdown>
@@ -1759,9 +1768,10 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
   </div>
 </div>
 <div v-if="!isInvoiceMode" class="mb-4">
-              <label class="block text-gray-700 font-medium">Payment</label>
+              <label for="billing-payment-method" class="block text-gray-700 font-medium">Payment</label>
               <div class="w-full flex flex-row gap-2">
                 <USelect
+                  id="billing-payment-method"
                   ref="paymentref"
                   v-model="paymentMethod"
                   :options="paymentOptions"
@@ -1797,18 +1807,21 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             </div>
 </div>
 <div v-if="!isInvoiceMode" class="billing-summary-account flex gap-2">
-              <UInputMenu v-model="selected" placeholder="Account" aria-label="Account Name" :options="accounts" value-attribute="id" option-attribute="name">
-                <template #option="{ option }">
-                  <div
-                    :class="option.kind === 'header'
-                      ? 'px-1 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500'
-                      : 'flex items-center justify-between gap-2'"
-                  >
-                    <span>{{ formatCreditPartyOption(option) }}</span>
-                    <UBadge v-if="option.kind === 'user' && option.code" color="gray" variant="subtle" size="xs">{{ option.code }}</UBadge>
-                  </div>
-                </template>
-              </UInputMenu>
+              <div class="min-w-0">
+                <label for="billing-credit-account" class="block text-gray-700 font-medium">Credit account</label>
+                <UInputMenu id="billing-credit-account" v-model="selected" placeholder="Credit account" :options="accounts" value-attribute="id" option-attribute="name">
+                  <template #option="{ option }">
+                    <div
+                      :class="option.kind === 'header'
+                        ? 'px-1 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500'
+                        : 'flex items-center justify-between gap-2'"
+                    >
+                      <span>{{ formatCreditPartyOption(option) }}</span>
+                      <UBadge v-if="option.kind === 'user' && option.code" color="gray" variant="subtle" size="xs">{{ option.code }}</UBadge>
+                    </div>
+                  </template>
+                </UInputMenu>
+              </div>
             <UButton icon="i-heroicons-plus" aria-label="Add account" title="Add account" square @click="isOpen=true" />
 </div>
 <div v-else>
@@ -1921,9 +1934,10 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
         <BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving" :adjustment-disabled="!allows('adjustBill')" @enter="handleEnterMainDiscount()" />
 
         <div v-if="!isInvoiceMode" class="">
-          <label class="block text-gray-700 font-medium">Payment Method</label>
+          <label for="billing-mobile-payment-method" class="block text-gray-700 font-medium">Payment</label>
           <div class="w-full flex flex-row gap-2">
             <USelect
+            id="billing-mobile-payment-method"
             ref="paymentref"
             v-model="paymentMethod"
             :options="paymentOptions"
@@ -1995,9 +2009,10 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 </div>
 
 
-        <div class="">
+        <div v-if="!isInvoiceMode">
+          <label for="billing-mobile-credit-account" class="block text-gray-700 font-medium">Credit account</label>
           <div class="w-full flex flex-row gap-2">
-            <UInputMenu v-if="!isInvoiceMode" class="flex-1" v-model="selected" placeholder="Account Name" aria-label="Account Name" :options="accounts" value-attribute="id" option-attribute="name">
+            <UInputMenu class="min-w-0 flex-1" id="billing-mobile-credit-account" v-model="selected" placeholder="Credit account" :options="accounts" value-attribute="id" option-attribute="name">
               <template #option="{ option }">
                 <div
                   :class="option.kind === 'header'
@@ -2016,7 +2031,8 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
             square
             variant="solid"
             class="w-auto"
-            v-if="!isInvoiceMode" @click="isOpen=true"
+            aria-label="Add account"
+            @click="isOpen=true"
             />
           </div>
         </div>
@@ -2029,9 +2045,9 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
           <div v-if="isMobile" class="w-full flex flex-wrap gap-4  px-3 py-3 lg:hidden">
           <UButton color="blue" class="flex-1" block :disabled="!canCreateDraft" @click="handleCreateNewDraft" >New</UButton>
           <div class="flex flex-1">
-            <UButton :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" color="green" class="flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }" block @click="handleSave">{{ (isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix }}</UButton>
+            <UButton :loading="isSaving" :disabled="!canSaveBill" :icon="billSaveActionIcon(selectedAction)" ref="saveref" :aria-label="(isInvoiceMode ? 'Create invoice' : 'Save') + saveActionSuffix" color="green" class="billing-save-button flex-1" :class="{ 'rounded-r-none': allowedReceiptActions.length > 1 }" block @click="handleSave">{{ isInvoiceMode ? 'Create invoice' : 'Save' }}</UButton>
             <UDropdown v-if="allowedReceiptActions.length > 1" :items="actionItems" :disabled="isSaving">
-              <UButton color="green" class="rounded-l-none px-3" icon="i-heroicons-chevron-up" aria-label="After-save action" />
+              <UButton color="green" class="billing-save-button shrink-0 rounded-l-none px-3" icon="i-heroicons-chevron-up" aria-label="After-save action" />
             </UDropdown>
           </div>
           <UButton  class="flex-1" :disabled="!allows('processReturn')" @click="issalesReturnModelOpen = true" block>Return</UButton>

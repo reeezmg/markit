@@ -18,6 +18,14 @@
   gap: 12px;
 }
 
+.billing-save-button {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+
 .billing-footer-bar > :first-child {
   flex-shrink: 0;
 }
