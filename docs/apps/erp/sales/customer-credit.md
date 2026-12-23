@@ -84,8 +84,10 @@ same removal form if a collection raced the UI. Users remove each active receipt
 and retry the original action. After all receipts are removed, or if none were
 collected, Delete follows the existing soft-delete, stock, points and coupon lifecycle.
 Sales and B2B show payment status as read-only. **Collect** records a dated receipt
-against the receivable. **Remove payment** withdraws an active receipt journal,
-reopens the outstanding balance and keeps the receipt in payment history.
+against the receivable. In payment history, select **Remove** on the receipt to
+review the correction date and choose **Confirm removal** or **Cancel** in the
+same row. Confirming withdraws the active receipt journal, reopens the outstanding
+balance and keeps the receipt in payment history.
 **Change method** corrects the original tender while preserving its paid or
 outstanding state. Split amounts can be adjusted when a bill total changes, within
 that same payment state. Staff credit uses Staff Accounting.

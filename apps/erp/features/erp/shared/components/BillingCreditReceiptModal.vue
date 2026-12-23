@@ -7,6 +7,7 @@ const state = ref<any>(null), error = ref(''), loading = ref(false), saving = re
 const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const amount = ref<number|string>(0), date = ref(today()), method = ref('Cash'), accountId = ref(''), reference = ref('')
 const reversal = ref<any>(null), reversalId = ref('')
+const reversalDate = ref(''), reversalError = ref('')
 const key = () => `bill-credit-receipt:${props.bill?.companyId}:${props.bill?.id}`
 const accounts = computed(()=> (state.value?.accounts || []).filter((a:any)=>a.type === (method.value === 'Cash' ? 'CASH' : 'BANK')).map((a:any)=>({label:a.name,value:a.id})))
 watch(method,()=>{if (!accounts.value.some((a:any)=>a.value===accountId.value)) accountId.value=accounts.value[0]?.value || ''})
@@ -46,14 +47,20 @@ async function save() {
   }catch(e:any){error.value=e.data?.statusMessage || e.message}
   finally{saving.value=false}
 }
-function beginReversal(payment:any) {reversal.value=payment;reversalId.value=crypto.randomUUID();date.value=today()}
+function beginReversal(payment: any) {
+  reversal.value = payment
+  reversalId.value = crypto.randomUUID()
+  reversalDate.value = today()
+  reversalError.value = ''
+}
 async function reverse() {
-  if(saving.value)return
-  saving.value=true;error.value=''
+  if (saving.value || !reversal.value || !reversalDate.value) return
+  saving.value = true
+  reversalError.value = ''
   try {
-    await $fetch('/api/billSale/reverseReceipt',{method:'POST',headers:{'x-company-id':props.bill.companyId},body:{billId:props.bill.id,companyId:props.bill.companyId,receiptId:reversal.value.id,paymentDate:date.value,requestId:reversalId.value}})
+    await $fetch('/api/billSale/reverseReceipt',{method:'POST',headers:{'x-company-id':props.bill.companyId},body:{billId:props.bill.id,companyId:props.bill.companyId,receiptId:reversal.value.id,paymentDate:reversalDate.value,requestId:reversalId.value}})
     reversal.value=null;emit('saved');await load();amount.value=state.value?.outstanding || 0
-  }catch(e:any){error.value=e.data?.statusMessage || e.message}
+  }catch(e:any){reversalError.value=e.data?.statusMessage || e.message}
   finally{saving.value=false}
 }
 </script>
@@ -69,24 +76,31 @@ async function reverse() {
           <p class="font-semibold">Outstanding: {{ state.outstanding.toFixed(2) }}</p>
           <p class="text-sm text-gray-500">Payments use their own date. The original invoice and sales date stay unchanged.</p>
           <p v-if="mode === 'reverse' && !state.payments.some((p:any) => p.status === receiptStatus)" class="text-sm text-gray-500">No active collections to remove.</p>
-          <div v-if="mode === 'collect' && state.canCollect && state.outstanding > 0 && !reversal" class="space-y-3">
+          <fieldset v-if="mode === 'collect' && state.canCollect && state.outstanding > 0" :disabled="!!reversal" class="min-w-0 space-y-3">
             <UFormGroup label="Amount received"><UInput v-model="amount" type="number" min="0.01" step="0.01" :max="state.outstanding" :disabled="saving" /></UFormGroup>
             <UFormGroup label="Payment date"><UInput v-model="date" type="date" :max="today()" :disabled="saving" /></UFormGroup>
             <UFormGroup label="Payment method"><USelect v-model="method" :options="['Cash','UPI','Card','Bank','Cheque']" :disabled="saving" /></UFormGroup>
             <UFormGroup label="Receiving account"><USelect v-model="accountId" :options="accounts" :disabled="saving" /></UFormGroup>
             <UFormGroup label="Reference (optional)"><UInput v-model="reference" maxlength="100" :disabled="saving" /></UFormGroup>
-            <UButton :loading="saving" :disabled="loading || !accountId" label="Record payment" @click="save" />
-          </div>
-          <div v-if="reversal" class="space-y-3">
-            <p>Remove the {{ Number(reversal.amount).toFixed(2) }} payment received by {{ reversal.payment_mode }}. This withdraws its original posting and reopens the amount due.</p>
-            <UFormGroup label="Correction date"><UInput v-model="date" type="date" :max="today()" :disabled="saving" /></UFormGroup>
-            <UButton color="red" label="Remove payment" :loading="saving" @click="reverse" />
-            <UButton color="white" label="Cancel" :disabled="saving" @click="reversal=null" />
-          </div>
-          <div v-for="p in state.payments" :key="p.id" class="flex items-center justify-between gap-3 border-t pt-3 text-sm">
-            <div>{{ new Date(p.payment_date).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}) }} · {{ p.payment_mode }} · {{ Number(p.amount).toFixed(2) }}<br><span class="text-gray-500">{{ p.payment_reference }} {{ p.status !== receiptStatus ? (p.journal_deleted_at ? ' · Removed' : ' · Reversed') : '' }}</span></div>
-            <NuxtLink v-if="p.status === receiptStatus && p.payment_mode === 'Retainer'" :to="{path:'/erp/retainer-invoices',query:{entryCompany:bill.companyId}}" class="text-primary-600">Manage advance</NuxtLink>
-            <UButton v-else-if="state.canReverse && p.status === receiptStatus" color="red" variant="ghost" label="Remove" :disabled="saving" @click="beginReversal(p)" />
+            <UButton :loading="saving && !reversal" :disabled="loading || !accountId || !!reversal" label="Record payment" @click="save" />
+          </fieldset>
+          <div v-for="p in state.payments" :key="p.id" class="border-t pt-3 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <div>{{ new Date(p.payment_date).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}) }} · {{ p.payment_mode }} · {{ Number(p.amount).toFixed(2) }}<br><span class="text-gray-500">{{ p.payment_reference }} {{ p.status !== receiptStatus ? (p.journal_deleted_at ? ' · Removed' : ' · Reversed') : '' }}</span></div>
+              <NuxtLink v-if="p.status === receiptStatus && p.payment_mode === 'Retainer'" :to="{path:'/erp/retainer-invoices',query:{entryCompany:bill.companyId}}" class="text-primary-600">Manage advance</NuxtLink>
+              <UButton v-else-if="state.canReverse && p.status === receiptStatus && reversal?.id !== p.id" color="red" variant="ghost" label="Remove" :disabled="saving" @click="beginReversal(p)" />
+            </div>
+            <div v-if="reversal?.id === p.id" class="mt-3 space-y-3 rounded-md bg-red-50 p-3 dark:bg-red-950/40">
+              <p>Remove this {{ Number(p.amount).toFixed(2) }} payment received by {{ p.payment_mode }}? This withdraws its original posting and reopens the amount due.</p>
+              <UAlert v-if="reversalError" color="red" :description="reversalError" title="Payment could not be removed" />
+              <UFormGroup label="Correction date">
+                <UInput v-model="reversalDate" type="date" :max="today()" :disabled="saving" autofocus />
+              </UFormGroup>
+              <div class="flex flex-wrap gap-2">
+                <UButton color="red" label="Confirm removal" :loading="saving" :disabled="!reversalDate" @click="reverse" />
+                <UButton color="white" label="Cancel" :disabled="saving" @click="reversal=null" />
+              </div>
+            </div>
           </div>
         </template>
       </div>
