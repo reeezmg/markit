@@ -15,7 +15,7 @@ function setup(page: string, overrides: any = {}) {
       throw new Error('Unmocked request: ' + url)
     }, ...overrides })
   const names = page === 'billing' ? ['validateBillEntries', 'validateBillState', 'buildEntriesData', 'computeBillPoints', 'parseCreditParty', 'buildBillPayload', 'buildPrintData', 'ensureClientExists', 'handleSave'] : ['parseCreditParty', 'fetchEntriesToDelete', 'handleEdit']
-  const h = harness(page === 'billing' ? billing : edit, names, { ...state, ...(page === 'edit' && { computeBillPoints: (total: number) => Math.round(total / 10) }) })
+  const h = harness(page === 'billing' ? billing : edit, names, { ...state, ...(page === 'edit' && { canEdit: ref(true), computeBillPoints: (total: number) => Math.round(total / 10) }) })
   return { ...h, state: h.context, requests, toasts, actions, save: () => page === 'billing' ? h.context.handleSave() : h.context.handleEdit() }
 }
 
@@ -23,6 +23,7 @@ for (const page of ['billing', 'edit']) {
   for (const [method, credit] of [['Cash', false], ['UPI', false], ['Card', false], ['Credit', true], ['Split', true]] as const) test(`${page}: ${method} save payload and completion`, async t => {
     const h = setup(page); t.after(h.stop)
     h.state.paymentMethod.value = method
+    h.state.bill.value.paymentStatus = credit ? 'PENDING' : 'PAID'
     h.state.splitPayments.value = [{ method: 'Cash', amount: 50 }, { method: 'Credit', amount: 50 }]
     h.state.selected.value = 'account:account-id'; h.state.clientId.value = 'client'; h.state.phoneNo.value = '9876543210'
     h.state.items.value[0].entryId = 'retained-entry'
@@ -97,8 +98,46 @@ for (const page of ['billing', 'edit']) for (const [discount, type, value] of [[
 })
 test('edit deletion passes current bill and company and navigates only on success', async t => {
   const requests: any[] = [], navigation: string[] = []
-  const h = harness(edit, ['handleDeleteBill'], { ...pageState(), $fetch: async (_url: string, options: any) => requests.push(options.body), router: { push: (path: string) => navigation.push(path) } }); t.after(h.stop)
+  const h = harness(edit, ['handleDeleteBill'], { ...pageState(), canDelete: ref(true), $fetch: async (_url: string, options: any) => requests.push(options.body), router: { push: (path: string) => navigation.push(path) } }); t.after(h.stop)
   await h.context.handleDeleteBill(); assert.deepEqual(plain(requests[0]), { billId: 'test-bill', companyId: 'company' }); assert.deepEqual(navigation, ['/erp/sales'])
+})
+
+test('edit payment dropdown respects correction access and applies split changes only after confirmation', t => {
+  const canEdit = ref(true), allowed = ref(false), isSaving = ref(false)
+  const h = harness(edit, [
+    'paymentOptions', 'canCorrectPayment', 'hasSavedCredit', 'editPaymentOptions', 'paymentSelection',
+    'openPaymentSplit', 'totalSplitAmount', 'canConfirmSplit', 'submitSplitPayment',
+  ], {
+    canEdit, isSaving, allows: (action: string, company: string) => action === 'correctPayment' && company === 'company' && allowed.value,
+    bill: ref({ paymentMethod: 'Cash', paymentStatus: 'PAID', companyId: 'company', splitPayments: [] }),
+    paymentMethod: ref('Cash'), splitPayments: ref([]), tempSplits: ref({}), showSplitModal: ref(false), grandTotal: ref(100),
+  })
+  t.after(h.stop)
+  const state = h.context
+  state.paymentSelection.value = 'Card'
+  assert.equal(state.paymentMethod.value, 'Cash')
+  allowed.value = true
+  state.paymentSelection.value = 'Card'
+  assert.equal(state.paymentMethod.value, 'Card')
+  state.paymentSelection.value = 'Credit'
+  assert.equal(state.paymentMethod.value, 'Card')
+  state.paymentSelection.value = 'Split'
+  assert.equal(state.showSplitModal.value, true)
+  assert.equal(state.tempSplits.value.Credit, undefined)
+  state.tempSplits.value.Cash.amount = 40
+  state.showSplitModal.value = false
+  assert.equal(state.paymentSelection.value, 'Card')
+  assert.deepEqual(plain(state.splitPayments.value), [])
+  state.paymentSelection.value = 'Split'
+  state.tempSplits.value.Cash.amount = 40.01
+  state.tempSplits.value.UPI.amount = 59.99
+  state.submitSplitPayment()
+  assert.equal(state.paymentMethod.value, 'Split')
+  assert.equal(state.bill.value.paymentStatus, 'PAID')
+  assert.deepEqual(plain(state.splitPayments.value), [{ method: 'Cash', amount: 40.01 }, { method: 'UPI', amount: 59.99 }])
+  isSaving.value = true
+  state.paymentSelection.value = 'UPI'
+  assert.equal(state.paymentMethod.value, 'Split')
 })
 
 test('edit waits for registration reads and preserves staged unit details and removal selections', async t => {

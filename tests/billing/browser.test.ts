@@ -47,12 +47,18 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
     state.dateInput='2026-10-29';state.dueDate='2026-10-29';
     state.invoiceTerms='Due on receipt';state.invoiceDueDate='2026-10-29';
     state.isSavingAcc=false;state.accountLoaded=false;state.clientFound=false;state.couponFound=false;
+    state.allows=()=>true;state.canEdit=true;state.canDelete=true;state.canCorrectPayment=true;state.paymentSelection='Cash';
+    state.editPaymentOptions=[{label:'Cash',value:'Cash'},{label:'Card',value:'Card'},{label:'Credit',value:'Credit',disabled:true}];
     const noop=()=>{};
     for(const name of ['handleSave','handleEdit','handleSplit','handleCreateNewDraft','newBill','handleRedeemPoints','handleEnterMainDiscount','handleEnterPayment','openClientSuggestions','handleClientSearchEnter','handleClientSuggestionSelect','handleClearClient','formatCreditPartyOption']) state[name]=()=>{clicked.push(name);if(name==='handleClearClient')state.phoneNo=''};
     const app=Vue.createApp({render,setup:()=>state});
     app.component('UButton',{inheritAttrs:false,props:['icon','label','disabled','loading','color','variant','square','block'],setup(p,{attrs,slots}){return()=>Vue.h('button',{...attrs,disabled:p.disabled,'data-icon':p.icon||'','data-color':p.color||'primary','data-variant':p.variant||'solid',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',height:'32px',flexShrink:0}},[p.icon?Vue.h('span',{'data-icon-shape':p.icon,style:{width:'20px',height:'20px',display:'inline-block'}}):null,slots.default?.()||p.label])}});
     app.component('UInput',{inheritAttrs:false,props:['modelValue','value','type','disabled','icon','loading'],emits:['update:modelValue'],setup(p,{attrs,emit}){return()=>Vue.h('div',{class:'input-wrap'},[Vue.h('input',{...attrs,type:p.type||'text',value:p.modelValue??p.value??'',disabled:p.disabled,onInput:e=>emit('update:modelValue',e.target.value)})])}});
-    for(const name of ['USelect','UInputMenu','USelectMenu'])app.component(name,{inheritAttrs:false,props:['modelValue','options','placeholder','disabled'],setup(p,{attrs}){return()=>Vue.h('div',{...attrs,class:[attrs.class,'select-wrap']},[Vue.h('button',{'aria-haspopup':'listbox',disabled:p.disabled},String(p.modelValue?.label||p.modelValue||p.placeholder||''))])}});
+    for(const name of ['USelect','UInputMenu','USelectMenu'])app.component(name,{inheritAttrs:false,props:['modelValue','options','placeholder','disabled'],emits:['update:modelValue'],setup(p,{attrs,emit}){
+      return()=>attrs.id==='edit-payment-method'
+        ? Vue.h('select',{...attrs,value:p.modelValue,disabled:p.disabled,onChange:event=>emit('update:modelValue',event.target.value)},p.options.map(o=>Vue.h('option',{value:o.value,disabled:o.disabled},o.label)))
+        : Vue.h('div',{...attrs,class:[attrs.class,'select-wrap']},[Vue.h('button',{'aria-haspopup':'listbox',disabled:p.disabled},String(p.modelValue?.label||p.modelValue||p.placeholder||''))]);
+    }});
     app.component('BillingPaymentTerms',BillingPaymentTerms);
     app.component('BillingDiscountAdjustment',BillingDiscountAdjustment);
     app.component('UPopover',{props:['open','disabled'],emits:['update:open'],setup(p,{emit,slots}){return()=>Vue.h('div',[Vue.h('div',{onClick:()=>{if(!p.disabled)emit('update:open',!p.open)}},slots.default?.()),p.open?slots.panel?.():null])}});
@@ -120,6 +126,15 @@ test('Chrome: billing/edit footer actions, labels, alignment and scroll boundari
     if (rows === 25) assert.equal(metrics.tableScroll, true)
     assert.ok(metrics.phone.every((r: any) => Math.abs(r.y - metrics.phone[0].y) < 1)); assert.equal(metrics.phone.length, page === 'edit' ? 3 : 2)
     assert.ok(metrics.font.every((size: string) => size === '12px')); assert.ok(metrics.labels.every((text: string) => !/\s/.test(text)))
+    if (page === 'edit') {
+      const payment = await evaluate(`(()=>{const field=document.querySelector('#edit-payment-method');return {tag:field?.tagName,value:field?.value,disabled:field?.disabled,creditDisabled:field?.querySelector('[value="Credit"]')?.disabled}})()`)
+      assert.deepEqual(payment, { tag: 'SELECT', value: 'Cash', disabled: false, creditDisabled: true })
+      await evaluate(`(()=>{const field=document.getElementById('edit-payment-method');field.value='Card';field.dispatchEvent(new Event('change',{bubbles:true}))})()`)
+      assert.equal(await evaluate('__state.paymentSelection'), 'Card')
+      await evaluate('__state.canCorrectPayment=false')
+      assert.equal(await evaluate('document.getElementById("edit-payment-method").disabled'), true)
+      await evaluate('__state.canCorrectPayment=true')
+    }
     assert.ok(metrics.totals.every(([label, value]: any[]) => value.y >= label.bottom - 1)); assert.deepEqual(metrics.buttons, [{ text: 'New', icon: '' }, { text: 'Search', icon: '' }])
     const adjustmentLayout = await evaluate(`(()=>{const d=document.querySelector('[aria-label="Bill discount"]'),a=document.querySelector('[aria-label="Bill adjustment"]'),dr=d.getBoundingClientRect(),ar=a.getBoundingClientRect();return {discountX:dr.x,adjustmentX:ar.x,discountY:dr.y,adjustmentY:ar.y,discountWidth:dr.width,adjustmentWidth:ar.width,plusBlocked:!d.dispatchEvent(new KeyboardEvent('keydown',{key:'+',bubbles:true,cancelable:true}))}})()`)
     assert.ok(adjustmentLayout.adjustmentX>adjustmentLayout.discountX);assert.ok(Math.abs(adjustmentLayout.adjustmentY-adjustmentLayout.discountY)<1);assert.ok(Math.abs(adjustmentLayout.adjustmentWidth-adjustmentLayout.discountWidth)<2);assert.equal(adjustmentLayout.plusBlocked,true)

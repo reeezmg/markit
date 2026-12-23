@@ -50,7 +50,7 @@ const showCostColumn = computed(() =>
 )
 const isSavingAcc = ref(false);
 const issalesReturnModelOpen = ref(false);
-const paymentOptions = ['Cash', 'UPI', 'Card','Credit']
+const paymentOptions = ['Cash', 'UPI', 'Card', 'Bank', 'Cheque', 'Credit']
 const date = ref(new Date().toISOString());
 const invoiceDueDate=ref(''), invoiceTerms=ref(''), invoiceReference=ref('');
 const customerNotes = ref(''), termsAndConditions = ref(''), isNotesOpen = ref(false);
@@ -60,7 +60,6 @@ const parentUserId = ref(null);
 const parentUserName = ref(null);
 const discount = ref(0);
 const adjustment = ref(0);
-const accountLoaded = ref(false);
 const couponValue = ref(0);
 const clientFound = ref(false);
 const couponFound = ref(false);
@@ -123,9 +122,7 @@ const userStore = useUserStore()
 let printData = {}
 const isSaving = ref(false);
 const showSplitModal = ref(false)
-const tempSplits = ref(
-  Object.fromEntries(paymentOptions.map(method => [method, { method, amount: null }]))
-)
+const tempSplits = ref({})
 const isMobile = ref(false);
 const splitPayments = ref([])
 const barcodeInputs = ref([]);
@@ -447,17 +444,7 @@ let columnIndex = 0;
 
 
 watch(selected, (newSelected) => {
-  if (String(newSelected || '').startsWith('__')) {
-    selected.value = null
-    return
-  }
-  if(newSelected && accountLoaded.value){
-    paymentMethod.value = 'Credit'
-  }
-  else{
-     accountLoaded.value = true
-  }
-
+  if (String(newSelected || '').startsWith('__')) selected.value = null
 })
 
 
@@ -734,6 +721,25 @@ const getCategories = async () => {
 
 const bill = ref(null)
 const canEdit = computed(() => !!bill.value && !bill.value.isMarkit && allows('editBill', bill.value.companyId))
+const canCorrectPayment = computed(() => canEdit.value && !isSaving.value && allows('correctPayment', bill.value.companyId))
+const hasSavedCredit = computed(() => bill.value?.paymentMethod === 'Credit' ||
+  (bill.value?.paymentMethod === 'Split' && bill.value.splitPayments?.some(part => part.method === 'Credit' && Number(part.amount) > 0)))
+const editPaymentOptions = computed(() =>
+  [...new Set([...paymentOptions, 'Split', bill.value?.paymentMethod].filter(Boolean))]
+    .map(value => ({
+      label: value,
+      value,
+      disabled: hasSavedCredit.value ? value !== bill.value?.paymentMethod : value === 'Credit',
+    }))
+)
+const paymentSelection = computed({
+  get: () => showSplitModal.value ? 'Split' : paymentMethod.value,
+  set: (value) => {
+    if (!canCorrectPayment.value || !editPaymentOptions.value.some(option => option.value === value && !option.disabled)) return
+    if (value === 'Split') openPaymentSplit()
+    else paymentMethod.value = value
+  },
+})
 const canDelete = computed(() => !!bill.value && !bill.value.isMarkit && allows('deleteBill', bill.value.companyId))
 
 const fetchBill = async () => {
@@ -766,15 +772,7 @@ watch(bill, async (newBill) => {
   if (!newBill || !newBill.entries) return
   dataLoading.value = true
   /* ---------------- SPLIT PAYMENTS ---------------- */
-  if (newBill.splitPayments?.length > 0) {
-    tempSplits.value = Object.fromEntries(
-      paymentOptions.map((method) => {
-        const match = newBill.splitPayments.find(p => p.method === method)
-        return [method, { method, amount: match?.amount ?? null }]
-      })
-    )
-    splitPayments.value = [...newBill.splitPayments]
-  }
+  splitPayments.value = [...(newBill.splitPayments || [])]
 
   /* ---------------- CLIENT ---------------- */
   if (newBill.client?.id) {
@@ -1447,27 +1445,25 @@ watch(
 
 
  
-const handleAmountEntry = (method) => {
-  const entry = tempSplits.value[method]
-  const exists = splitPayments.value.find(p => p.method === method)
-
-  if (entry.amount && !exists) {
-    splitPayments.value.push({ method, amount: entry.amount })
-  } else if (!entry.amount && exists) {
-    // If amount cleared, remove from list
-    splitPayments.value = splitPayments.value.filter(p => p.method !== method)
-  } else if (entry.amount && exists) {
-    // Update amount if already present
-    exists.amount = entry.amount
-  }
+function openPaymentSplit() {
+  if (!canCorrectPayment.value || !editPaymentOptions.value.some(option => option.value === 'Split' && !option.disabled)) return
+  const current = splitPayments.value
+  const methods = [...new Set([...paymentOptions, ...current.map(part => part.method)])]
+  tempSplits.value = Object.fromEntries(methods
+    .filter(method => hasSavedCredit.value || method !== 'Credit')
+    .map(method => [
+      method, { method, amount: current.find(part => part.method === method)?.amount ?? null },
+    ]))
+  showSplitModal.value = true
 }
 
-
-
-
-// Total calculation
 const totalSplitAmount = computed(() =>
-  splitPayments.value.reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+  Object.values(tempSplits.value).reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+)
+const canConfirmSplit = computed(() => canCorrectPayment.value &&
+  Object.values(tempSplits.value).every(entry => Number(entry.amount || 0) >= 0) &&
+  (hasSavedCredit.value ? Number(tempSplits.value.Credit?.amount) > 0 : totalSplitAmount.value > 0) &&
+  Math.round(totalSplitAmount.value * 100) === Math.round(grandTotal.value * 100)
 )
 
 
@@ -1502,13 +1498,10 @@ const applySelectedClient = async (match) => {
 }
 
 
-// Final submission
 function submitSplitPayment() {
-  if (totalSplitAmount.value !== grandTotal.value) {
-    alert(`Total split amount must be exactly ${grandTotal.value}`)
-    return
-  }
-
+  if (!canConfirmSplit.value) return
+  splitPayments.value = Object.values(tempSplits.value).filter(part => Number(part.amount) > 0)
+  paymentMethod.value = 'Split'
   showSplitModal.value = false
 }
 
@@ -2575,9 +2568,11 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
   </div>
 </div>
 <div v-if="!bill?.invoiceCode" class="mb-4">
-              <label class="block text-gray-700 font-medium">Payment</label>
-              <p class="text-sm">{{ paymentMethod }} ? {{ bill?.paymentStatus }}</p>
-              <UButton v-if="paymentMethod === 'Split' && Math.round(totalSplitAmount * 100) !== Math.round(grandTotal * 100)" size="xs" label="Adjust split amounts" :disabled="bill?.isMarkit" @click="showSplitModal = true" />
+              <label for="edit-payment-method" class="block text-gray-700 font-medium">Payment</label>
+              <div class="flex gap-2">
+                <USelect id="edit-payment-method" v-model="paymentSelection" :options="editPaymentOptions" placeholder="Choose payment method" :disabled="!canCorrectPayment" class="min-w-0 flex-1" />
+                <UButton v-if="paymentMethod === 'Split'" type="button" icon="i-heroicons-scissors" aria-label="Adjust split amounts" :disabled="!canCorrectPayment" @click="openPaymentSplit" />
+              </div>
             </div>
 <div v-else>
   <label for="invoice-payment-terms" class="block text-gray-700 font-medium">Payment terms</label>
@@ -2731,11 +2726,13 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
         <div  v-if="isMobile" class="lg:hidden flex flex-col gap-3 py-3 text-sm px-2" >
         <BillingDiscountAdjustment ref="discountref" v-model:discount="discount" v-model:adjustment="adjustment" :disabled="isSaving || bill?.isMarkit" @enter="handleEnterMainDiscount()" />
 
-        <div v-if="!bill?.invoiceCode" class="">
-          <label class="block text-gray-700 font-medium">Payment Method</label>
-              <p class="text-sm">{{ paymentMethod }} ? {{ bill?.paymentStatus }}</p>
-              <UButton v-if="paymentMethod === 'Split' && Math.round(totalSplitAmount * 100) !== Math.round(grandTotal * 100)" size="xs" label="Adjust split amounts" :disabled="bill?.isMarkit" @click="showSplitModal = true" />
-        </div>    
+        <div v-if="!bill?.invoiceCode">
+          <label for="edit-mobile-payment-method" class="block text-gray-700 font-medium">Payment method</label>
+          <div class="flex gap-2">
+            <USelect id="edit-mobile-payment-method" v-model="paymentSelection" :options="editPaymentOptions" placeholder="Choose payment method" :disabled="!canCorrectPayment" class="min-w-0 flex-1" />
+            <UButton v-if="paymentMethod === 'Split'" type="button" icon="i-heroicons-scissors" aria-label="Adjust split amounts" :disabled="!canCorrectPayment" @click="openPaymentSplit" />
+          </div>
+        </div>
 
         <div class="">
           <label class="block text-gray-700 font-medium">Sales Return AMT</label>
@@ -2893,24 +2890,24 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     <h2 class="text-lg font-semibold">Split Payment</h2>
 
     <div
-      v-for="(method, index) in paymentOptions"
-      :key="method"
+      v-for="part in tempSplits"
+      :key="part.method"
       class="flex gap-2 items-center"
     >
       <USelect
-        v-model="tempSplits[method].method"
-        :options="[method]"
+        :model-value="part.method"
+        :options="[part.method]"
         disabled
         class="w-1/2"
-        :disabled="bill?.isMarkit"
       />
       <UInput
-        v-model.number="tempSplits[method].amount"
+        v-model.number="part.amount"
         type="number"
+        min="0"
+        step="0.01"
         placeholder="Enter amount"
         class="w-1/2"
-        @update:modelValue="() => handleAmountEntry(method)"
-        :disabled="bill?.isMarkit"
+        :disabled="!canCorrectPayment || (hasSavedCredit && (part.method !== 'Credit' || !parseCreditParty(selected).id))"
       />
     </div>
 
@@ -2919,8 +2916,8 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
       <p
         class="text-sm"
         :class="{
-          'text-green-600': totalSplitAmount === grandTotal,
-          'text-red-600': totalSplitAmount !== grandTotal
+            'text-green-600': canConfirmSplit,
+            'text-red-600': !canConfirmSplit
         }"
       >
         Grand Total: ₹{{ grandTotal }}
@@ -2928,7 +2925,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
     </div>
 
     <UButton
-      :disabled="totalSplitAmount !== grandTotal || bill?.isMarkit"
+      :disabled="!canConfirmSplit"
       color="green"
       block
       class="mt-4"
