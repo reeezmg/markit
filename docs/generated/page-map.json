@@ -4032,6 +4032,7 @@
       "directDependencies": [
         "apps/erp/features/erp/accounts/components/AccountantCustomerLedger.vue",
         "apps/erp/features/erp/billing/shared/utils/bill-credit.ts",
+        "apps/erp/features/erp/billing/shared/utils/invoice-flow.ts",
         "apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue",
         "apps/finance/stores/accountsTableStore.ts",
         "components/CompanyFormField.vue",
@@ -4043,6 +4044,8 @@
       "frontendDependencies": [
         "apps/erp/features/erp/accounts/components/AccountantCustomerLedger.vue",
         "apps/erp/features/erp/billing/shared/utils/bill-credit.ts",
+        "apps/erp/features/erp/billing/shared/utils/invoice-flow.ts",
+        "apps/erp/features/erp/sales/shared/utils/document-notes.ts",
         "apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue",
         "apps/finance/stores/accountsTableStore.ts",
         "components/CompanyControlPlacement.vue",
@@ -39340,6 +39343,7 @@
       "after-sales/products/[customerProductId]",
       "after-sales/warranty",
       "connect/whatsapp",
+      "erp/accounts",
       "erp/billing",
       "erp/edit/[salesId]",
       "erp/invoice-drafts",
@@ -39629,6 +39633,7 @@
       "after-sales/products/[customerProductId]",
       "after-sales/warranty",
       "connect/whatsapp",
+      "erp/accounts",
       "erp/billing",
       "erp/edit/[salesId]",
       "erp/invoice-drafts",

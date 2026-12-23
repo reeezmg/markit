@@ -4,7 +4,8 @@ import { ref, nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
 import { harness } from './harness'
-import { billOutstanding, billCreditCents } from '../../apps/erp/features/erp/billing/shared/utils/bill-credit'
+import { billOutstanding, billCreditCents, receiptStatus } from '../../apps/erp/features/erp/billing/shared/utils/bill-credit'
+import { invoiceBalance } from '../../apps/erp/features/erp/billing/shared/utils/invoice-flow'
 import { assertNoBillReceipts } from '../../apps/erp/server/features/erp/billing/bill-receipts'
 import { createError } from 'h3'
 import ts from 'typescript'
@@ -129,6 +130,55 @@ test('customer pending totals subtract partial receipts and preserve split cash'
     {paymentStatus:'PAID',paymentMethod:'Credit',grandTotal:1000,payments:[{status:'POS_CREDIT_RECEIPT',amount:1000}]},
   ]})
   assert.equal(amount,1000)
+})
+
+test('Credit Accounts bill rows expose the same scoped collect and removal actions as Sales', t => {
+  const grants = new Set(['viewPayments', 'collectPayment', 'reversePayment'])
+  const h = harness('apps/erp/pages/erp/accounts.vue', [
+    'accountBillRows', 'openBillPayments', 'receiptBillRow', 'receiptMode', 'isPaymentMethodModalOpen',
+    'billExpand', 'billIsExpanded', 'toggleBillEntries',
+  ], {
+    allowsCreditAction: (companyId: string, action: string) => companyId === 'branch' && grants.has(action),
+    invoiceBalance, receiptStatus,
+  })
+  t.after(h.stop)
+  const sale = {
+    id: 'bill', invoiceNumber: 42, invoiceCode: 'INV-42', grandTotal: 500,
+    paymentMethod: 'Split', paymentStatus: 'PENDING',
+    splitPayments: [{ method: 'Cash', amount: 100 }, { method: 'Credit', amount: 400 }],
+    payments: [{ status: receiptStatus, deleted: false, amount: 150 }],
+    entries: [{ name: 'Item' }],
+  }
+  const account = { companyId: 'branch', company: { billPrefix: 'SALE' }, bill: [sale] }
+  const [row] = h.context.accountBillRows(account)
+  assert.equal(row.saleNumber, 'INV-42')
+  assert.equal(row.invoicePayment.amountReceived, 250)
+  assert.equal(row.invoicePayment.balanceDue, 250)
+  assert.equal(row.canCollect, true)
+  assert.equal(row.canReverse, true)
+  assert.equal(row.disabledExpand, false)
+  h.context.toggleBillEntries(row)
+  assert.equal(h.context.billIsExpanded(row), true)
+  h.context.toggleBillEntries(row)
+  assert.equal(h.context.billIsExpanded(row), false)
+  h.context.openBillPayments(row, 'reverse')
+  assert.equal(h.context.receiptMode.value, 'reverse')
+  assert.equal(h.context.receiptBillRow.value.companyId, 'branch')
+  assert.equal(h.context.isPaymentMethodModalOpen.value, true)
+
+  const [paid] = h.context.accountBillRows({ ...account, bill: [{ ...sale, invoiceCode: null, paymentStatus: 'PAID' }] })
+  assert.equal(paid.saleNumber, 'SALE-42')
+  assert.equal(paid.canCollect, false)
+  assert.equal(paid.canReverse, true)
+
+  grants.delete('reversePayment')
+  const [readOnly] = h.context.accountBillRows({ ...account, bill: [{ ...sale, paymentStatus: 'PAID' }] })
+  assert.equal(readOnly.canReadHistory, true)
+  assert.equal(readOnly.canReverse, false)
+  const [otherBranch] = h.context.accountBillRows({ ...account, companyId: 'other-branch' })
+  assert.equal(otherBranch.canCollect, false)
+  assert.equal(otherBranch.canReadHistory, false)
+  assert.equal(otherBranch.invoicePayment, null)
 })
 
 test('sales opens dated receipts for credit without calling status mutation',t=>{

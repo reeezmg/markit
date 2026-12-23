@@ -16,8 +16,8 @@ shared Sales payment grants. The posted ledger also requires Accountant access.
 - ZenStack hooks: `useFindManyAccount`, `useCountAccount`, `useCreateAccount`, `useUpdateAccount`, `useDeleteAccount`, `useUpdateBill`
 - Uses `select` (not `include`) for optimized queries: `id`, `name`, `phone`, `address`, `bill[]` with entries + category
 - Filter: name/phone search + payment status filter (applied at Account → Bill level)
-- Expandable rows show bills per account; bills further expand to show entries
-- Actions: Edit account, Delete account, Edit bill (→ `edit/[salesId].vue`), Delete bill (soft delete), Update payment status, **Send Reminder** (WhatsApp pending invoice notification)
+- Expand an account to see its Sales-style bill rows with the sale or invoice number, date, grand total, payment method and status. Expand a bill to see its entries.
+- Actions include editing or deleting an account or bill, opening permitted payment history, and sending a WhatsApp reminder. For credit sales, **Collect** and **Remove payment** open the same receipt workflow as Sales and follow the bill's branch permissions.
 - Bill deletion awaits the scoped `billSale/deleteBill` service, then refreshes the
   table. It restores stock/loyalty and reverses connected staff/native journals;
   historical old-ledger rows remain frozen. Nested bill actions retain the parent

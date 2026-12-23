@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { billOutstanding } from "~/apps/erp/features/erp/billing/shared/utils/bill-credit";
+import { billOutstanding, receiptStatus } from "~/apps/erp/features/erp/billing/shared/utils/bill-credit";
+import { invoiceBalance } from "~/apps/erp/features/erp/billing/shared/utils/invoice-flow";
 const companyScope = useCompanyScope('table');
 const $fetch = companyScope.fetch;
 const { data: creditAccess } = await useAsyncData(
@@ -41,49 +42,66 @@ const isDeleteBillModalOpen = ref(false)
 const deletingBillRowIdentity = ref({});
 const isPaymentMethodModalOpen = ref(false)
 const receiptBillRow = ref<any>(null)
+const receiptMode = ref<'collect' | 'reverse'>('collect')
 const receiptRefreshKey = ref(0)
 const onReceiptSaved = async () => { receiptRefreshKey.value++; await refetch(); }
 
 const isMobile = ref(false)
 
-// Columns
-const billColumns = [
-    {
-        key: 'invoiceNumber',
-        label: 'Inv#',
-        sortable: true,
-    },
-    {
-        key: 'createdAt',
-        label: 'Date',
-        sortable: true,
-    },
-    {
-        key: 'entries',
-        label: 'Entries',
-        sortable: true,
-    },
-    {
-        key: 'grandTotal',
-        label: 'Total',
-        sortable: true,
-    },
-    {
-        key: 'paymentStatus',
-        label: 'Payment',
-        sortable: true,
-    },
-    {
-        key: 'notes',
-        label: 'Notes',
-        sortable: true,
-    },
-    {
-        key: 'actions',
-        label: 'Actions',
-        sortable: false,
-    },
-];
+const billColumns = computed(() => {
+  const invoice = { key: 'invoiceNumber', label: 'Sale / invoice', sortable: true }
+  const date = { key: 'createdAt', label: 'Date', sortable: true }
+  const total = { key: 'grandTotal', label: 'Grand Total', sortable: true }
+  const method = { key: 'paymentMethod', label: 'Method', sortable: true }
+  return [
+    ...(isMobile.value ? [invoice, total, method, date] : [invoice, date, total, method]),
+    { key: 'paymentStatus', label: 'Payment', sortable: true },
+    { key: 'notes', label: 'Notes' },
+    { key: 'actions', label: 'Actions' },
+  ]
+})
+const billEntryColumns = [
+  { key: 'barcode', label: 'Barcode' },
+  { key: 'category.name', label: 'Category' },
+  { key: 'name', label: 'Name' },
+  { key: 'qty', label: 'Quantity' },
+  { key: 'rate', label: 'Rate' },
+  { key: 'value', label: 'Total' },
+]
+
+const saleCurrency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+const saleDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
+const accountBillRows = (accountRow: any) => {
+  const companyId = accountRow.companyId
+  const canReverse = allowsCreditAction(companyId, 'reversePayment')
+  const canReadHistory = canReverse || allowsCreditAction(companyId, 'viewPayments')
+  const canCollect = allowsCreditAction(companyId, 'collectPayment')
+  return (accountRow.bill || []).map((bill: any) => {
+    const splitPayments = Array.isArray(bill.splitPayments) ? bill.splitPayments : []
+    const isCredit = bill.paymentMethod === 'Credit' || splitPayments.some(part => part.method === 'Credit')
+    const hasActivePayments = bill.payments?.some((payment: any) => payment.status === receiptStatus && !payment.deleted) === true
+    const prefix = accountRow.company?.billPrefix
+    let balance: ReturnType<typeof invoiceBalance> | null = null
+    if (isCredit && canReadHistory) {
+      try {
+        balance = invoiceBalance(bill)
+      } catch {
+        // Legacy split data can be incomplete. Keep the stored status visible.
+      }
+    }
+    return {
+      ...bill,
+      companyId,
+      splitPayments,
+      saleNumber: bill.invoiceCode || (bill.invoiceNumber == null ? '—' : prefix ? `${prefix}-${bill.invoiceNumber}` : bill.invoiceNumber),
+      canCollect: isCredit && canCollect && bill.paymentStatus !== 'PAID' && (balance === null || balance.balanceDue > 0),
+      canReverse: isCredit && canReverse && hasActivePayments,
+      canReadHistory: isCredit && canReadHistory,
+      invoicePayment: bill.invoiceCode ? balance : null,
+      disabledExpand: !bill.entries?.length,
+    }
+  })
+}
 
 const desktopColumns = [
   { key: 'accountNumber', label: '#', sortable: true },
@@ -109,12 +127,17 @@ const columnsTable = computed(() =>
 watch(allColumns, cols => { selectedColumns.value = [...cols] })
 
 const action = (row:any) => [
+    ...(row.canReadHistory ? [[{
+        label: 'Payment history',
+        icon: 'i-heroicons-clock',
+        click: () => openBillPayments(row, 'reverse'),
+    }]] : []),
     [
         {
             label: 'Edit',
             icon: 'i-heroicons-pencil-square-20-solid',
             disabled: !allowsCreditAction(row.companyId, 'editBill'),
-            click: () => router.push(`./edit/${row.id}`),
+            click: () => router.push({ path: `/erp/edit/${row.id}`, query: { entryCompany: row.companyId } }),
         },
        
     ],
@@ -198,6 +221,11 @@ const resetFilters = () => {
 // Pagination
 const sort = ref({ column: 'name', direction: 'asc' as const });
 const expand = ref({ openedRows: [], row: null });
+const billExpand = ref<{ openedRows: { id: string }[]; row: { id: string } | null }>({ openedRows: [], row: null })
+const billIsExpanded = (row: { id: string }) => billExpand.value.openedRows[0]?.id === row.id
+const toggleBillEntries = (row: { id: string }) => {
+  billExpand.value = { openedRows: billIsExpanded(row) ? [] : [row], row }
+}
 const page = ref(1);
 const pageCount = ref('5');
 
@@ -223,7 +251,7 @@ const queryArgs = computed<Prisma.AccountFindManyArgs>(() => {
     select: {
       id: true,
       companyId: true,
-      company: { select: { name: true } },
+      company: { select: { name: true, billPrefix: true } },
       accountNumber: true,
       name: true,
       phone: true,
@@ -482,9 +510,9 @@ const sendPendingWhatsappApi = async (row: any) => {
   }
 }
 
-const openBillPayments = (row: any) => {
-  const owner = accounts.value?.find((account: any) => account.bill?.some((bill: any) => bill.id === row.id));
-  receiptBillRow.value = { ...row, companyId: owner?.companyId || row.companyId };
+const openBillPayments = (row: any, mode: 'collect' | 'reverse') => {
+  receiptBillRow.value = row;
+  receiptMode.value = mode;
   isPaymentMethodModalOpen.value = true;
 }
 
@@ -705,53 +733,67 @@ watch(companyScope.readIds, () => { page.value = 1; });
 
                 <template #expand="{ row: accountRow }">
                     <AccountantCustomerLedger v-if="allowsCreditAction(accountRow.companyId, 'viewCreditLedger')" :company-id="accountRow.companyId" :account-id="accountRow.id" :refresh-key="receiptRefreshKey" />
-                    <UTable 
-                        :rows="accountRow.bill" 
+                    <UTable
+                        :key="accountRow.id"
+                        v-model:expand="billExpand"
+                        :rows="accountBillRows(accountRow)"
                         :columns="billColumns"
+                        by="id"
+                        :multiple-expand="false"
                     >
+                        <template #invoiceNumber-data="{ row }">
+                            <button v-if="!row.disabledExpand" type="button" class="text-primary-600 hover:underline dark:text-primary-400"
+                                :aria-expanded="billIsExpanded(row)" @click="toggleBillEntries(row)">
+                                {{ row.saleNumber }}
+                            </button>
+                            <span v-else>{{ row.saleNumber }}</span>
+                            <p class="text-xs text-gray-500">{{ row.invoiceCode ? 'Invoice' : 'Pay now' }}</p>
+                        </template>
+
                         <template #actions-data="{ row }">
-                            <UDropdown :items="forOwner(action({ ...row, companyId: accountRow.companyId, account: { name: accountRow.name, phone: accountRow.phone } }), accountRow.companyId)">
+                            <UDropdown :items="forOwner(action({ ...row, account: { name: accountRow.name, phone: accountRow.phone } }), row.companyId)">
                                 <UButton
                                     color="gray"
                                     variant="ghost"
                                     icon="i-heroicons-ellipsis-horizontal-20-solid"
+                                    aria-label="Sale actions"
                                 />
                             </UDropdown>
                         </template>
 
-                        <template #entries-data="{ row }">
-                            {{ row.entries.length }}
+                        <template #grandTotal-data="{ row }">
+                            {{ row.grandTotal == null ? '—' : saleCurrency.format(row.grandTotal) }}
                         </template>
 
-                        <template #grandTotal-data="{ row }">
-                            <UPopover mode="hover">
-                                {{ row.grandTotal }}
+                        <template #paymentMethod-data="{ row }">
+                            <UPopover v-if="row.paymentMethod === 'Split' && row.splitPayments.length">
+                                <button type="button" class="text-primary-600 underline underline-offset-2 dark:text-primary-400">Split</button>
                                 <template #panel>
-                                    <div class="p-4 space-y-1">
-                                        <div class="font-semibold">Payment Method:</div>
-                                        <div v-if="row.paymentMethod === 'Split'">
-                                            <ul class="list-disc list-inside">
-                                                <li v-for="(payment, idx) in row.splitPayments" :key="idx">
-                                                    {{ payment.method }} â€“ â‚¹{{ payment.amount }}
-                                                </li>
-                                            </ul>
-                                        </div>
-                                        <div v-else>
-                                            {{ row.paymentMethod }}
-                                        </div>
-                                    </div>
+                                    <ul class="space-y-1 p-4 text-sm">
+                                        <li v-for="(payment, idx) in row.splitPayments" :key="idx">
+                                            {{ payment.method }} · {{ saleCurrency.format(payment.amount) }}
+                                        </li>
+                                    </ul>
                                 </template>
                             </UPopover>
+                            <span v-else>{{ row.paymentMethod || '—' }}</span>
                         </template>
 
                         <template #createdAt-data="{ row }">
-                            {{ row.createdAt.toLocaleDateString('en-GB') }}
+                            {{ row.createdAt ? saleDate.format(new Date(row.createdAt)) : '—' }}
                         </template>
 
                         <template #paymentStatus-data="{ row }">
-                            <UButton v-if="(row.paymentMethod === 'Credit' || row.splitPayments?.some(p => p.method === 'Credit')) &&
-                                ['viewPayments', 'collectPayment', 'reversePayment'].some(permission => allowsCreditAction(accountRow.companyId, permission))" label="Payments" size="xs" variant="ghost" @click="openBillPayments(row)" />
-                            <span class="block text-xs text-gray-500">{{ row.paymentStatus }}</span>
+                            <div class="space-y-1">
+                                <div v-if="row.canCollect || row.canReverse" class="inline-flex items-center gap-1 rounded-md border border-gray-200 p-0.5 dark:border-gray-700">
+                                    <UButton v-if="row.canCollect" label="Collect" size="xs" variant="ghost" @click="openBillPayments(row, 'collect')" />
+                                    <UButton v-if="row.canReverse" label="Remove payment" size="xs" color="red" variant="ghost" @click="openBillPayments(row, 'reverse')" />
+                                </div>
+                                <div class="text-xs text-gray-500">{{ row.invoicePayment?.invoicePaymentStatus ?? row.paymentStatus }}</div>
+                                <div v-if="row.invoicePayment" class="text-xs text-gray-500">
+                                    Received {{ saleCurrency.format(row.invoicePayment.amountReceived) }} · Due {{ saleCurrency.format(row.invoicePayment.balanceDue) }}
+                                </div>
+                            </div>
                         </template>
 
                         <template #notes-data="{ row }">
@@ -784,6 +826,10 @@ watch(companyScope.readIds, () => { page.value = 1; });
                                     </div>
                                 </template>
                             </UPopover>
+                        </template>
+
+                        <template #expand="{ row }">
+                            <UTable :rows="row.entries" :columns="billEntryColumns" />
                         </template>
                     </UTable>
                 </template>
@@ -872,7 +918,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
         </template>
     </UDashboardModal>
 
-    <BillingCreditReceiptModal v-model="isPaymentMethodModalOpen" :bill="receiptBillRow" @saved="onReceiptSaved" />
+    <BillingCreditReceiptModal v-model="isPaymentMethodModalOpen" :bill="receiptBillRow" :mode="receiptMode" @saved="onReceiptSaved" />
 
       <UDashboardModal
         v-model="isDeleteBillModalOpen"
