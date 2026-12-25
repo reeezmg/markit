@@ -12,7 +12,7 @@ const stageLabels: Record<string, string> = {
   waiting_for_container: 'Waiting for a design workspace',
   creating_environment: 'Starting the design workspace',
   resuming_environment: 'Preparing your design workspace',
-  generating_design_files: 'Creating your design skill, tokens and page plan',
+  generating_design_files: 'Preparing your storefront',
   applying_and_verifying_design: 'Applying the design to your storefront pages',
   building_design: 'Building and checking the updated storefront',
   checking_design_in_browser: 'Testing the design on mobile and desktop',
@@ -167,7 +167,7 @@ async function skip() {
       <template #header>
         <div class="flex items-start gap-3">
           <div class="rounded-lg bg-primary-50 p-2 text-primary-600 dark:bg-primary-950"><UIcon name="i-heroicons-swatch" class="h-6 w-6" /></div>
-          <div><h2 class="text-lg font-semibold">Set your storefront design system</h2><p class="mt-1 text-sm text-gray-500">The AI agent will turn these decisions into a reusable design skill, then apply it across your whole storefront.</p></div>
+          <div><h2 class="text-lg font-semibold">Set your storefront design system</h2><p class="mt-1 text-sm text-gray-500">The AI will design your homepage, product cards and shared theme from your brief.</p></div>
         </div>
       </template>
 
