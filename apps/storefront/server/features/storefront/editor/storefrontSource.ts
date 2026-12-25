@@ -148,6 +148,7 @@ export function publicStorefrontSourceStatus(
    *  READY" - without it, waiting for READY returns instantly and the iframe
    *  reloads the previous build. */
   previewDeploymentId?: string | null,
+  productionUrl?: string | null,
 ) {
   return {
     status: status || 'NOT_CREATED',
@@ -156,5 +157,6 @@ export function publicStorefrontSourceStatus(
     previewStatus: previewStatus || null,
     productionStatus: productionStatus || null,
     previewDeploymentId: previewDeploymentId || null,
+    productionUrl: status === 'READY' ? productionUrl || null : null,
   }
 }

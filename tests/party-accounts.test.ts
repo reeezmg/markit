@@ -177,23 +177,27 @@ test('voucher lookup checks party membership before loading the journal', async 
 
 test('party balance entries keep the selected party on both journal lines and protect approval and retry', async () => {
   const ar = 'c111111111111111111111111', ap = 'c222222222222222222222222', offset = 'c333333333333333333333333';
-  const bank = 'c444444444444444444444444';
+  const bank = 'c444444444444444444444444', clearing = 'c555555555555555555555555';
   const accounts = [
     { id: ar, accountType: 'ACCOUNTS_RECEIVABLE' },
     { id: ap, accountType: 'ACCOUNTS_PAYABLE' },
     { id: offset, accountType: 'EQUITY' },
     { id: bank, accountType: 'BANK' },
+    { id: clearing, accountType: 'EQUITY', category: 'EQUITY', code: 'MONEY-CLEARING' },
   ];
   const receipts = new Map<string, unknown>();
   const journals: any[] = [];
-  let approval = 'NONE', locked = false, bankingLocked = false;
+  let approval = 'NONE', locked = false, bankingLocked = false, clearingActive = true;
   const db = {
     company,
     accountantPreference: { findUnique: async () => ({ journalApprovalType: approval }) },
     accountantTransactionLock: { findFirst: async ({ where }: any) =>
       locked || (bankingLocked && where.module.in.includes('BANKING')) ? { lockDate: new Date('2026-12-30') } : null },
     accountantAccountingAccount: { findMany: async ({ where }: any) =>
-      accounts.filter(account => where.id.in.includes(account.id)) },
+      accounts.filter(account => (account.id !== clearing || clearingActive) &&
+        (where.OR ? where.OR.some((match: Record<string, string>) =>
+          Object.entries(match).every(([field, value]) => account[field as keyof typeof account] === value))
+          : where.id.in.includes(account.id))) },
     accountantAudit: { create: async () => ({}) },
     accountantManualJournal: {
       count: async () => journals.length,
@@ -268,4 +272,24 @@ test('party balance entries keep the selected party on both journal lines and pr
   assert.equal(journals[3].sourceType, 'PARTY_PAY');
   assert.deepEqual(journals[3].lines.create.map((line: any) => [line.accountId, line.side, line.distributorId]),
     [[ap, 'DEBIT', 'supplier'], [bank, 'CREDIT', 'supplier']]);
+
+  const unallocatedReceive = { ...receive, accountId: undefined, requestId: '51234567-abcd-4def-9012-0123456789ab' };
+  const unallocatedPay = { ...pay, accountId: undefined, requestId: '61234567-abcd-4def-9012-0123456789ab' };
+  await assert.rejects(post({ ...next, accountId: undefined }), /Select a receivable or payable account/);
+  clearingActive = false;
+  await assert.rejects(post(unallocatedReceive), /clearing is unavailable/);
+  clearingActive = true;
+  bankingLocked = true;
+  await assert.rejects(post(unallocatedReceive), /locked/);
+  bankingLocked = false;
+  const unallocated = await post(unallocatedReceive);
+  assert.deepEqual(await post(unallocatedReceive), unallocated);
+  await post(unallocatedPay);
+  assert.equal(journals.length, 6);
+  assert.equal(journals[4].sourceType, 'PARTY_RECEIVE');
+  assert.deepEqual(journals[4].lines.create.map((line: any) => [line.accountId, line.side, line.sourceParties.client.id]),
+    [[clearing, 'CREDIT', 'client-a'], [bank, 'DEBIT', 'client-a']]);
+  assert.equal(journals[5].sourceType, 'PARTY_PAY');
+  assert.deepEqual(journals[5].lines.create.map((line: any) => [line.accountId, line.side, line.distributorId]),
+    [[clearing, 'DEBIT', 'supplier'], [bank, 'CREDIT', 'supplier']]);
 });

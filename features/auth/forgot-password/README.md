@@ -34,29 +34,29 @@ _No static references found._
 
 | File | Used by pages |
 |---|---|
-| [apps/erp/features/erp/billing/shared/utils/billing-units.ts](<../../../apps/erp/features/erp/billing/shared/utils/billing-units.ts>) | 168 |
-| [apps/erp/server/features/erp/billing/erp-stock-selection.ts](<../../../apps/erp/server/features/erp/billing/erp-stock-selection.ts>) | 22 |
-| [apps/finance/features/investments/shared/utils/investment-default-accounts.ts](<../../../apps/finance/features/investments/shared/utils/investment-default-accounts.ts>) | 22 |
-| [apps/finance/server/features/accountant/shared/account-ledger.ts](<../../../apps/finance/server/features/accountant/shared/account-ledger.ts>) | 22 |
-| [apps/finance/server/features/accountant/shared/accounts.ts](<../../../apps/finance/server/features/accountant/shared/accounts.ts>) | 22 |
+| [apps/erp/features/erp/billing/shared/utils/billing-units.ts](<../../../apps/erp/features/erp/billing/shared/utils/billing-units.ts>) | 169 |
+| [apps/erp/server/features/erp/billing/erp-stock-selection.ts](<../../../apps/erp/server/features/erp/billing/erp-stock-selection.ts>) | 23 |
+| [apps/finance/features/investments/shared/utils/investment-default-accounts.ts](<../../../apps/finance/features/investments/shared/utils/investment-default-accounts.ts>) | 23 |
+| [apps/finance/server/features/accountant/shared/account-ledger.ts](<../../../apps/finance/server/features/accountant/shared/account-ledger.ts>) | 23 |
+| [apps/finance/server/features/accountant/shared/accounts.ts](<../../../apps/finance/server/features/accountant/shared/accounts.ts>) | 23 |
 | [apps/finance/server/features/accountant/shared/company-account-defaults.ts](<../../../apps/finance/server/features/accountant/shared/company-account-defaults.ts>) | 12 |
-| [apps/finance/server/features/accountant/shared/context.ts](<../../../apps/finance/server/features/accountant/shared/context.ts>) | 107 |
-| [apps/finance/server/features/accountant/shared/date-range.ts](<../../../apps/finance/server/features/accountant/shared/date-range.ts>) | 22 |
-| [apps/finance/server/features/accountant/shared/erp.ts](<../../../apps/finance/server/features/accountant/shared/erp.ts>) | 22 |
-| [apps/finance/server/features/accountant/shared/posting.ts](<../../../apps/finance/server/features/accountant/shared/posting.ts>) | 54 |
-| [apps/finance/server/features/accountant/shared/reporting.ts](<../../../apps/finance/server/features/accountant/shared/reporting.ts>) | 54 |
-| [apps/finance/server/features/accountant/shared/router.ts](<../../../apps/finance/server/features/accountant/shared/router.ts>) | 107 |
-| [apps/finance/server/features/accountant/shared/users.ts](<../../../apps/finance/server/features/accountant/shared/users.ts>) | 22 |
-| [apps/payroll/features/users/index/utils/email.ts](<../../../apps/payroll/features/users/index/utils/email.ts>) | 11 |
-| [apps/payroll/server/features/users/shared/user-email.ts](<../../../apps/payroll/server/features/users/shared/user-email.ts>) | 11 |
-| [auth/server/utils/chunked-session.ts](<../../../auth/server/utils/chunked-session.ts>) | 168 |
+| [apps/finance/server/features/accountant/shared/context.ts](<../../../apps/finance/server/features/accountant/shared/context.ts>) | 109 |
+| [apps/finance/server/features/accountant/shared/date-range.ts](<../../../apps/finance/server/features/accountant/shared/date-range.ts>) | 23 |
+| [apps/finance/server/features/accountant/shared/erp.ts](<../../../apps/finance/server/features/accountant/shared/erp.ts>) | 23 |
+| [apps/finance/server/features/accountant/shared/posting.ts](<../../../apps/finance/server/features/accountant/shared/posting.ts>) | 55 |
+| [apps/finance/server/features/accountant/shared/reporting.ts](<../../../apps/finance/server/features/accountant/shared/reporting.ts>) | 55 |
+| [apps/finance/server/features/accountant/shared/router.ts](<../../../apps/finance/server/features/accountant/shared/router.ts>) | 109 |
+| [apps/finance/server/features/accountant/shared/users.ts](<../../../apps/finance/server/features/accountant/shared/users.ts>) | 23 |
+| [apps/payroll/features/users/index/utils/email.ts](<../../../apps/payroll/features/users/index/utils/email.ts>) | 12 |
+| [apps/payroll/server/features/users/shared/user-email.ts](<../../../apps/payroll/server/features/users/shared/user-email.ts>) | 12 |
+| [auth/server/utils/chunked-session.ts](<../../../auth/server/utils/chunked-session.ts>) | 169 |
 | [auth/server/utils/db.ts](<../../../auth/server/utils/db.ts>) | 10 |
-| [auth/server/utils/session.ts](<../../../auth/server/utils/session.ts>) | 168 |
-| [server/prisma.ts](<../../../server/prisma.ts>) | 165 |
+| [auth/server/utils/session.ts](<../../../auth/server/utils/session.ts>) | 169 |
+| [server/prisma.ts](<../../../server/prisma.ts>) | 166 |
 | [server/utils/mailer.ts](<../../../server/utils/mailer.ts>) | 3 |
 | [server/utils/otp.ts](<../../../server/utils/otp.ts>) | 3 |
-| [server/utils/prisma-sql-client.ts](<../../../server/utils/prisma-sql-client.ts>) | 23 |
-| [server/utils/prisma.ts](<../../../server/utils/prisma.ts>) | 177 |
-| [utils/account-defaults.ts](<../../../utils/account-defaults.ts>) | 23 |
+| [server/utils/prisma-sql-client.ts](<../../../server/utils/prisma-sql-client.ts>) | 24 |
+| [server/utils/prisma.ts](<../../../server/utils/prisma.ts>) | 178 |
+| [utils/account-defaults.ts](<../../../utils/account-defaults.ts>) | 24 |
 
 These are static source relationships, including shared code. They are not a list of permissions or a complete API contract. Consult the owning architecture topic and the handler for authorization, inputs and outputs.

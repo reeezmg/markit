@@ -29,6 +29,10 @@ const showDesignSetup = ref(false)
 const isDesignDone = computed(() => designStatus.value === 'READY' || designStatus.value === 'SKIPPED')
 const isCreatingStorefront = ref(false)
 const deployedPreviewUrl = ref<string | null>(null)
+const productionUrl = ref<string | null>(null)
+const workspaceUrl = ref<string | null>(null)
+const productionStorefrontUrl = computed(() => productionUrl.value || storefrontUrl)
+const previewLabel = computed(() => workspaceUrl.value ? 'Live workspace' : deployedPreviewUrl.value ? 'Saved preview' : 'Published storefront')
 const previewRevision = ref(0)
 // Which build the iframe is currently showing, so we can tell a NEW deployment
 // from the old one still sitting at READY.
@@ -39,6 +43,45 @@ const previewBuilding = ref(false)
 const previewBuildFailed = ref(false)
 let sourcePollTimer: ReturnType<typeof setTimeout> | null = null
 let previewWatchTimer: ReturnType<typeof setTimeout> | null = null
+let workspaceTimer: ReturnType<typeof setTimeout> | null = null
+let workspacePoll: AbortController | null = null
+let workspaceConversation: string | null = null
+let workspaceBusy = false
+
+function watchWorkspace(conversationId: string | null, busy: boolean) {
+  workspaceBusy = busy
+  if (workspaceConversation === conversationId) return
+  workspaceConversation = conversationId
+  workspacePoll?.abort()
+  if (workspaceTimer) clearTimeout(workspaceTimer)
+  workspaceUrl.value = null
+  if (!conversationId || !canUseAi.value || !busy) return
+
+  const controller = new AbortController()
+  workspacePoll = controller
+  const check = async () => {
+    try {
+      const result = await $fetch<{ url: string | null; supported?: boolean }>('/api/ecommerce-cms/storefront-agent/workspace-preview', {
+        method: 'POST', body: { conversationId }, signal: controller.signal, timeout: 7000,
+      })
+      if (controller.signal.aborted) return
+      if (result.supported === false) return
+      if (!result.url) {
+        workspaceUrl.value = null
+        if (!workspaceBusy) {
+          workspaceConversation = null
+          return
+        }
+      } else if (!workspaceUrl.value || new URL(result.url).origin !== new URL(workspaceUrl.value).origin) {
+        workspaceUrl.value = result.url
+      }
+    } catch {
+      // A temporary gateway failure does not interrupt editing or clear an active frame.
+    }
+    if (!controller.signal.aborted) workspaceTimer = setTimeout(check, workspaceUrl.value ? 12000 : 3000)
+  }
+  void check()
+}
 
 // ─── Load page ───────────────────────────────────────────────────────────────
 
@@ -102,6 +145,7 @@ async function loadSourceStatus() {
       status: typeof sourceStatus.value
       ready: boolean
       previewUrl: string | null
+      productionUrl?: string | null
       previewStatus: string | null
       productionStatus: string | null
       previewDeploymentId: string | null
@@ -110,6 +154,7 @@ async function loadSourceStatus() {
     )
     sourceStatus.value = result.status
     deployedPreviewUrl.value = result.previewUrl
+    productionUrl.value = result.productionUrl || null
     // Baseline for handlePreviewUpdated - without this the first edit has
     // nothing to compare against and reloads before the build is live.
     previewDeploymentId.value = result.previewDeploymentId
@@ -138,8 +183,9 @@ async function loadSourceStatus() {
 async function handleDesignReady() {
   designStatus.value = 'READY'
   showDesignSetup.value = false
-  const source = await $fetch<{ previewUrl: string | null; previewDeploymentId: string | null }>('/api/ecommerce-cms/storefront-source')
+  const source = await $fetch<{ previewUrl: string | null; previewDeploymentId: string | null; productionUrl?: string | null }>('/api/ecommerce-cms/storefront-source')
   deployedPreviewUrl.value = source.previewUrl
+  productionUrl.value = source.productionUrl || null
   previewDeploymentId.value = source.previewDeploymentId
   await seedDefaults()
   await loadPage()
@@ -165,12 +211,14 @@ async function createStorefront() {
       status: typeof sourceStatus.value
       ready: boolean
       previewUrl: string | null
+      productionUrl?: string | null
     }>(
       '/api/ecommerce-cms/storefront-source',
       { method: 'POST' },
     )
     sourceStatus.value = result.status
     deployedPreviewUrl.value = result.previewUrl
+    productionUrl.value = result.productionUrl || null
     if (result.ready) {
       toast.add({ title: 'Storefront created', color: 'green' })
       await seedDefaults()
@@ -325,18 +373,19 @@ function handleEditWithAi() {
 
 // preview URL
 const previewUrl = computed(() => {
-  const base = (deployedPreviewUrl.value || storefrontUrl).replace(/\/$/, '')
-  if (slug.value === 'home') {
-    return deployedPreviewUrl.value ? `${base}/?editorRefresh=${previewRevision.value}` : `${base}/`
-  }
   const routeMap: Record<string, string> = {
     about: '/about', contact: '/contact', blog: '/blogs',
     'how-to-use': '/how-to-use', track: '/track',
   }
-  const path = routeMap[slug.value] ?? `/p/${slug.value}`
-  return deployedPreviewUrl.value
-    ? `${base}${path}?editorRefresh=${previewRevision.value}`
-    : `${base}/#${path}`
+  const path = slug.value === 'home' ? '/' : routeMap[slug.value] ?? `/p/${slug.value}`
+  if (workspaceUrl.value) {
+    const workspace = new URL(workspaceUrl.value)
+    workspace.searchParams.set('path', path)
+    return workspace.href
+  }
+  const base = (deployedPreviewUrl.value || productionStorefrontUrl.value).replace(/\/$/, '')
+  if (deployedPreviewUrl.value) return `${base}${path}?editorRefresh=${previewRevision.value}`
+  return productionUrl.value || path === '/' ? `${base}${path}` : `${base}/#${path}`
 })
 
 /**
@@ -402,6 +451,8 @@ async function handlePreviewUpdated() {
 }
 
 onBeforeUnmount(() => {
+  workspacePoll?.abort()
+  if (workspaceTimer) clearTimeout(workspaceTimer)
   if (previewWatchTimer) clearTimeout(previewWatchTimer)
   if (sourcePollTimer) clearTimeout(sourcePollTimer)
 })
@@ -524,8 +575,9 @@ onBeforeUnmount(() => {
       <div v-else-if="config" class="editor-layout">
         <StorefrontIframePreview
           :config="config"
-          :storefront-url="deployedPreviewUrl || storefrontUrl"
+          :storefront-url="productionStorefrontUrl"
           :preview-src="previewUrl"
+          :preview-label="previewLabel"
           :selected-section-id="selectedId"
           class="flex-1 min-w-0"
           @select="handleElementSelect"
@@ -538,6 +590,7 @@ onBeforeUnmount(() => {
           :selected-element="selectedElement"
           @update-config="handleUpdateConfig"
           @preview-updated="handlePreviewUpdated"
+          @workspace-session="watchWorkspace"
           @clear-selection="selectedElement = null"
         />
       </div>

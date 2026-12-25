@@ -21,6 +21,7 @@ const props = defineProps<{
   config: any
   storefrontUrl: string
   previewSrc?: string
+  previewLabel?: string
   selectedSectionId?: string | null
 }>()
 
@@ -124,7 +125,7 @@ const crumbs = computed(() => (selected.value?.ancestors ?? []).slice(-3))
   <div class="preview-wrap">
     <div class="preview-bar">
       <!-- Left: label -->
-      <span class="preview-label">Live Preview</span>
+      <span class="preview-label">{{ previewLabel || 'Live Preview' }}</span>
 
       <!-- Center: pick toggle + viewport toggle -->
       <div class="bar-center">
@@ -190,6 +191,7 @@ const crumbs = computed(() => (selected.value?.ancestors ?? []).slice(-3))
         :key="frameKey"
         ref="iframeRef"
         :src="resolvedSrc"
+        referrerpolicy="no-referrer"
         class="preview-frame"
         title="Storefront preview"
         @load="onLoad"
@@ -203,6 +205,7 @@ const crumbs = computed(() => (selected.value?.ancestors ?? []).slice(-3))
           :key="frameKey + '-m'"
           ref="iframeRef"
           :src="resolvedSrc"
+          referrerpolicy="no-referrer"
           class="preview-frame"
           title="Storefront preview"
           @load="onLoad"

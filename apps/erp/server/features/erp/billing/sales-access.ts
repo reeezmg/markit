@@ -8,6 +8,10 @@ export type SalesGrant = SalesAccess & { userId: string; role: string; configure
 
 export async function readSalesGrants(event: H3Event, companyIds: string[], db: typeof pool | PoolClient = pool): Promise<Map<string, SalesGrant>> {
   const { data: actor } = await requireAuthSession(event)
+  return readSalesGrantsForActor(actor, companyIds, db)
+}
+
+export async function readSalesGrantsForActor(actor: { id: string; companyId: string }, companyIds: string[], db: typeof pool | PoolClient = pool): Promise<Map<string, SalesGrant>> {
   const { rows } = await db.query(`
     SELECT c.id, COALESCE(
       CASE WHEN m.status AND NOT m.deleted AND m.delegated_head_office_id IS NULL THEN m.role::text END,

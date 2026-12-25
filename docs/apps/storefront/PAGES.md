@@ -157,6 +157,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | POST | `/api/ecommerce-cms/storefront-agent/steer` | [apps/storefront/server/api/ecommerce-cms/storefront-agent/steer.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-agent/steer.post.ts>) |
 | POST | `/api/ecommerce-cms/storefront-agent/stop` | [apps/storefront/server/api/ecommerce-cms/storefront-agent/stop.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-agent/stop.post.ts>) |
 | POST | `/api/ecommerce-cms/storefront-agent/undo` | [apps/storefront/server/api/ecommerce-cms/storefront-agent/undo.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-agent/undo.post.ts>) |
+| POST | `/api/ecommerce-cms/storefront-agent/workspace-preview` | [apps/storefront/server/api/ecommerce-cms/storefront-agent/workspace-preview.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-agent/workspace-preview.post.ts>) |
 | POST | `/api/ecommerce-cms/storefront-chat` | [apps/storefront/server/api/ecommerce-cms/storefront-chat.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-chat.post.ts>) |
 | GET | `/api/ecommerce-cms/storefront-design` | [apps/storefront/server/api/ecommerce-cms/storefront-design/index.get.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-design/index.get.ts>) |
 | POST | `/api/ecommerce-cms/storefront-design` | [apps/storefront/server/api/ecommerce-cms/storefront-design/index.post.ts](<../../../apps/storefront/server/api/ecommerce-cms/storefront-design/index.post.ts>) |
@@ -176,6 +177,8 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | POST | `/api/shopify/shopifyImage` | [apps/storefront/server/api/shopify/shopifyImage.post.ts](<../../../apps/storefront/server/api/shopify/shopifyImage.post.ts>) |
 | POST | `/api/shopify/shopifyProduct` | [apps/storefront/server/api/shopify/shopifyProduct.post.ts](<../../../apps/storefront/server/api/shopify/shopifyProduct.post.ts>) |
 | POST | `/api/shopifyRegister` | [apps/storefront/server/api/shopifyRegister.post.ts](<../../../apps/storefront/server/api/shopifyRegister.post.ts>) |
+| POST | `/api/storefront-mcp/access` | [apps/storefront/server/api/storefront-mcp/access.post.ts](<../../../apps/storefront/server/api/storefront-mcp/access.post.ts>) |
+| ANY | `/api/storefront-mcp/consent` | [apps/storefront/server/api/storefront-mcp/consent.ts](<../../../apps/storefront/server/api/storefront-mcp/consent.ts>) |
 | POST | `/api/webhooks/shipping/:companyId/:provider` | [apps/storefront/server/api/webhooks/shipping/[companyId]/[provider].post.ts](<../../../apps/storefront/server/api/webhooks/shipping/[companyId]/[provider].post.ts>) |
 | POST | `/api/webhooks/vercel` | [apps/storefront/server/api/webhooks/vercel.post.ts](<../../../apps/storefront/server/api/webhooks/vercel.post.ts>) |
 

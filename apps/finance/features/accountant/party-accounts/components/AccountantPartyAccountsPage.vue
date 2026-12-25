@@ -5,18 +5,7 @@ import { computed, ref, watch } from 'vue';
 import type { PartyStatement } from '../utils/party-statement';
 
 type Party = { id: string; name: string; detail: string | null };
-const entryKinds = {
-  RECEIVABLE: { label: 'Add receivable', balance: 'receivable', offset: 'offsets', offsetLabel: 'Balancing account' },
-  PAYABLE: { label: 'Add payable', balance: 'payable', offset: 'offsets', offsetLabel: 'Balancing account' },
-  RECEIVE: { label: 'Receive money', balance: 'receivable', offset: 'money', offsetLabel: 'Receive into' },
-  PAY: { label: 'Pay money', balance: 'payable', offset: 'money', offsetLabel: 'Pay from' },
-} as const;
-type EntryDirection = keyof typeof entryKinds;
-type LedgerOption = { id: string; name: string; code: string | null };
-type BalanceEntry = {
-  direction: EntryDirection; requestId: string; date: string; reference: string; notes: string;
-  amount: number | string; accountId: string; offsetAccountId: string; recipient: 'primary' | 'secondary';
-};
+type PartyOption = { id: string; label: string; detail: string | null };
 type Voucher = {
   journalDate: string; type: string; referenceNumber: string | null; notes: string | null; currency: string;
   lines: Array<{ id: string; account: { name: string }; description: string | null; amount: string | number; side: 'DEBIT' | 'CREDIT' }>;
@@ -25,10 +14,6 @@ type Voucher = {
 const api = useAccountantApi();
 const company = useCompanyScope();
 const toast = useToast();
-const canFinance = await useStaffPermission('finance');
-const canDraft = computed(() => canFinance('finance.journals.edit'));
-const canPost = computed(() => canFinance('finance.journals.post'));
-const canAdd = computed(() => canFinance('finance.journals.view') && (canDraft.value || canPost.value));
 const endpoint = '/party-accounts';
 const kinds = [
   { value: 'client', label: 'Client' }, { value: 'distributor', label: 'Distributor' },
@@ -36,10 +21,10 @@ const kinds = [
   { value: 'creditAccount', label: 'B2B credit account' },
 ];
 const kind = ref('client');
-const party = ref<{ id: string; label: string }>();
+const party = ref<PartyOption>();
 const search = ref('');
 const appliedSearch = ref('');
-const alsoParty = ref<{ id: string; label: string }>();
+const alsoParty = ref<PartyOption>();
 const includeOther = ref(false);
 const otherKind = ref('distributor');
 const otherSearch = ref('');
@@ -51,15 +36,12 @@ const pageSizes = [3, 5, 10, 20, 30, 40].map(size => ({ label: size, value: size
 const selectedDate = ref({ start: subDays(new Date(), 29), end: new Date() });
 const voucher = ref<{ id: string; number: string }>();
 const exporting = ref(false);
-const entry = ref<BalanceEntry>();
-const savingEntry = ref(false);
 const scope = computed(() => ({ kind: kind.value, partyId: party.value?.id }));
 const hasParty = computed(() => Boolean(api.companyId.value && party.value));
 const statementScope = computed(() => ({
   ...scope.value,
   ...(alsoParty.value ? { alsoKind: otherKind.value, alsoPartyId: alsoParty.value.id } : {}),
 }));
-watch([api.companyId, statementScope], () => { entry.value = undefined; }, { flush: 'sync' });
 const period = computed(() => dateMode.value === 'range' ? {
   from: format(selectedDate.value.start, 'yyyy-MM-dd'), to: format(selectedDate.value.end, 'yyyy-MM-dd'),
 } : {});
@@ -68,9 +50,10 @@ const criteria = computed(() => JSON.stringify({
   ...period.value,
   pageSize: Number(pageSize.value),
 }));
+const lookupTerm = (value: string) => value.trim().slice(0, 100);
 
 watch(search, (value, _, onCleanup) => {
-  const timer = setTimeout(() => { appliedSearch.value = value.trim(); }, 250);
+  const timer = setTimeout(() => { appliedSearch.value = lookupTerm(value); }, 250);
   onCleanup(() => clearTimeout(timer));
 });
 watch([api.companyId, kind], () => {
@@ -88,7 +71,7 @@ watch(otherKind, () => {
   otherSearch.value = appliedOtherSearch.value = '';
 }, { flush: 'sync' });
 watch(otherSearch, (value, _, onCleanup) => {
-  const timer = setTimeout(() => { appliedOtherSearch.value = value.trim(); }, 250);
+  const timer = setTimeout(() => { appliedOtherSearch.value = lookupTerm(value); }, 250);
   onCleanup(() => clearTimeout(timer));
 });
 function removeOtherParty() {
@@ -107,10 +90,13 @@ const matches = useQuery({
   enabled: computed(() => Boolean(api.companyId.value)),
 });
 const partyOptions = computed(() => {
-  const options = (matches.data.value?.data ?? []).map(({ id, name, detail }) => ({ id, label: detail ? `${name} (${detail})` : name }));
-  if (party.value && !options.some(option => option.id === party.value?.id)) options.unshift(party.value);
-  return options;
+  if (lookupTerm(search.value) !== appliedSearch.value) return [];
+  // The server has already matched names or identifiers against the normalized query.
+  return (matches.data.value?.data ?? []).map(({ id, name, detail }) => ({
+    id, label: name, detail, matchedQuery: search.value,
+  }));
 });
+const searching = computed(() => matches.isFetching.value || lookupTerm(search.value) !== appliedSearch.value);
 const otherMatches = useQuery({
   queryKey: ['accountant-v2', api.companyId, 'party-account-people', otherKind, appliedOtherSearch] as const,
   queryFn: ({ queryKey }) => api.get<{ data: Party[]; more: boolean }>(endpoint + '/people', {
@@ -119,12 +105,12 @@ const otherMatches = useQuery({
   enabled: computed(() => hasParty.value && includeOther.value && Boolean(otherKind.value)),
 });
 const otherOptions = computed(() => {
-  const options = (otherMatches.data.value?.data ?? [])
+  if (lookupTerm(otherSearch.value) !== appliedOtherSearch.value) return [];
+  return (otherMatches.data.value?.data ?? [])
     .filter(({ id }) => otherKind.value !== kind.value || id !== party.value?.id)
-    .map(({ id, name, detail }) => ({ id, label: detail ? `${name} (${detail})` : name }));
-  if (alsoParty.value && !options.some(option => option.id === alsoParty.value?.id)) options.unshift(alsoParty.value);
-  return options;
+    .map(({ id, name, detail }) => ({ id, label: name, detail, matchedQuery: otherSearch.value }));
 });
+const searchingOther = computed(() => otherMatches.isFetching.value || lookupTerm(otherSearch.value) !== appliedOtherSearch.value);
 const { data: statement, isFetching, isError, isPlaceholderData, refetch } = useQuery({
   queryKey: ['accountant-v2', api.companyId, 'party-account-statement', criteria, page] as const,
   queryFn: ({ queryKey }) => api.get<PartyStatement>(endpoint + '/statement', {
@@ -138,7 +124,7 @@ const rows = computed(() => statement.value?.data ?? []);
 const total = computed(() => statement.value?.total ?? 0);
 const pageStart = computed(() => total.value ? (page.value - 1) * Number(pageSize.value) + 1 : 0);
 const displayedRange = computed(() => isFetching.value ? `Loading page ${page.value}…`
-  : `Showing ${pageStart.value} to ${total.value ? pageStart.value + rows.value.length - 1 : 0} of ${total.value.toLocaleString('en-IN')} results`);
+  : total.value ? `Showing ${pageStart.value} to ${pageStart.value + rows.value.length - 1} of ${total.value.toLocaleString('en-IN')} entries` : '0 entries');
 watch([total, isPlaceholderData], ([count, placeholder]) => {
   if (statement.value && !placeholder) page.value = Math.min(page.value, Math.max(1, Math.ceil(count / Number(pageSize.value))));
 });
@@ -148,63 +134,8 @@ const { data: journal, isFetching: voucherLoading, isError: voucherError, refetc
   enabled: computed(() => hasParty.value && Boolean(voucher.value)),
 });
 
-const entryOptions = useQuery({
-  queryKey: ['accountant-v2', api.companyId, 'party-balance-options'] as const,
-  queryFn: () => api.get<{ receivable: LedgerOption[]; payable: LedgerOption[]; offsets: LedgerOption[]; money: LedgerOption[]; requiresApproval: boolean }>(endpoint + '/entry-options'),
-  enabled: computed(() => Boolean(entry.value && canAdd.value && api.companyId.value)),
-});
-const entryStatus = computed(() => {
-  if (!entryOptions.data.value) return undefined;
-  if (canPost.value && !entryOptions.data.value.requiresApproval) return 'PUBLISHED';
-  return canDraft.value ? 'DRAFT' : undefined;
-});
-const entryKind = computed(() => entryKinds[entry.value?.direction ?? 'RECEIVABLE']);
-const isPayment = computed(() => entryKind.value.offset === 'money');
-const recipients = computed(() => [
-  { value: 'primary', label: party.value?.label ?? '' },
-  ...(alsoParty.value ? [{ value: 'secondary', label: alsoParty.value.label }] : []),
-]);
-const optionsWithLabels = (options: LedgerOption[] = []) => options.map(option => ({
-  ...option, label: option.code ? `${option.code} · ${option.name}` : option.name,
-}));
-const balanceAccounts = computed(() => optionsWithLabels(entryOptions.data.value?.[entryKind.value.balance]));
-const offsetAccounts = computed(() => optionsWithLabels(entryOptions.data.value?.[entryKind.value.offset]));
-function startEntry(direction: EntryDirection) {
-  if (!party.value || !canAdd.value || savingEntry.value) return;
-  entry.value = {
-    direction, requestId: crypto.randomUUID(), date: format(new Date(), 'yyyy-MM-dd'), reference: '',
-    notes: '', amount: '', accountId: '', offsetAccountId: '', recipient: 'primary',
-  };
-}
-const entryActions = [
-  (['RECEIVABLE', 'PAYABLE'] as const).map(direction => ({ label: entryKinds[direction].label, click: () => startEntry(direction) })),
-  (['RECEIVE', 'PAY'] as const).map(direction => ({ label: entryKinds[direction].label, click: () => startEntry(direction) })),
-];
-function closeEntry(open = false) {
-  if (!open && !savingEntry.value) entry.value = undefined;
-}
-async function saveEntry() {
-  const draft = entry.value;
-  const status = entryStatus.value;
-  if (!draft || !status || savingEntry.value) return;
-  const { recipient, ...values } = draft;
-  const secondary = recipient === 'secondary';
-  const partyId = secondary ? alsoParty.value?.id : party.value?.id;
-  if (!partyId) return;
-  savingEntry.value = true;
-  try {
-    const saved = await api.post<{ id: string; entryNumber: string; status: string }>(endpoint + '/entries', {
-      ...values, kind: secondary ? otherKind.value : kind.value, partyId, status,
-    });
-    if (entry.value !== draft) return;
-    entry.value = undefined;
-    if (saved.status === 'PUBLISHED') voucher.value = { id: saved.id, number: saved.entryNumber };
-    toast.add({ title: saved.status === 'DRAFT' ? 'Journal draft saved' : 'Entry posted', description: saved.entryNumber });
-  } catch {
-    // The API reports the error. Keep the form and request ID available for retry.
-  } finally {
-    savingEntry.value = false;
-  }
+function openSavedEntry(saved: { id: string; entryNumber: string; status: string }) {
+  if (saved.status === 'PUBLISHED') voucher.value = { id: saved.id, number: saved.entryNumber };
 }
 
 function setDateRange(range: { start?: Date | null; end?: Date | null } | null) {
@@ -250,49 +181,66 @@ async function downloadStatement() {
 }
 const numeric = (key: string, label: string) => ({ key, label, class: 'text-right' });
 const columns = [
-  { key: 'date', label: 'Date' }, { key: 'particulars', label: 'Particulars' },
-  { key: 'type', label: 'Vch type' }, { key: 'number', label: 'Vch no.' },
+  { key: 'date', label: 'Date' }, { key: 'number', label: 'Voucher' }, { key: 'particulars', label: 'Particulars' },
   numeric('amount', 'Amount'), numeric('receivable', 'Receivable change'), numeric('payable', 'Payable change'), numeric('net', 'Running net'),
 ];
 </script>
 
 <template>
-  <div class="space-y-4">
+  <section class="min-w-0 space-y-4 pb-8" aria-label="Party accounts">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Party accounts</h2>
+        <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Party accounts</h1>
         <p v-if="company.companyId.value" class="text-sm text-gray-500">{{ company.companyName(company.companyId.value) }}</p>
       </div>
-      <UButton v-if="statement" icon="i-heroicons-arrow-down-tray" :loading="exporting" :disabled="isFetching || isError" @click="downloadStatement">
-        Download PDF
-      </UButton>
+      <AccountantPartyEntryActions v-if="party" :company-id="api.companyId.value" :party="{ id: party.id, kind, label: party.label }"
+        :also-party="alsoParty ? { id: alsoParty.id, kind: otherKind, label: alsoParty.label } : undefined"
+        @saved="openSavedEntry" />
     </div>
 
     <UCard>
-      <div class="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="grid items-start gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <UFormGroup label="Party type"><USelect v-model="kind" :options="kinds" /></UFormGroup>
-        <UFormGroup label="Search parties">
-          <UInput v-model="search" maxlength="100" icon="i-heroicons-magnifying-glass" placeholder="Name or identifier" />
-        </UFormGroup>
         <UFormGroup label="Party">
-          <USelectMenu v-model="party" :options="partyOptions" by="id" :loading="matches.isFetching.value" placeholder="Select a party" />
+          <USelectMenu v-model="party" v-model:query="search" :options="partyOptions" by="id" :loading="searching"
+            searchable clear-search-on-close :search-attributes="['matchedQuery']" searchable-placeholder="Name or identifier"
+            placeholder="Find a party" icon="i-heroicons-magnifying-glass">
+            <template #label>
+              <span class="truncate">{{ party?.label || 'Find a party' }}<span v-if="party?.detail" class="text-gray-500"> · {{ party.detail }}</span></span>
+            </template>
+            <template #option="{ option }">
+              <span class="min-w-0"><span class="block truncate font-medium">{{ option.label }}</span>
+                <span v-if="option.detail" class="block truncate text-xs text-gray-500">{{ option.detail }}</span></span>
+            </template>
+            <template #option-empty>{{ searching ? 'Searching…' : matches.isError.value ? 'Search failed' : 'No matching parties' }}</template>
+            <template #empty>{{ searching ? 'Loading parties…' : matches.isError.value ? 'Search failed' : 'No parties available' }}</template>
+          </USelectMenu>
           <p v-if="matches.isError.value" class="mt-1 text-sm text-red-600" role="alert">
             Could not load parties. <button type="button" class="underline" @click="matches.refetch()">Retry</button>
           </p>
           <p v-else-if="matches.data.value?.more" class="mt-1 text-xs text-gray-500">Showing 50 matches. Refine your search to find others.</p>
         </UFormGroup>
       </div>
-      <div v-if="party" class="mt-3">
-        <UButton v-if="!includeOther" color="gray" variant="soft" size="sm" @click="includeOther = true">
+      <div v-if="party" class="mt-4 border-t border-gray-200 pt-3 dark:border-gray-800">
+        <UButton v-if="!includeOther" color="gray" variant="ghost" size="sm" icon="i-heroicons-link" @click="includeOther = true">
           Include another record for this party
         </UButton>
-        <div v-else class="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div v-else class="grid items-start gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
           <UFormGroup label="Second party type"><USelect v-model="otherKind" :options="kinds" /></UFormGroup>
-          <UFormGroup label="Search second record">
-            <UInput v-model="otherSearch" maxlength="100" icon="i-heroicons-magnifying-glass" placeholder="Name or identifier" />
-          </UFormGroup>
-          <UFormGroup label="Second record for the same party">
-            <USelectMenu v-model="alsoParty" :options="otherOptions" by="id" :loading="otherMatches.isFetching.value" placeholder="Select a record" />
+          <UFormGroup label="Second record">
+            <USelectMenu v-model="alsoParty" v-model:query="otherSearch" :options="otherOptions" by="id" :loading="searchingOther"
+              searchable clear-search-on-close :search-attributes="['matchedQuery']" searchable-placeholder="Name or identifier"
+              placeholder="Find a second record" icon="i-heroicons-magnifying-glass">
+              <template #label>
+                <span class="truncate">{{ alsoParty?.label || 'Find a second record' }}<span v-if="alsoParty?.detail" class="text-gray-500"> · {{ alsoParty.detail }}</span></span>
+              </template>
+              <template #option="{ option }">
+                <span class="min-w-0"><span class="block truncate font-medium">{{ option.label }}</span>
+                  <span v-if="option.detail" class="block truncate text-xs text-gray-500">{{ option.detail }}</span></span>
+              </template>
+              <template #option-empty>{{ searchingOther ? 'Searching…' : otherMatches.isError.value ? 'Search failed' : 'No matching records' }}</template>
+              <template #empty>{{ searchingOther ? 'Loading records…' : otherMatches.isError.value ? 'Search failed' : 'No records available' }}</template>
+            </USelectMenu>
             <p v-if="otherMatches.isError.value" class="mt-1 text-sm text-red-600" role="alert">
               Could not load records. <button type="button" class="underline" @click="otherMatches.refetch()">Retry</button>
             </p>
@@ -304,7 +252,7 @@ const columns = [
     </UCard>
 
     <template v-if="party">
-      <dl v-if="summary.length && !isError" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl v-if="summary.length && !isError" class="grid gap-2 sm:grid-cols-3" aria-label="Closing trade balances">
         <div v-for="item in summary" :key="item.label"
           class="min-w-0 rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
           <dt class="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -315,28 +263,19 @@ const columns = [
         </div>
       </dl>
 
-      <UCard v-if="statement?.additionalBalances?.length && !isError">
-        <h3 class="mb-2 text-sm font-medium">Other liabilities and investor capital</h3>
-        <UTable :rows="statement.additionalBalances"
-          :columns="[{ key: 'name', label: 'Account' }, { key: 'kind', label: 'Type' }, numeric('opening', 'Opening'), numeric('closing', 'Closing')]">
-          <template #kind-data="{ row }">{{ row.kind === 'capital' ? 'Investor capital' : 'Liability' }}</template>
-          <template #opening-data="{ row }">{{ money(row.opening) }}</template>
-          <template #closing-data="{ row }">{{ money(row.closing) }}</template>
-        </UTable>
-      </UCard>
-
-      <UCard :ui="{ divide: 'divide-y divide-gray-200 dark:divide-gray-700', body: { padding: '' }, footer: { padding: 'p-4' } }">
+      <UCard :ui="{ header: { padding: 'p-4' }, body: { padding: '', base: 'divide-y divide-gray-200 dark:divide-gray-800' }, footer: { padding: 'p-4' } }">
         <template #header>
-          <div class="flex flex-wrap items-center gap-3">
+          <h2 class="mb-3 text-base font-semibold">Statement</h2>
+          <div class="flex flex-wrap items-center gap-2">
             <USelect v-model="dateMode" :options="[{ value: 'all', label: 'All dates' }, { value: 'range', label: 'Date range' }]"
               class="w-32" aria-label="Statement date filter" />
             <UPopover v-if="dateMode === 'range'" :popper="{ placement: 'bottom-start' }" class="z-10">
-              <UButton icon="i-heroicons-calendar-days-20-solid">
+              <UButton color="gray" variant="outline" icon="i-heroicons-calendar-days-20-solid">
                 {{ format(selectedDate.start, 'd MMM, yyyy') }} – {{ format(selectedDate.end, 'd MMM, yyyy') }}
               </UButton>
               <template #panel="{ close }"><DatePicker :model-value="selectedDate" @update:model-value="setDateRange" @close="close" /></template>
             </UPopover>
-            <p v-if="statement && dateMode === 'range'" class="text-sm text-gray-500">
+            <p v-if="statement && dateMode === 'range'" class="basis-full text-xs text-gray-500">
               Opening receivable {{ money(statement.opening.receivable) }} · Opening payable {{ money(statement.opening.payable) }}
             </p>
           </div>
@@ -344,23 +283,25 @@ const columns = [
         <div class="flex flex-wrap items-center gap-2 px-4 py-3">
           <span class="text-sm">Rows per page</span>
           <USelect v-model="pageSize" :options="pageSizes" aria-label="Rows per page" size="xs" class="w-20" />
-          <UDropdown v-if="canAdd" :items="entryActions" class="ms-auto">
-            <UButton icon="i-heroicons-plus">Add entry</UButton>
-          </UDropdown>
+          <UButton v-if="statement" class="ms-auto" color="gray" variant="outline" size="sm"
+            icon="i-heroicons-arrow-down-tray" :loading="exporting" :disabled="isFetching || isError" @click="downloadStatement">
+            Download PDF
+          </UButton>
         </div>
         <div v-if="isError" class="p-5" role="alert">
           <p class="text-sm font-medium">Could not load the statement.</p>
           <UButton class="mt-3" color="gray" variant="outline" @click="refetch()">Retry</UButton>
         </div>
-        <UTable v-else :columns="columns" :rows="rows" :loading="isFetching" :aria-busy="isFetching"
+        <UTable v-else :columns="columns" :rows="rows" by="id" :loading="isFetching" :aria-busy="isFetching"
           :ui="{ th: { padding: 'px-3 py-2.5' }, td: { padding: 'px-3 py-2.5' } }"
-          :progress="{ color: 'primary', animation: 'carousel' }" :empty-state="{ icon: 'i-heroicons-document-text', label: 'No entries for this selection.' }">
+          :progress="{ color: 'primary', animation: 'carousel' }" :empty-state="{ icon: 'i-heroicons-document-text', label: dateMode === 'range' ? 'No posted entries in this date range' : 'No posted entries for this party' }">
           <template #date-data="{ row }"><span class="whitespace-nowrap">{{ date(row.date) }}</span></template>
           <template #number-data="{ row }">
-            <UButton variant="link" :padded="false" :title="row.number || 'View voucher'" :disabled="isPlaceholderData"
+            <UButton variant="link" :padded="false" :aria-label="row.number ? 'View voucher ' + row.number : 'View voucher'" :disabled="isPlaceholderData"
               @click="voucher = { id: row.id, number: row.number }">
               <span class="max-w-36 truncate">{{ row.number || 'View' }}</span>
             </UButton>
+            <span class="block whitespace-nowrap text-xs text-gray-500">{{ row.type }}</span>
             <div v-if="row.reference && row.reference.trim().toLowerCase() !== row.number.toLowerCase()"
               :title="row.reference" class="max-w-36 truncate text-xs text-gray-500">{{ row.reference }}</div>
           </template>
@@ -387,52 +328,28 @@ const columns = [
         <template v-if="statement && !isError" #footer>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="text-sm" role="status">{{ displayedRange }}</span>
-            <UPagination v-if="total > Number(pageSize)" v-model="page" :page-count="Number(pageSize)" :total="total"
+            <UPagination v-if="total > Number(pageSize)" v-model="page" :page-count="Number(pageSize)" :total="total" :max="5"
               :ui="{ wrapper: 'flex items-center gap-1', rounded: '!rounded-full min-w-[32px] justify-center', default: { activeButton: { variant: 'outline' } } }" />
           </div>
         </template>
       </UCard>
+      <UCard v-if="statement?.additionalBalances?.length && !isError"
+        :ui="{ header: { padding: 'px-4 py-3' }, body: { padding: '' } }">
+        <template #header><h2 class="text-sm font-semibold">Liability and capital balances</h2></template>
+        <UTable :rows="statement.additionalBalances" by="id"
+          :columns="[{ key: 'name', label: 'Account' }, { key: 'kind', label: 'Type' }, numeric('opening', 'Opening'), numeric('closing', 'Closing')]">
+          <template #kind-data="{ row }">{{ row.kind === 'capital' ? 'Investor capital' : 'Liability' }}</template>
+          <template #opening-data="{ row }"><span class="block text-right tabular-nums">{{ money(row.opening) }}</span></template>
+          <template #closing-data="{ row }"><span class="block text-right tabular-nums">{{ money(row.closing) }}</span></template>
+        </UTable>
+      </UCard>
     </template>
-    <UCard v-else><p class="text-sm text-gray-500">Select a party to view its monetary statement.</p></UCard>
-
-    <AccountantModal :model-value="!!entry" :title="entryKind.label" @update:model-value="closeEntry">
-      <template #body>
-        <p v-if="entryOptions.isFetching.value && !entryOptions.data.value" role="status">Loading accounts…</p>
-        <div v-else-if="entryOptions.isError.value" class="space-y-2" role="alert">
-          <p>Could not load accounts.</p>
-          <UButton color="gray" variant="soft" @click="entryOptions.refetch()">Retry</UButton>
-        </div>
-        <form v-else-if="entry" class="space-y-4" @submit.prevent="saveEntry">
-          <UFormGroup label="Party">
-            <USelect v-if="recipients.length > 1" v-model="entry.recipient" :options="recipients" :disabled="savingEntry" />
-            <p v-else class="text-sm">{{ party?.label }}</p>
-          </UFormGroup>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <UFormGroup label="Date" required><UInput v-model="entry.date" type="date" required :disabled="savingEntry" /></UFormGroup>
-            <UFormGroup label="Amount" required><UInput v-model="entry.amount" type="number" min="0.01" step="0.01" required :disabled="savingEntry" /></UFormGroup>
-            <UFormGroup :label="entryKind.balance === 'receivable' ? 'Receivable account' : 'Payable account'" required>
-              <USelectMenu v-model="entry.accountId" :options="balanceAccounts" value-attribute="id" option-attribute="label"
-                searchable placeholder="Select an account" :disabled="savingEntry" />
-            </UFormGroup>
-            <UFormGroup :label="entryKind.offsetLabel" required>
-              <USelectMenu v-model="entry.offsetAccountId" :options="offsetAccounts" value-attribute="id" option-attribute="label"
-                searchable :placeholder="isPayment ? 'Select a cash or bank account' : 'Select a balancing account'" :disabled="savingEntry" />
-            </UFormGroup>
-          </div>
-          <UFormGroup label="Reference"><UInput v-model="entry.reference" maxlength="100" :disabled="savingEntry" /></UFormGroup>
-          <UFormGroup label="Notes" :required="!isPayment"><UTextarea v-model="entry.notes" maxlength="2000" :required="!isPayment" :disabled="savingEntry" /></UFormGroup>
-          <p v-if="isPayment" class="text-sm text-gray-500">This payment updates the party balance. Use the original invoice or purchase workflow to settle a specific bill.</p>
-          <p v-if="entryStatus === 'DRAFT'" class="text-sm text-gray-500">The entry appears on the statement after it is published in Manual journals.</p>
-          <p v-else-if="!entryStatus" class="text-sm text-gray-500">This entry requires a user with permission to save journal drafts.</p>
-          <div class="flex justify-end gap-2">
-            <UButton color="gray" variant="ghost" :disabled="savingEntry" @click="closeEntry()">Cancel</UButton>
-            <UButton type="submit" :loading="savingEntry" :disabled="!entryStatus || !entry.accountId || !entry.offsetAccountId || (!isPayment && !entry.notes.trim())">
-              {{ entryStatus === 'PUBLISHED' ? 'Post entry' : 'Save draft' }}
-            </UButton>
-          </div>
-        </form>
-      </template>
-    </AccountantModal>
+    <UCard v-else>
+      <div class="flex flex-col items-center gap-2 py-8 text-center">
+        <UIcon name="i-heroicons-document-text" class="size-7 text-gray-400" aria-hidden="true" />
+        <h2 class="text-sm font-semibold">Select a party to view its statement</h2>
+      </div>
+    </UCard>
 
     <AccountantModal :model-value="!!voucher" :title="voucher?.number || 'Voucher details'"
       @update:model-value="(open: boolean) => { if (!open) voucher = undefined }">
@@ -461,5 +378,5 @@ const columns = [
         </div>
       </template>
     </AccountantModal>
-  </div>
+  </section>
 </template>

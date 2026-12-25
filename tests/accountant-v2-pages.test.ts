@@ -19,6 +19,7 @@ Object.assign(globalThis, Vue, {
   useAfterSalesFeature: () => ({ enabled: Vue.ref(false), isEnabled: () => false, ready: Promise.resolve(), load: async () => {} }),
   useNuxtApp: () => ({ $auth: { session: Vue.ref({ role: 'manager' }) } }),
   useAuth: () => ({ session: Vue.ref({ role: 'manager' }) }),
+  useStaffPermission: async () => Object.assign(() => false, { shared: () => false }),
   useToast: () => ({ add() {} }),
   useRoute: () => ({ path: `/accountant/${currentView}`, params: { view: currentView }, meta: {}, query: {} }),
   useRouter: () => ({ push() {} }),
@@ -29,6 +30,11 @@ const sourceFiles: string[] = JSON.parse(readFileSync('docs/generated/page-map.j
 const componentFiles: Record<string, string> = Object.fromEntries(sourceFiles
   .filter(file => /\/Accountant[^/]*\.vue$/.test(file) || file.includes('/components/Accountant/'))
   .map(file => [file.includes('/components/Accountant/') ? 'Accountant' + basename(file, '.vue') : basename(file, '.vue'), file]));
+const propsByFile: Record<string, Record<string, unknown>> = {
+  'Directory.vue': { kind: 'contacts' },
+  'ErpConnection.vue': { companyId: 'test-company' },
+  'PartyEntryActions.vue': { companyId: 'test-company', party: { id: 'test-party', kind: 'client', label: 'Test party' } },
+};
 for (const [name, filename] of Object.entries(componentFiles).filter(([name]) => name.startsWith('Accountant'))) {
   const file = name === 'AccountantManagementPage' ? name + '.vue' : name.slice('Accountant'.length) + '.vue';
   let source = readFileSync(filename, 'utf8');
@@ -48,7 +54,7 @@ for (const [name, filename] of Object.entries(componentFiles).filter(([name]) =>
     ? accountantSections.flatMap(s => s.links.map(([path]) => path)).filter(v => !['year-end-closing', 'chart-of-accounts', 'money', 'ecommerce', 'manual-journals', 'account-transfers', 'account-transactions', 'party-accounts', 'contacts', 'projects'].includes(v))
     : ['account-details'];
   for (currentView of views) {
-    const app = Vue.createSSRApp(component, file === 'Directory.vue' ? { kind: 'contacts' } : file === 'ErpConnection.vue' ? { companyId: 'test-company' } : {});
+    const app = Vue.createSSRApp(component, propsByFile[file] || {});
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:view', component }] });
     app.use(router);
     await router.push(`/${currentView}`);

@@ -8,7 +8,7 @@ const { data: creditAccess } = await useAsyncData(
   () => $fetch<{ companies: { id: string; actions: string[] }[] }>('/api/erp-sales-access', { query: { selection: '1' } }),
   { watch: [companyScope.readIds] },
 );
-const allowsCreditAction = (companyId: string, action: string) =>
+const allowsCreditAction = (companyId: string | undefined, action: string) =>
   creditAccess.value?.companies.some(company => company.id === companyId && company.actions.includes(action)) === true;
 const canAddCreditAccount = computed(() => allowsCreditAction(companyScope.companyId.value, 'editCredit') &&
   allowsCreditAction(companyScope.companyId.value, 'viewCredit'));
@@ -290,7 +290,6 @@ const {
     error,
     refetch,
 } = useFindManyAccount(queryArgs);
-
 
 const countArgs = computed(() => ({
   where: queryArgs.value.where,
@@ -918,7 +917,7 @@ watch(companyScope.readIds, () => { page.value = 1; });
         </template>
     </UDashboardModal>
 
-    <BillingCreditReceiptModal v-model="isPaymentMethodModalOpen" :bill="receiptBillRow" :mode="receiptMode" @saved="onReceiptSaved" />
+    <BillingCreditReceiptModal v-model="isPaymentMethodModalOpen" :bill="receiptBillRow" :mode="receiptMode" offer-receipt-actions :can-send="allowsCreditAction(receiptBillRow?.companyId, 'shareSalesReceipts')" @saved="onReceiptSaved" />
 
       <UDashboardModal
         v-model="isDeleteBillModalOpen"

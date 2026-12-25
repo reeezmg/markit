@@ -160,8 +160,19 @@ test('native label actions use Bluetooth without requiring a WebUSB assignment',
 test('label printing follows the saved printer type for every job', async () => {
   const f = usbFixture(); await f.label();
   assert.ok(f.calls.includes('tspl')); f.calls.length = 0;
-  f.setLabelPrinterLanguage('cpcl');
-  await f.label(); assert.ok(f.calls.includes('cpcl')); assert.equal(f.calls.includes('tspl'), false);
+  for (const language of ['cpcl', 'zpl']) {
+    f.setLabelPrinterLanguage(language);
+    await f.label();
+    assert.deepEqual(f.calls, ['load-label', 'render', language, 'write']);
+    f.calls.length = 0;
+  }
+});
+
+test('ZPL without a default design fails before sending a TSPL fallback', async () => {
+  const f = usbFixture({ noDesign: true });
+  f.setLabelPrinterLanguage('zpl');
+  await assert.rejects(f.label(), /default label design.*ZPL/);
+  assert.deepEqual(f.calls, ['load-label']);
 });
 
  test('USB announces initiation before preparation, once per job even if printing later fails', async () => {

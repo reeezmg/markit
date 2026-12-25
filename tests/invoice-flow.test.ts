@@ -174,15 +174,25 @@ test('invoice workspace opens the selected company invoice and resends its saved
 
 test('all receipt designs append invoice balances/terms and UPI asks only for the outstanding amount',async()=>{
   const texts:string[]=[]
-  const context:any={fillRect(){},putImageData(){},measureText:(text:string)=>({width:text.length*5}),fillText:(text:string)=>texts.push(text),save(){},restore(){},translate(){},scale(){},drawImage(){},getImageData:(x:number,y:number,w:number,h:number)=>({data:new Uint8ClampedArray(w*h*4).fill(255)})}
+  const context = {
+    fillRect() {}, putImageData() {}, save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, drawImage() {},
+    getTransform: () => ({ transformPoint: (point: { x: number; y: number }) => point }),
+    setTransform() {},
+    measureText: (text: string) => ({ width: text.length * 5 }),
+    fillText: (text: string) => texts.push(text),
+    getImageData: (_x: number, _y: number, width: number, height: number) =>
+      ({ data: new Uint8ClampedArray(width * height * 4).fill(255) }),
+  }
   const original=(globalThis as any).document
   ;(globalThis as any).document={createElement:()=>({width:0,height:0,getContext:()=>context})}
   try{
     const template=noTaxReceiptTemplate();template.elements=template.elements.filter(element=>element.type==='field'&&element.field==='grandTotal')
-    const invoice={billingMode:'invoice',invoiceCode:'INV-1',grandTotal:1000,balanceDue:600,amountReceived:400,invoicePaymentStatus:'Partially paid',...details,upiId:'store@bank',notes:'Call before delivery',termsAndConditions:'Keep the receipt'}
+    const invoice={billingMode:'invoice',invoiceCode:'INV-1',grandTotal:1000,balanceDue:600,amountReceived:400,invoicePaymentStatus:'Partially paid',...details,upiId:'store@bank',notes:'Call before delivery',termsAndConditions:'Keep the receipt',
+      collections:[{amount:400,paymentDate:'2026-10-29T18:30:00Z',paymentMode:'UPI',currency:'INR'}]}
     await renderPrintTemplate(template,invoice)
     assert.ok(texts.includes('Balance due: 600.00'));assert.ok(texts.includes('Payment terms: Net 14'))
     assert.ok(texts.includes('Customer notes: Call before delivery'));assert.ok(texts.includes('Terms and conditions: Keep the receipt'))
+    assert.ok(texts.includes('Collection: 30 Oct 2026 | UPI | INR 400.00'))
     assert.equal(new URL(fieldValue(invoice,'receiptUpiPayment')).searchParams.get('am'),'600.00')
     assert.equal(fieldValue({...invoice,balanceDue:0},'receiptUpiPayment'),'')
   }finally{(globalThis as any).document=original}

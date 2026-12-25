@@ -9,6 +9,7 @@ For another app or an ambiguous feature, use [the app contents and keyword index
 | Sidebar group | Documentation folder | Pages |
 |---|---|---|
 | Sales | [sales/](<sales/README.md>) | Quotes, Billing, Sales, Credit, Sales order, Recurring invoices, Retainer invoices, Payments received |
+| Party | [party/](<party/README.md>) | Combined party directory and type-specific creation |
 | Expense | [expense/](<expense/README.md>) | Daily Expense, Recurring Expense |
 | After-sales | [after-sales/](<after-sales/README.md>) | Service workspace, Service items, Maintenance plans, Warranty plans, Guarantee plans |
 | Reports | [reports/](<reports/README.md>) | Daily, Summary, Profit, Accounts, GST, Online, Users |

@@ -2,6 +2,7 @@ import type { SidebarLink } from '~/utils/sidebar-navigation'
 import type { SalesAccess, SalesAction } from './sales-access'
 
 const pageActions: Record<string, readonly SalesAction[]> = {
+  '/erp/party': ['viewParties'],
   '/dashboard': ['viewDashboard'],
   '/erp/billing': ['payNow', 'issueInvoice'],
   '/erp/online': ['viewOnlineSales'],
@@ -50,6 +51,7 @@ const pageActions: Record<string, readonly SalesAction[]> = {
 }
 
 export function erpDirectPageActions(path: string, purchaseOrderFlow: boolean): readonly SalesAction[] | undefined {
+  if (path === '/erp/party') return pageActions[path]
   if (['/order/pickup', '/order/ndr', '/order/returns', '/order/exchange', '/order/requests'].includes(path)) return pageActions[path]
   if (path === '/products/purchase') return ['viewPurchaseOrders', 'editPurchaseOrders']
   if (/^\/products\/(add|edit\/[^/]+)$/.test(path)) {

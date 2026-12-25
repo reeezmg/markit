@@ -13,7 +13,7 @@ function fixture(overrides: Record<string, any> = {}) {
     notes: 'Please call before delivery.', termsAndConditions: 'Keep this receipt.',
     paymentMethod: 'Credit', paymentStatus: 'PENDING', invoiceCode: 'INV-100', type: 'BILL',
     dueDate: '2026-11-28', invoicePaymentTerms: 'Net 30', subject: 'Clothing order',
-    payments: [{ amount: 40, status: 'POS_CREDIT_RECEIPT', deleted: false }],
+    payments: [{ amount: 40, status: 'POS_CREDIT_RECEIPT', deleted: false, paymentDate: '2026-10-30T18:30:00Z', paymentMode: 'Cash', currency: 'INR' }],
     generatedCoupons: [{ id: 'voucher', code: 'SAMPLE50', discountValue: 50, type: 'FLAT' }],
     client: { name: 'Sample Customer', phone: '9999999999' },
     company: { companyName: 'Sample Store', isTaxIncluded: true, address: { city: 'Kochi' } },
@@ -32,9 +32,10 @@ async function readSaved(t: any, sale: any) {
   }); t.after(h.stop)
   const data = await h.context.readReceiptData('bill', ['company'])
   assert.equal(released, true)
-  assert.deepEqual(plain(calls[0].values), ['bill', ['company']])
+  assert.deepEqual(plain(calls[0].values), ['bill', ['company'], false])
   assert.match(calls[0].sql, /b\.company_id = ANY\(\$2::text\[\]\)/)
   assert.match(calls[0].sql, /cp\.company_id=b\.company_id/)
+  assert.match(calls[0].sql, /p\.company_id=b\.company_id AND p\.status='POS_CREDIT_RECEIPT' AND p\.deleted=false/)
   assert.doesNotMatch(calls[0].sql, /\b(?:INSERT|UPDATE|DELETE|CREATE|ALTER)\b/)
   return data
 }
@@ -50,6 +51,7 @@ test('saved invoice reprints retain adjustments, returns, sizes, units, redempti
   assert.equal(data.invoicePaymentStatus, 'Partially paid')
   assert.deepEqual(plain(data.generatedCoupons), sale.generatedCoupons)
   const lines = plain(billDocumentLines(data))
+  assert.equal(lines.at(-1), 'Collection: 31 Oct 2026 | Cash | INR 40.00')
   for (const line of ['Subject: Clothing order', 'Payment terms: Net 30', 'Due date: 2026-11-28', 'Customer notes: Please call before delivery.', 'Terms and conditions: Keep this receipt.']) assert.ok(lines.includes(line), line)
   assert.equal(receiptSummary(data).discountText, '-0.60')
   assert.ok(Math.abs(receiptSummary(data).savings - 35.6) < 0.001)

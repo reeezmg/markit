@@ -97,6 +97,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   updateConfig: [config: any]
   previewUpdated: []
+  workspaceSession: [conversationId: string | null, busy: boolean]
   clearSelection: []
 }>()
 
@@ -122,6 +123,11 @@ const pendingImages = ref<ComposerImage[]>([])
 const toolActivity = ref('')   // e.g. "Reading hero-banner source..."
 const streamingIdx = ref(-1)   // index of the currently-streaming assistant message
 const conversationId = ref('')
+watch([conversationId, loading], ([id, busy], [previousId]) => {
+  if (busy && id) emit('workspaceSession', id, true)
+  else if (id !== previousId) emit('workspaceSession', null, false)
+  else if (id) emit('workspaceSession', id, false)
+})
 const sessions = ref<AgentSessionSummary[]>([])
 const showSessions = ref(false)
 const loadingSessions = ref(false)

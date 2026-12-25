@@ -35,6 +35,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | `/erp/invoices` | [apps/erp/pages/erp/invoices.vue](<../../../apps/erp/pages/erp/invoices.vue>) | [erp/invoices](<../../../apps/erp/features/erp/invoices/README.md>) | Screen / redirect |
 | `/erp/online/:salesId` | [apps/erp/pages/erp/online/[salesId].vue](<../../../apps/erp/pages/erp/online/[salesId].vue>) | [erp/online/[salesId]](<../../../apps/erp/features/erp/online/[salesId]/README.md>) | Screen / redirect |
 | `/erp/online` | [apps/erp/pages/erp/online/index.vue](<../../../apps/erp/pages/erp/online/index.vue>) | [erp/online/index](<../../../apps/erp/features/erp/online/index/README.md>) | Screen / redirect |
+| `/erp/party` | [apps/erp/pages/erp/party.vue](<../../../apps/erp/pages/erp/party.vue>) | [erp/party](<../../../apps/erp/features/erp/party/README.md>) | Screen / redirect |
 | `/erp/payments` | [apps/erp/pages/erp/payments.vue](<../../../apps/erp/pages/erp/payments.vue>) | [erp/payments](<../../../apps/erp/features/erp/payments/README.md>) | Screen / redirect |
 | `/erp/quotes/add` | [apps/erp/pages/erp/quotes/add.vue](<../../../apps/erp/pages/erp/quotes/add.vue>) | [erp/quotes/add](<../../../apps/erp/features/erp/quotes/add/README.md>) | Screen / redirect |
 | `/erp/quotes/design` | [apps/erp/pages/erp/quotes/design.vue](<../../../apps/erp/pages/erp/quotes/design.vue>) | [erp/quotes/design](<../../../apps/erp/features/erp/quotes/design/README.md>) | Screen / redirect |
@@ -173,6 +174,9 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | GET | `/api/downloads/purchase-return.pdf` | [apps/erp/server/api/downloads/purchase-return.pdf.get.ts](<../../../apps/erp/server/api/downloads/purchase-return.pdf.get.ts>) |
 | GET | `/api/erp-sales-access` | [apps/erp/server/api/erp-sales-access/index.get.ts](<../../../apps/erp/server/api/erp-sales-access/index.get.ts>) |
 | PUT | `/api/erp-sales-access` | [apps/erp/server/api/erp-sales-access/index.put.ts](<../../../apps/erp/server/api/erp-sales-access/index.put.ts>) |
+| GET | `/api/erp/parties` | [apps/erp/server/api/erp/parties.get.ts](<../../../apps/erp/server/api/erp/parties.get.ts>) |
+| POST | `/api/erp/parties` | [apps/erp/server/api/erp/parties.post.ts](<../../../apps/erp/server/api/erp/parties.post.ts>) |
+| GET | `/api/erp/party-activity` | [apps/erp/server/api/erp/party-activity.get.ts](<../../../apps/erp/server/api/erp/party-activity.get.ts>) |
 | GET | `/api/erp/record-history` | [apps/erp/server/api/erp/record-history.get.ts](<../../../apps/erp/server/api/erp/record-history.get.ts>) |
 | GET | `/api/erp/stock-history` | [apps/erp/server/api/erp/stock-history.get.ts](<../../../apps/erp/server/api/erp/stock-history.get.ts>) |
 | GET | `/api/expenses/next-number` | [apps/erp/server/api/expenses/next-number.get.ts](<../../../apps/erp/server/api/expenses/next-number.get.ts>) |

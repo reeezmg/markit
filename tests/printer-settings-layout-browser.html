@@ -125,6 +125,12 @@ try {
   check(choice('Default product label', STANDARD_LABEL_ID).checked, 'Saved label default did not appear in the design list');
   check(choice('Default product label', customLabel.id).closest('.design-row').contains(field('Edit ' + customLabel.name)),
     'The custom label needs both default selection and its editor action in the same row');
+  choice('Product label printer type', 'zpl').click();
+  await tick();
+  check(!button('Save device settings').disabled, 'ZPL selection should require saving');
+  button('Save device settings').click();
+  await tick();
+  check(JSON.parse(localStorage.getItem('markit-label-printer-language')) === 'zpl', 'Saving device settings should store ZPL');
   choice('Product label printer type', 'normal').click();
   await tick();
   check(!button('Save device settings').disabled && button('Test label').disabled, 'Device changes should require saving');

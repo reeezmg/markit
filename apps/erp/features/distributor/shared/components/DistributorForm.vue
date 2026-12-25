@@ -3,7 +3,7 @@ import { accountDefaultGroups, acceptsDefaultAccount } from '~/utils/account-def
 
 const props = defineProps<{
   selectedSupplier?: any; openingDue?: number; openingDueDate?: string;
-  companyId?: string; distributorCompanyKey?: { distributorId: string; companyId: string } | null;
+  companyId?: string; lockCompany?: boolean; distributorCompanyKey?: { distributorId: string; companyId: string } | null;
 }>();
 const emit = defineEmits(['transferred', 'saved', 'cancel', 'busy']);
 const companyScope = useCompanyScope('form');
@@ -109,7 +109,7 @@ async function submitForm() {
     </header>
     <div class="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
       <div class="mx-auto max-w-6xl space-y-6">
-        <CompanyFormField :locked="iscreating || loading" @transferred="emit('transferred')" />
+        <CompanyFormField :locked="lockCompany || iscreating || loading" @transferred="emit('transferred')" />
         <div v-if="loading" role="status" class="text-sm text-gray-500">Loading distributor details and accounts...</div>
         <UAlert v-if="error" color="red" title="Could not load distributor" :description="error">
           <template #actions><UButton label="Retry" color="gray" @click="initializeForm" /></template>

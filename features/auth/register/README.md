@@ -32,9 +32,9 @@ _No static references found._
 
 | File | Used by pages |
 |---|---|
-| [server/prisma.ts](<../../../server/prisma.ts>) | 165 |
+| [server/prisma.ts](<../../../server/prisma.ts>) | 166 |
 | [server/utils/mailer.ts](<../../../server/utils/mailer.ts>) | 3 |
 | [server/utils/otp.ts](<../../../server/utils/otp.ts>) | 3 |
-| [server/utils/prisma.ts](<../../../server/utils/prisma.ts>) | 177 |
+| [server/utils/prisma.ts](<../../../server/utils/prisma.ts>) | 178 |
 
 These are static source relationships, including shared code. They are not a list of permissions or a complete API contract. Consult the owning architecture topic and the handler for authorization, inputs and outputs.

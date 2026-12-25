@@ -15,7 +15,7 @@ for (const mode of ['new', 'linked', 'unlinked', 'duplicate phone', 'failure']) 
   const existing = { id: 'existing', name: 'Alice', companies: mode === 'linked' ? [{ companyId: 'company' }] : [] }
   let lookups = 0
   const h = harness('apps/erp/features/erp/billing/shared/components/BillingAddClient.vue', ['normalizePhoneDigits', 'phoneDigits', 'isValidPhone', 'currentCompanyId', 'isUniquePhoneError', 'linkClientToCompany', 'login'], {
-    ...pageState(), form: reactive({ phone: '+91 98765 43210', name: 'Alice', email: 'test@example.invalid' }), model: ref(true), props: { clientAdded: (...args: any[]) => callbacks.push(args) },
+    ...pageState(), form: reactive({ phone: '+91 98765 43210', name: 'Alice', email: 'test@example.invalid' }), model: ref(true), fixedCompanyReady: ref(true), props: { clientAdded: (...args: any[]) => callbacks.push(args) },
     toast: { add: (value: any) => toasts.push(value) }, uuidv4: () => 'new-client',
     getExistingClient: async () => { lookups++; return mode === 'new' || mode === 'failure' || (mode === 'duplicate phone' && lookups === 1) ? null : existing },
     CreateClient: { mutateAsync: async (payload: any) => { created.push(payload); if (mode === 'failure') throw new Error('Prisma SQL constraint failed'); if (mode === 'duplicate phone') throw { code: 'P2002' } } },

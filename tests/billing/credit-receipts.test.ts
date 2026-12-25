@@ -189,18 +189,70 @@ test('sales opens dated receipts for credit without calling status mutation',t=>
   assert.equal(h.context.isOpen.value,false)
 })
 
-test('receipt modal retains entered values and request ID after failure, then reloads the due',async t=>{
+test('receipt modal retains entered values and request ID after failure, then offers bill actions',async t=>{
   const sent:any[]=[],emitted:any[]=[],key='bill-credit-receipt:owner:bill'
   const h=harness('apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue',['key','accounts','save'],{
-    props:{bill:{id:'bill',companyId:'owner'}},state:ref({outstanding:1000,accounts:[{id:'bank',type:'BANK',name:'Bank'}]}),method:ref('UPI'),accountId:ref('bank'),amount:ref(400),date:ref('2026-10-05'),reference:ref('ABC'),saving:ref(false),error:ref(''),
-    crypto:{randomUUID:()=> 'stable-request'},emit:(...a:any[])=>emitted.push(a),load:async()=>{},
+    props:{bill:{id:'bill',companyId:'owner'},offerReceiptActions:true},state:ref({outstanding:1000,accounts:[{id:'bank',type:'BANK',name:'Bank'}]}),method:ref('UPI'),accountId:ref('bank'),amount:ref(400),date:ref('2026-10-05'),reference:ref('ABC'),saving:ref(false),error:ref(''),collectionSaved:ref(false),
+    crypto:{randomUUID:()=> 'stable-request'},emit:(...a:any[])=>emitted.push(a),
     $fetch:async(url:string,options:any)=>{sent.push({url,...options});if(sent.length===1)throw {data:{statusMessage:'Connection lost'}}},
   });t.after(h.stop)
   await h.context.save();await nextTick()
+  assert.equal(h.context.collectionSaved.value,false)
   assert.equal(h.context.saving.value,false);assert.equal(h.context.amount.value,400)
   assert.equal(h.context.error.value,'Connection lost');assert.ok(h.storage.get(key))
   await h.context.save()
   assert.equal(sent[0].body.requestId,sent[1].body.requestId)
   assert.equal(sent[1].headers['x-company-id'],'owner')
   assert.equal(h.storage.has(key),false);assert.deepEqual(emitted,[['saved']])
+  assert.equal(h.context.collectionSaved.value,true)
+  await h.context.save()
+  assert.equal(sent.length,2)
+})
+
+test('collection bill actions use the saved bill and keep failed output retryable', async t => {
+  const receipt = { companyId: 'owner', invoiceCode: 'INV-1', canShareReceipt: true, accountContact: { name: 'Account', phone: '9999999999' } }
+  const requests: any[] = []
+  const downloaded: any[] = []
+  const sent: any[] = []
+  let printAttempts = 0
+  const h = harness('apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue', ['useCollectedBill'], {
+    props: { bill: { id: 'bill', companyId: 'owner' }, canSend: false },
+    collectionSaved: ref(false), receiptAction: ref(null), receiptError: ref(''), open: ref(true),
+    toast: { add() {} },
+    $fetch: async (url: string, options: any) => { requests.push({ url, ...options }); return receipt },
+    printBill: async (data: any) => {
+      assert.equal(data, receipt)
+      if (++printAttempts === 1) throw new Error('Printer disconnected')
+    },
+    testImport: async (path: string) => {
+      if (path === '~/utils/thermal-receipt.client') return { generateThermalReceiptPDF: async (...args: any[]) => downloaded.push(args) }
+      if (path === '~/utils/share-receipt.client') return { sendReceiptPDF: async (...args: any[]) => { sent.push(args); return {} } }
+      throw new Error('Unexpected import')
+    },
+  })
+  t.after(h.stop)
+  const { context } = h
+  await context.useCollectedBill('print')
+  assert.equal(requests.length, 0)
+  context.collectionSaved.value = true
+  await context.useCollectedBill('send')
+  assert.equal(requests.length, 0)
+  await context.useCollectedBill('print')
+  assert.equal(context.open.value, true)
+  assert.equal(context.receiptError.value, 'Printer disconnected')
+  await context.useCollectedBill('print')
+  assert.equal(context.open.value, false)
+  assert.equal(context.receiptError.value, '')
+  await context.useCollectedBill('download')
+  assert.deepEqual(downloaded, [[receipt, 'INV-1.pdf']])
+  context.props.canSend = true
+  await context.useCollectedBill('send')
+  assert.deepEqual(sent, [[receipt, 'bill', receipt.accountContact]])
+  assert.equal(requests.length, 4)
+  for (const request of requests) {
+    assert.equal(request.url, '/api/billSale/receipt')
+    assert.equal(request.query.id, 'bill')
+    assert.equal(request.headers['x-company-id'], 'owner')
+    assert.equal(request.headers['x-company-filter'], 'owner')
+  }
 })

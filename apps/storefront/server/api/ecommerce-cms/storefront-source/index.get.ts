@@ -170,5 +170,6 @@ export default defineEventHandler(async (event) => {
     row.previewStatus,
     row.productionStatus,
     row.previewDeploymentId,
+    row.productionUrl,
   )
 })

@@ -1,6 +1,14 @@
 export const receiptStatus = 'POS_CREDIT_RECEIPT'
 export const reversedReceiptStatus = 'POS_CREDIT_REVERSED'
 
+export type BillCollection = { amount: number | string; paymentDate: string | Date; paymentMode: string; currency: string }
+
+const collectionDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
+
+export function collectionLine(payment: BillCollection) {
+  return `Collection: ${collectionDate.format(new Date(payment.paymentDate))} | ${payment.paymentMode} | ${payment.currency} ${Number(payment.amount).toFixed(2)}`
+}
+
 export function moneyCents(value: unknown) {
   if (!['number','string'].includes(typeof value) || (typeof value === 'string' && !value.trim())) throw Error('Enter a valid amount')
   const n = Number(value), cents = Math.round(n * 100)

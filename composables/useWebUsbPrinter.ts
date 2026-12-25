@@ -2,10 +2,10 @@ import { Capacitor } from '@capacitor/core';
 import { buildBillReceiptBytes, buildLabelPrintJobs, buildReportReceiptBytes } from '~/composables/printCommands';
 import { loadPrintTemplate } from '~/utils/load-print-template.client';
 import { loadLabelVariables } from '~/utils/load-label-variables.client';
-import { renderPrintTemplate, templatePrintBytes } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client';
+import { renderPrintTemplate, templatePrintBytes, type LabelPrinterLanguage } from '~/apps/erp/features/print-design/shared/utils/print-template-renderer.client';
 import type { PrintTemplate } from '~/apps/erp/features/print-design/shared/utils/print-templates';
 
-export type LabelPrinterLanguage = 'tspl' | 'cpcl';
+export type { LabelPrinterLanguage };
 const LABEL_LANGUAGE_KEY = 'markit-label-printer-language';
 
 export type WebUsbPrinterRole = 'receipt' | 'barcode';
@@ -170,9 +170,12 @@ export function useWebUsbPrinter() {
     // Let the UI display feedback before canvas preparation starts.
     await new Promise(resolve => setTimeout(resolve, 0));
   };
-  const getLabelPrinterLanguage = (): LabelPrinterLanguage => readJson<LabelPrinterLanguage>(LABEL_LANGUAGE_KEY, 'tspl') === 'cpcl' ? 'cpcl' : 'tspl';
+  const getLabelPrinterLanguage = (): LabelPrinterLanguage => {
+    const language = readJson<LabelPrinterLanguage>(LABEL_LANGUAGE_KEY, 'tspl');
+    return language === 'cpcl' || language === 'zpl' ? language : 'tspl';
+  };
   const setLabelPrinterLanguage = (language: LabelPrinterLanguage) => {
-    if (!['tspl', 'cpcl'].includes(language)) throw new Error('Unsupported label printer language');
+    if (!['tspl', 'cpcl', 'zpl'].includes(language)) throw new Error('Unsupported label printer language');
     writeJson(LABEL_LANGUAGE_KEY, language);
   };
   const isSupported = () =>
@@ -341,7 +344,7 @@ export async function prepareReceiptPrint(printData: any, design?: PrintTemplate
 
 export async function prepareLabelPrint(labelData: any[], printerLabelSize: string, language: LabelPrinterLanguage, design?: PrintTemplate | null) {
     const template = design === undefined ? await loadPrintTemplate('label', labelData[0]?.companyId) : design;
-    if (language === 'cpcl' && !template) throw new Error('Choose and save a default label design in Settings > Printer before printing with CPCL.');
+    if (language !== 'tspl' && !template) throw new Error(`Choose and save a default label design in Settings > Printer before printing with ${language.toUpperCase()}.`);
     if (template) labelData = await loadLabelVariables(labelData, template);
     let jobs: Uint8Array[];
     if (template) {

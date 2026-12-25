@@ -35,6 +35,7 @@ An **app** means an internal Nuxt module under `storetools/apps/`, not a mobile 
 | Chapter | Find these topics here |
 |---|---|
 | [Sales](<apps/erp/sales/README.md>) | POS, billing, drafts, quotes, sales orders, invoices, customer credit, receipts, payments received, sales settings |
+| [Party](<apps/erp/party/README.md>) | Branch directory and creation for clients, users, distributors and other contacts |
 | [Expense](<apps/erp/expense/README.md>) | Daily expense, recurring expense, expense sources |
 | [After-sales](<apps/erp/after-sales/README.md>) | Service workspace, service items, maintenance, warranty, guarantee |
 | [Reports](<apps/erp/reports/README.md>) | Daily, summary, profit, accounts, GST, online and staff reports |

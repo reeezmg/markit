@@ -17,6 +17,11 @@ const sql={query:async(statement:string,args:any[]=[])=>{
 const a=await provisionCompanyAccountDefaults(sql,'a','owner-a');
 assert.equal(a.createdAccounts.length,standardCompanyAccounts.length);
 assert.ok(accounts.every(row=>row.currency==='INR'));
+for (const [code, name] of [['MONEY-CLEARING', 'Receive / Pay clearing'], ['PARTY-CLEARING', 'Party Balance Clearing']]) {
+  const clearing = accounts.find(row => row.company_id === 'a' && row.code === code);
+  assert.equal(clearing?.name, name);
+  assert.equal(clearing?.account_type, 'EQUITY');
+}
 assert.equal(a.settings.investments.capitalAccountId,accounts.find(a=>a.code==='3000').id);
 assert.notEqual(a.settings.transfers.fromAccountId,a.settings.transfers.toAccountId);
 for(const fields of Object.values(a.settings))if(typeof fields==='object')for(const id of Object.values(fields))assert.ok(accounts.some(a=>a.id===id&&a.company_id==='a'));

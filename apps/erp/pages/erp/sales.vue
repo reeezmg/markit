@@ -1280,14 +1280,8 @@ async function sendSale(row: any) {
   documentBusy.value = row.id
   try {
     const details = await saleDocument(row)
-    if (!details.clientPhone) throw Error('Add a customer phone number before sending.')
-    const { shareReceiptPDF } = await import('~/utils/share-receipt.client')
-    const share = await shareReceiptPDF(details,row.id)
-    const result = await $fetch<any>('/api/whatsapp/send-payment-template',{method:'POST',headers:{'x-company-id':row.companyId},body:{
-      companyId:row.companyId,phone:details.clientPhone,name:details.clientName,billName:details.companyName,
-      amount:details.grandTotal,paymentDate:details.date,receiptId:share.receiptId,
-    }})
-    if (!result.success) throw Error('Invoice could not be sent. Retry sending this saved invoice.')
+    const { sendReceiptPDF } = await import('~/utils/share-receipt.client')
+    const result = await sendReceiptPDF(details, row.id)
     toast.add({title:result.trackingWarning?'Invoice sent; sending history could not be updated.':'Invoice sent',color:result.trackingWarning?'orange':'green'})
   } catch(e) { toast.add({title:'Invoice not sent',description:billingErrorMessage(e),color:'red'}) }
   finally { documentBusy.value = ''; await fetchSales() }
@@ -1724,7 +1718,7 @@ watch(sales, rows => {
 
                 
                 <template #expand="{ row }">
-                    <UTable 
+                    <UTable
                         :rows="row.entries" 
                         :columns="entrycolumns"
                     >
@@ -1864,7 +1858,7 @@ watch(sales, rows => {
     </UModal>
 
       
-  <BillingCreditReceiptModal v-model="creditReceiptOpen" :bill="creditReceiptBill" :mode="creditReceiptMode" @saved="fetchSales()" />
+  <BillingCreditReceiptModal v-model="creditReceiptOpen" :bill="creditReceiptBill" :mode="creditReceiptMode" offer-receipt-actions :can-send="allows('shareSalesReceipts', creditReceiptBill?.companyId)" @saved="fetchSales()" />
 
   <UModal v-model="isPrintOpen">
     <UCard :ui="{ ring: '', divide: 'divide-y divide-gray-100 dark:divide-gray-800' }">

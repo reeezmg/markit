@@ -1,4 +1,4 @@
-import { billOutstanding, moneyCents } from './bill-credit'
+import { billOutstanding, collectionLine, moneyCents } from './bill-credit'
 import { documentNoteLines } from '../../../sales/shared/utils/document-notes'
 
 export function isInvoice(bill: any) {
@@ -48,5 +48,5 @@ export function invoiceDocumentLines(data: any): string[] {
 }
 
 export function billDocumentLines(data: any): string[] {
-  return [...invoiceDocumentLines(data), ...documentNoteLines(data)]
+  return [...invoiceDocumentLines(data), ...documentNoteLines(data), ...(data.collections ?? []).map(collectionLine)]
 }

@@ -5,6 +5,8 @@ export const staffAccessApps = staffAppSettings.map(app => app.id)
 export const staffAppPermissions = Object.fromEntries(staffAppSettings.map(app => [app.id, Object.keys(app.staff.permissions)])) as Record<StaffAccessApp, AppPermission[]>
 
 const erpActions = {
+  viewParties: 'View the ERP Party directory',
+  createOtherParties: 'Add other parties to the ERP Party directory',
   payNow: 'Create pay-now sales',
   issueInvoice: 'Issue unpaid invoices',
   sellOnCredit: 'Sell on credit from Pay now',
@@ -149,6 +151,7 @@ export type ErpAccessPolicy = {
 }
 export const salesActionKeys = Object.keys(salesActions) as SalesAction[]
 const erpAccessGroups: Readonly<Record<string, readonly SalesAction[]>> = {
+  Party: ['viewParties', 'createOtherParties'],
   'Billing and Sales': ['payNow', 'issueInvoice', 'sellOnCredit', 'processReturn', 'adjustBill', 'editBill', 'correctPayment', 'deleteBill', 'shareSalesReceipts'],
   'Online and Offline Sales': ['viewOnlineSales', 'viewOfflineSales', 'recordOfflineSales'],
   'Order fulfilment shortcuts': ['viewOrderPickups', 'scheduleOrderPickups', 'managePickupLocations',
@@ -199,7 +202,8 @@ const documentWriteActions: SalesAction[] = [
   ...salesAccessGroups['Service items']!,
 ]
 const managerActions: SalesAction[] = ['reversePayment', 'manageQuotePreferences', 'manageSalesOrderPreferences', 'viewCreditLedger',
-  'manageErpWorkflows', 'manageErpAccounts', 'enableErpAccounting', 'manageSalesPreferences', 'manageCustomerProductNumbering']
+  'manageErpWorkflows', 'manageErpAccounts', 'enableErpAccounting', 'manageSalesPreferences', 'manageCustomerProductNumbering',
+  'viewParties', 'createOtherParties']
 
 export function legacySalesAccess(role: string): SalesAccess {
   return {

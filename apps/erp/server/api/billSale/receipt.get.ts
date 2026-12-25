@@ -8,5 +8,6 @@ export default defineEventHandler(async event => {
   const { id } = getQuery(event)
   if (typeof id !== 'string' || !id) throw createError({ statusCode: 400, statusMessage: 'billId is required' })
   const { companyId, grant } = await requireSalesBill(event, companyIds, id)
-  return { ...await readReceiptData(id, [companyId]), canShareReceipt: grant.actions.includes('shareSalesReceipts') }
+  const canShareReceipt = grant.actions.includes('shareSalesReceipts')
+  return { ...await readReceiptData(id, [companyId], canShareReceipt), canShareReceipt }
 })

@@ -25,7 +25,7 @@ const entryQuery = partyQuery.extend({
   requestId: z.string().uuid(),
   direction: z.enum(['RECEIVABLE', 'PAYABLE', 'RECEIVE', 'PAY']),
   date: z.string().min(1),
-  accountId: z.string().cuid(),
+  accountId: z.string().cuid().optional(),
   offsetAccountId: z.string().cuid(),
   amount: z.coerce.number().positive(),
   reference: z.string().trim().max(100).optional(),
@@ -41,6 +41,7 @@ const entryTypes = {
   PAY: { accountType: payableType, side: 'DEBIT', source: 'PARTY_PAY', payment: true },
 } as const;
 const moneyTypes = ['CASH', 'BANK'];
+const moneyClearingCode = 'MONEY-CLEARING';
 const offsetTypes = ['EQUITY', 'INCOME', 'OTHER_INCOME', 'EXPENSE', 'OTHER_EXPENSE',
   'OTHER_ASSET', 'OTHER_CURRENT_ASSET', 'OTHER_LIABILITY', 'OTHER_CURRENT_LIABILITY'];
 
@@ -190,7 +191,7 @@ partyAccountsRouter.get('/entry-options', async (_req, res) => {
   ]);
   const accounts = await db.accountingAccount.findMany({
     where: { isActive: true, currency, accountType: { in: [receivableType, payableType, ...offsetTypes, ...moneyTypes] } },
-    select: { id: true, name: true, code: true, accountType: true },
+    select: { id: true, name: true, code: true, accountType: true, category: true },
     orderBy: [{ code: 'asc' }, { name: 'asc' }],
   });
   res.json({
@@ -198,6 +199,8 @@ partyAccountsRouter.get('/entry-options', async (_req, res) => {
     payable: accounts.filter((account: any) => account.accountType === payableType),
     offsets: accounts.filter((account: any) => offsetTypes.includes(account.accountType)),
     money: accounts.filter((account: any) => moneyTypes.includes(account.accountType)),
+    canLeaveUnallocated: accounts.some((account: any) =>
+      account.code === moneyClearingCode && account.accountType === 'EQUITY' && account.category === 'EQUITY'),
     requiresApproval: Boolean(preference?.journalApprovalType && preference.journalApprovalType !== 'NONE'),
   });
 });
@@ -206,6 +209,7 @@ partyAccountsRouter.post('/entries', rbac('ACCOUNT', 'CREATE'), async (req, res)
   const { companyId, userId } = context();
   const { requestId, ...body } = entryQuery.parse(req.body);
   const type = entryTypes[body.direction];
+  if (!body.accountId && !type.payment) throw badRequest('Select a receivable or payable account.');
   const notes = body.notes || (type.payment ? voucherType(type.source) : '');
   if (!notes) throw badRequest('Enter notes for this party balance.');
   const requestDb = {
@@ -221,12 +225,20 @@ partyAccountsRouter.post('/entries', rbac('ACCOUNT', 'CREATE'), async (req, res)
     if (!postingDate) throw badRequest('Choose a posting date.');
     const { currency } = await db.company.findUnique();
     const accounts = await db.accountingAccount.findMany({
-      where: { id: { in: [body.accountId, body.offsetAccountId] }, isActive: true, currency },
-      select: { id: true, accountType: true },
+      where: {
+        isActive: true, currency,
+        OR: [{ id: body.offsetAccountId }, body.accountId
+          ? { id: body.accountId }
+          : { code: moneyClearingCode, accountType: 'EQUITY', category: 'EQUITY' }],
+      },
+      select: { id: true, accountType: true, code: true, category: true },
     });
-    if (accounts.find((account: any) => account.id === body.accountId)?.accountType !== type.accountType) {
+    const balanceAccount = body.accountId ? accounts.find((account: any) => account.id === body.accountId)
+      : accounts.find((account: any) => account.code === moneyClearingCode && account.accountType === 'EQUITY' && account.category === 'EQUITY');
+    if (body.accountId && balanceAccount?.accountType !== type.accountType) {
       throw badRequest('Select an active company account of the requested receivable or payable type.');
     }
+    if (!balanceAccount) throw badRequest('Receive / Pay clearing is unavailable in the company currency. Select a receivable or payable account.');
     const allowedOffsets = type.payment ? moneyTypes : offsetTypes;
     if (!allowedOffsets.includes(accounts.find((account: any) => account.id === body.offsetAccountId)?.accountType)) {
       throw badRequest(type.payment ? 'Select an active cash or bank account in the company currency.'
@@ -239,7 +251,7 @@ partyAccountsRouter.post('/entries', rbac('ACCOUNT', 'CREATE'), async (req, res)
       journalDate: postingDate.toISOString(), currency, exchangeRate: 1, journalType: 'BOTH', status: body.status,
       referenceNumber: body.reference, notes,
       lines: [
-        { ...line, accountId: body.accountId, side: type.side },
+        { ...line, accountId: balanceAccount.id, side: type.side },
         { ...line, accountId: body.offsetAccountId, side: type.side === 'DEBIT' ? 'CREDIT' : 'DEBIT' },
       ],
     }, type.source);

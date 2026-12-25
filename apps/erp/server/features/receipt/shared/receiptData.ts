@@ -7,8 +7,9 @@ import { readLabelVariables } from '../../print-design/shared/labelVariables'
 import { prisma } from '~/server/prisma'
 import { invoiceBalance, isInvoice } from '../../../../features/erp/billing/shared/utils/invoice-flow'
 import { receiptEntryAmounts, receiptEntryTotals } from '../../../../features/erp/shared/utils/receipt-entry-amounts'
+import type { BillCollection } from '../../../../features/erp/billing/shared/utils/bill-credit'
 
-export async function readReceiptData(billId: string, companyIds: string[]) {
+export async function readReceiptData(billId: string, companyIds: string[], includeAccountContact = false) {
   const client = await pool.connect()
 
   try {
@@ -37,7 +38,9 @@ export async function readReceiptData(billId: string, companyIds: string[]) {
         b.payment_status AS "paymentStatus",b.type,b.is_markit AS "isMarkit",
         b.invoice_code AS "invoiceCode",to_char(b.due_date,'YYYY-MM-DD') AS "dueDate",
         b.invoice_payment_terms AS "invoicePaymentTerms",b.subject,
-        (SELECT COALESCE(json_agg(json_build_object('amount',p.amount,'status',p.status,'deleted',p.deleted)),'[]'::json)
+        (SELECT COALESCE(json_agg(json_build_object('amount',p.amount,'status',p.status,'deleted',p.deleted,
+          'paymentDate',p.payment_date AT TIME ZONE 'UTC','paymentMode',p.payment_mode,'currency',p.currency)
+          ORDER BY p.payment_date,p.created_at,p.id),'[]'::json)
          FROM payments p WHERE p.bill_id=b.id AND p.company_id=b.company_id AND p.status='POS_CREDIT_RECEIPT' AND p.deleted=false) AS payments,
         b.split_payments  AS "splitPayments",
 
@@ -45,6 +48,8 @@ export async function readReceiptData(billId: string, companyIds: string[]) {
           'name', cl.name,
           'phone', cl.phone
         ) AS client,
+        (SELECT json_build_object('name',a.name,'phone',a.phone) FROM accounts a
+          WHERE $3 AND a.id=b.account_id AND a.company_id=b.company_id) AS account,
 
         json_build_object(
           'companyName', co.name,
@@ -104,7 +109,7 @@ export async function readReceiptData(billId: string, companyIds: string[]) {
       GROUP BY b.id, cl.id, co.id, ad.id
     `
 
-    const { rows } = await client.query(query, [billId, companyIds])
+    const { rows } = await client.query(query, [billId, companyIds, includeAccountContact])
 
     if (!rows.length) {
       throw createError({
@@ -170,6 +175,8 @@ export async function readReceiptData(billId: string, companyIds: string[]) {
       adjustment: Number(sale.adjustment || 0),
       grandTotal: Number(sale.grandTotal || 0),
       paymentMethod: sale.paymentMethod,
+      collections: sale.payments.map(({ amount, paymentDate, paymentMode, currency }: BillCollection) =>
+        ({ amount, paymentDate, paymentMode, currency })),
 
       ...(sale.paymentMethod === 'Split' && {
         splitPayments: sale.splitPayments || [],
@@ -183,6 +190,7 @@ export async function readReceiptData(billId: string, companyIds: string[]) {
 
       clientName: sale.client?.name || '',
       clientPhone: sale.client?.phone || '',
+      ...(sale.account?.phone ? { accountContact: { name: sale.account.name, phone: sale.account.phone } } : {}),
 
       ...receiptEntryTotals(sale.entries),
     }

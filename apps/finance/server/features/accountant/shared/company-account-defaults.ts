@@ -12,6 +12,7 @@ const extra = [
   ['Investor Profit Payable','INV-PROFIT-PAYABLE','OTHER_CURRENT_LIABILITY'],
   ['Investor Loans Payable','INV-LOANS-PAYABLE','OTHER_LIABILITY'],
   ['Investor profit distributions','INV-DISTRIBUTION','EQUITY'],['Receive / Pay clearing','MONEY-CLEARING','EQUITY'],
+  ['Party Balance Clearing','PARTY-CLEARING','EQUITY'],
   ['Fixed Assets','FA-ASSETS','FIXED_ASSET'],['Accumulated Depreciation','FA-ACCUM-DEP','FIXED_ASSET'],
   ['Depreciation Expense','FA-DEP-EXPENSE','EXPENSE'],['Asset Disposal Gain / Loss','FA-DISPOSAL','OTHER_EXPENSE'],
   ['COD held by couriers','EC-COD','PAYMENT_CLEARING_ACCOUNT'],['Online payments awaiting settlement','EC-GATEWAY','PAYMENT_CLEARING_ACCOUNT'],

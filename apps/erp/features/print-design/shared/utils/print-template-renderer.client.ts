@@ -434,16 +434,30 @@ function finish(canvas: HTMLCanvasElement, template: PrintTemplate, bounds: Prin
   return { canvas, bounds, ...selection, width: template.width, height: template.kind === 'label' ? template.height : canvas.height * 25.4 / Number(template.dpi), paperHeight: template.paperSize ? template.height : undefined, pageBreaks };
 }
 
-export function templatePrintBytes(rendered: Awaited<ReturnType<typeof renderPrintTemplate>>, template: PrintTemplate, language: 'tspl' | 'cpcl' = 'tspl') {
+export type LabelPrinterLanguage = 'tspl' | 'cpcl' | 'zpl';
+
+export function templatePrintBytes(rendered: Awaited<ReturnType<typeof renderPrintTemplate>>, template: PrintTemplate, language: LabelPrinterLanguage = 'tspl') {
   if (template.paperSize) throw new Error('Sheet receipts use the system print dialog or PDF, not a thermal printer.');
   const { canvas } = rendered;
   const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
   const encode = (value: string) => new TextEncoder().encode(value);
   const parts: Uint8Array[] = [];
   const stride = Math.ceil(canvas.width / 8);
-  // CPCL CG takes stride * height raw bytes (1 = black), followed by CRLF.
-  // https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf (section 6.7)
-  if (template.kind === 'label' && language === 'cpcl') {
+  if (template.kind === 'label' && language === 'zpl') {
+    parts.push(encode(`^XA\n^PON^LH0,0^LS0^LT0\n^PW${canvas.width}^LL${canvas.height}\n`));
+    const bitmap = monochromeBytes(pixels, canvas.width, canvas.height);
+    // A ZPL graphic field holds up to 99,999 bytes. Keep each band on whole rows.
+    // https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-gf.html
+    const rowsPerField = Math.floor(99_999 / stride);
+    for (let y = 0; y < canvas.height; y += rowsPerField) {
+      const band = bitmap.subarray(y * stride, (y + rowsPerField) * stride);
+      const hex = Array.from(band, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+      parts.push(encode(`^FO0,${y}^GFA,${band.length},${band.length},${stride},${hex}^FS\n`));
+    }
+    parts.push(encode('^PQ1^XZ\n'));
+  } else if (template.kind === 'label' && language === 'cpcl') {
+    // CPCL CG takes stride * height raw bytes (1 = black), followed by CRLF.
+    // https://www.zebra.com/content/dam/support-dam/en/documentation/unrestricted/guide/software/cpcl-link-os-pg-en.pdf (section 6.7)
     parts.push(encode(`! 0 ${template.dpi} ${template.dpi} ${canvas.height} 1\r\nPAGE-WIDTH ${canvas.width}\r\nCG ${stride} ${canvas.height} 0 0 `));
     parts.push(monochromeBytes(pixels, canvas.width, canvas.height), encode('\r\nFORM\r\nPRINT\r\n'));
   } else if (template.kind === 'label') {

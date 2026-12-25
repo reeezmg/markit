@@ -84,7 +84,18 @@ same removal form if a collection raced the UI. Users remove each active receipt
 and retry the original action. After all receipts are removed, or if none were
 collected, Delete follows the existing soft-delete, stock, points and coupon lifecycle.
 Sales and B2B show payment status as read-only. **Collect** records a dated receipt
-against the receivable. In payment history, select **Remove** on the receipt to
+against the receivable. After a successful collection, the [payment dialog](../../../../apps/erp/features/erp/shared/components/BillingCreditReceiptModal.vue)
+offers **Send**, **Print**, **Download** or **None** for the updated bill. Send
+requires the receipt-sharing grant and uses the customer's WhatsApp number, with
+the linked credit account's number as a fallback. Print uses the configured
+receipt design and printer. Download saves the bill as a PDF. A failed bill action
+can be retried from the confirmation without recording another payment.
+
+Each active collection appears at the bottom of the bill preview, print and PDF
+with its payment date, method and amount. Reversals remove the corresponding
+line from future bill outputs.
+
+In payment history, select **Remove** on the receipt to
 review the correction date and choose **Confirm removal** or **Cancel** in the
 same row. Confirming withdraws the active receipt journal, reopens the outstanding
 balance and keeps the receipt in payment history.

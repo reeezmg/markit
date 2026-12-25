@@ -578,6 +578,37 @@ test('CPCL encodes the exact preview pixels with black bits, correct dimensions 
   assert.equal(new TextDecoder().decode(bytes.slice(prefix.length + 2)), '\r\nFORM\r\nPRINT\r\n');
 });
 
+test('ZPL sends black pixels in row-aligned bands within one label format', () => {
+  const template = { ...originalLabelTemplate(), width: 100, height: 150, dpi: '300' as const };
+  const width = Math.round(template.width * 300 / 25.4);
+  const height = Math.round(template.height * 300 / 25.4);
+  const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+  // Start with a white margin and mark both ends of each packed row.
+  for (let y = 0; y < height; y++) {
+    for (const x of [2, width - 1]) rgba.fill(0, (y * width + x) * 4, (y * width + x) * 4 + 3);
+  }
+  const canvas = { width, height, getContext: () => ({ getImageData: () => ({ data: rgba }) }) } as any;
+  const output = new TextDecoder().decode(templatePrintBytes({ canvas, bounds: [], width: template.width, height: template.height }, template, 'zpl'));
+  assert.ok(output.startsWith(`^XA\n^PON^LH0,0^LS0^LT0\n^PW${width}^LL${height}\n`));
+  assert.ok(output.endsWith('^PQ1^XZ\n'));
+  const stride = Math.ceil(width / 8);
+  const row = `20${'00'.repeat(stride - 2)}${(128 >> ((width - 1) % 8)).toString(16).padStart(2, '0')}`;
+  const fields = [...output.matchAll(/\^FO0,(\d+)\^GFA,(\d+),(\d+),(\d+),([0-9A-F]+)\^FS/g)];
+  assert.ok(fields.length > 1);
+  let coveredRows = 0;
+  for (const [, y, count, graphicCount, bytesPerRow, hex] of fields) {
+    assert.equal(Number(y), coveredRows);
+    assert.equal(count, graphicCount);
+    assert.ok(Number(count) <= 99_999);
+    assert.equal(Number(bytesPerRow), stride);
+    const rows = Number(count) / stride;
+    assert.ok(Number.isInteger(rows));
+    assert.equal(hex, row.repeat(rows));
+    coveredRows += rows;
+  }
+  assert.equal(coveredRows, height);
+});
+
 test('standard paper presets resize existing elements within bounds without losing fields', () => {
   for (const preset of labelPaperSizes) {
     const original = originalLabelTemplate();

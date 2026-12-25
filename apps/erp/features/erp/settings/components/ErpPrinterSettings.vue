@@ -211,7 +211,7 @@ onMounted(async () => {
                 <label><input v-model="systemPrinters.receipt" type="radio" name="receipt-printer-type" :value="true" /> Normal printer</label>
               </div>
               <div v-else class="printer-choices" role="group" aria-label="Product label printer type" @change="finishingSaved = false">
-                <label v-for="type in ['tspl', 'cpcl', 'normal']" :key="type">
+                <label v-for="type in ['tspl', 'cpcl', 'zpl', 'normal']" :key="type">
                   <input v-model="labelPrinter" type="radio" name="label-printer-type" :value="type" />
                   {{ type === 'normal' ? 'Normal printer' : type.toUpperCase() }}
                 </label>

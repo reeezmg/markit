@@ -952,7 +952,8 @@ export function buildSidebarMenu(
     id: 'investments', label: 'Investments', to: '/investments/overview', icon: 'i-heroicons-chart-pie',
     children: investmentPages.map(([path, label]) => ({ label, to: `/investments/${path}`, exact: path !== 'investors' })),
   };
-  const allLinks: any[] = [...selectedLinks.slice(0, expenseIndex), expenseLinks, ...selectedLinks.slice(expenseIndex)]
+  const partyLink = { id: 'erp-party', label: 'Party', to: '/erp/party', icon: 'i-heroicons-user-group' };
+  const allLinks: any[] = [...selectedLinks.slice(0, expenseIndex), expenseLinks, partyLink, ...selectedLinks.slice(expenseIndex)]
     .filter(link => link.id !== 'accounts' && link.id !== 'accountant');
   if (session.financeAccessConfigured || ['admin', 'manager', 'accountant'].includes(session.role || '')) {
     const accountIndex = allLinks.findIndex(link => link.id === 'users' || link.id === 'client' || link.id === 'settings');

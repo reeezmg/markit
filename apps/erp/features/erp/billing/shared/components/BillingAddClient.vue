@@ -1,7 +1,9 @@
 <script setup lang="ts">
-const props = defineProps(['onVerify', 'clientAdded', 'allowCompanySelection']);
-const companyScope = useCompanyScope(props.allowCompanySelection ? 'form' : undefined);
+const props = defineProps(['onVerify', 'clientAdded', 'allowCompanySelection', 'fixedCompanyId']);
+const companyScope = useCompanyScope(props.allowCompanySelection || props.fixedCompanyId ? 'form' : undefined);
 const $fetch = companyScope.fetch;
+const fixedCompanyReady = ref(!props.fixedCompanyId)
+const fixedCompanyError = ref('')
 
 import { reactive, ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { billingErrorMessage } from '~/apps/erp/features/erp/billing/shared/utils/billing-error';
@@ -14,6 +16,18 @@ const useAuth = () => companyScope.auth
 const model = defineModel<boolean>('model')
 const phoneNo = defineModel<string>('phoneNo')
 watch(model, open => { if (open && props.allowCompanySelection) void companyScope.beginForm(); });
+watch(model, async open => {
+  if (!open || !props.fixedCompanyId) return
+  fixedCompanyReady.value = false
+  fixedCompanyError.value = ''
+  try {
+    await companyScope.ready
+    await companyScope.selectOwner(props.fixedCompanyId)
+    fixedCompanyReady.value = true
+  } catch (error) {
+    fixedCompanyError.value = billingErrorMessage(error, 'Could not open the selected branch.')
+  }
+}, { immediate: true })
 
 
 const phoneRef = ref<any>(null)
@@ -58,7 +72,7 @@ const args = computed(() => ({
 const { data: client, isLoading, refetch: refetchClient } = useFindUniqueClient(
   args,
   computed(() => ({
-    enabled: isValidPhone.value,
+    enabled: fixedCompanyReady.value && isValidPhone.value,
   }))
 )
 
@@ -120,6 +134,7 @@ watch(model, (isOpen) => {
 })
 
 const getExistingClient = async () => {
+  if (!fixedCompanyReady.value) return null
   if (!isValidPhone.value) return client.value
 
   try {
@@ -131,7 +146,7 @@ const getExistingClient = async () => {
 }
 
 const hydrateClientFromPhone = async () => {
-  if (!isValidPhone.value || isHydratingClient.value) return client.value
+  if (!fixedCompanyReady.value || !isValidPhone.value || isHydratingClient.value) return client.value
 
   isHydratingClient.value = true
 
@@ -241,7 +256,7 @@ const linkClientToCompany = async (existingClient: any) => {
 }
 
 const login = async () => {
-  if (isSaving.value || !isValidPhone.value || !form.name) return
+  if (isSaving.value || !fixedCompanyReady.value || !isValidPhone.value || !form.name) return
 
   isSaving.value = true
   const phone = `+91${phoneDigits.value}`
@@ -317,7 +332,7 @@ const login = async () => {
 </script>
 
 <template>
-  <UModal v-model="model">
+  <UModal v-model="model" :prevent-close="!!fixedCompanyId && isSaving">
     <UCard
       :ui="{
         base: 'h-full flex flex-col',
@@ -330,6 +345,7 @@ const login = async () => {
         class="space-y-4 flex flex-col items-center justify-center w-full"
       >
         <CompanyFormField :locked="!allowCompanySelection" />
+        <UAlert v-if="fixedCompanyError" color="red" :description="fixedCompanyError" />
         <div class="w-full max-w-md">
           <UFormGroup label="Phone Number">
             <UInput
@@ -364,7 +380,7 @@ const login = async () => {
               ref="continueRef"
               type="submit"
               :loading="isSaving"
-              :disabled="!form.name || !isValidPhone"
+              :disabled="!fixedCompanyReady || !form.name || !isValidPhone"
             >
               Continue
             </UButton>
