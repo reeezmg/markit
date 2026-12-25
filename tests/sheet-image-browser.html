@@ -194,15 +194,15 @@ const classicRender=await renderPrintTemplate(classic,data);
       { name: 'Red', sprice: 140, items: [{ id: 'red-m', size: 'M', barcode: '22222222', qty: 1 }] },
     ] },
     { id: 'branch-item', companyId: 'branch-fixture', company: { name: 'Branch' }, name: 'Branch product', variants: [
-      { name: 'Jane', sprice: 140, items: [{ id: 'branch-m', barcode: '33333333', qty: 1 }] },
+      { name: 'Jane', sprice: 140, items: [{ id: 'branch-m', barcode: '33333333', qty: 2 }] },
     ] },
   ];
   check(productLabelJobs(catalog.slice(0, 1))[0].labels.map(label => label.itemId).join() === 'blue-s,blue-s,green-s', 'A row must include all stocked variants and quantities');
   const jobs = productLabelJobs(catalog);
-  check(jobs.length === 2 && jobs[0].labels.length === 4 && jobs[1].labels.length === 1 && jobs[0].labels[0].dprice === 100,
+  check(jobs.length === 2 && jobs[0].labels.length === 4 && jobs[1].labels.length === 2 && jobs[0].labels[0].dprice === 100,
     'Bulk selection did not preserve copies, price, and store grouping');
   saveLabel({ ...selected, labelSheet: { ...stock, output: 'A5' } });
-  cachePrintSettings('branch-fixture', { version: 1, receiptId: null, labelId: selected.id, templates: [{ ...selected, labelSheet: { ...stock, output: 'Letter' } }] });
+  cachePrintSettings('branch-fixture', { version: 1, receiptId: null, labelId: selected.id, templates: [{ ...selected, labelSheet: { ...stock, output: 'Letter', fill: true } }] });
   const requestedStores = [];
   const notices = [];
   Object.assign(globalThis, {
@@ -215,8 +215,15 @@ const classicRender=await renderPrintTemplate(classic,data);
   });
   const printModal = createApp(ProductListPrintModal, { modelValue: true, jobs });
   printModal.component('UModal', { setup: (_, { slots }) => () => h('div', slots.default?.()) });
-  printModal.component('UCard', { setup: (_, { slots }) => () => h('section', [...slots.header(), ...slots.default(), ...slots.footer()]) });
+  printModal.component('UCard', { setup: (_, { slots }) => () => h('section', [slots.header?.(), slots.default?.(), slots.footer?.()]) });
   printModal.component('UButton', { setup: (_, { slots }) => () => h('button', slots.default?.()) });
+  printModal.component('UInput', {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    setup: (props, { emit }) => () => h('input', {
+      value: props.modelValue, onInput: event => emit('update:modelValue', event.target.value),
+    }),
+  });
   printModal.component('USelect', {
     props: ['modelValue', 'options'],
     emits: ['update:modelValue'],
@@ -232,6 +239,27 @@ const classicRender=await renderPrintTemplate(classic,data);
   printModal.mount(container);
   await waitFor(() => button('Print this store') && !button('Print this store').disabled, 'Bulk print preview was unavailable');
   check(container.innerText.includes('A5 sheet') && container.innerText.includes('4 labels'), 'Bulk modal did not load all selected rows into their store sheet');
+  const openQuantities = async () => {
+    button('Edit label quantities').click();
+    await nextTick();
+    return [...container.querySelectorAll('form input[type=number]')];
+  };
+  const setCount = (input, count) => {
+    input.value = String(count);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  let counts = await openQuantities();
+  check(counts.map(input => input.value).join() === '2,1,1', 'Copies were not grouped by item');
+  setCount(counts[0], 0);
+  button('Cancel').click();
+  await nextTick();
+  check(container.innerText.includes('4 labels'), 'Cancel applied the draft quantities');
+  counts = await openQuantities();
+  setCount(counts[0], 1);
+  setCount(counts[1], 0);
+  button('Apply quantities').click();
+  await waitFor(() => art().length === 2 && !button('Print this store').disabled, 'Edited quantities did not redraw the sheet');
+  check(container.innerText.includes('2 labels'), 'The preview count did not update');
   slots()[0].click(); await nextTick();
   const bulkPreview = art();
   printed = undefined;
@@ -244,10 +272,21 @@ const classicRender=await renderPrintTemplate(classic,data);
   select.value = 'branch-fixture';
   select.dispatchEvent(new Event('change', { bubbles: true }));
   await waitFor(() => container.innerText.includes('Letter sheet'), 'Switching stores did not load the branch design');
-  check(container.innerText.includes('1 label') && requestedStores.join() === companyId + ',branch-fixture', 'The second store did not keep its own job and settings');
+  check(art().length > 2 && requestedStores.join() === companyId + ',branch-fixture', 'The second store did not keep its own job and full-sheet settings');
+  counts = await openQuantities();
+  setCount(counts[0], 0);
+  button('Apply quantities').click();
+  await waitFor(() => button('Print this store').disabled && container.innerText.includes('No labels selected to print'), 'A zero-copy job was printable');
+  counts = await openQuantities();
+  setCount(counts[0], 1);
+  button('Apply quantities').click();
+  await waitFor(() => art().length === 1 && !button('Print this store').disabled, 'The manual copy count did not override sheet filling');
+  select.value = companyId;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await waitFor(() => container.innerText.includes('A5 sheet') && art().length === 2, 'Switching stores lost the edited quantities');
   printModal.unmount();
   container.remove();
-  logs.push('PASS product-row and bulk label jobs use the shared preview with store-scoped designs');
+  logs.push('PASS product-row and bulk label jobs keep edited quantities in preview and print across stores');
 
 document.getElementById('result').textContent+='\nALL PASSED';
 }catch(e){document.getElementById('result').textContent+='\nFAILED: '+e.stack}

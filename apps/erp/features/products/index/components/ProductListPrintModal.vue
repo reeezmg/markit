@@ -21,6 +21,8 @@ const companyId = ref(props.jobs[0]?.companyId ?? '');
 const job = computed(() => props.jobs.find(job => job.companyId === companyId.value));
 const companies = computed(() => props.jobs.map(job => ({ label: job.companyName, value: job.companyId })));
 const preview = ref<InstanceType<typeof BarcodeComponent>>();
+const quantities = ref<Record<string, number>>({});
+const labelCount = computed(() => preview.value?.printItems.length ?? job.value?.labels.length ?? 0);
 const isPrinting = ref(false);
 const loading = ref(false);
 const error = ref('');
@@ -56,10 +58,13 @@ watch([companyId, retry], async ([id], _, onCleanup) => {
 }, { immediate: true });
 
 async function print() {
-  if (isPrinting.value || !settings.value || !preview.value?.canPrint) return;
+  const current = preview.value;
+  if (isPrinting.value || !settings.value || !current?.canPrint) return;
+  const items = current.printItems;
+  const labelSize = size.value;
   isPrinting.value = true;
   try {
-    if (!(await preview.value.printSheet())) await printLabel(labels.value, size.value);
+    if (!(await current.printSheet())) await printLabel(items, labelSize);
     toast.add({ title: 'Print job sent', color: 'green' });
   } catch (err: any) {
     toast.add({ title: 'Printing failed', description: err?.data?.statusMessage || err.message, color: 'red' });
@@ -76,7 +81,7 @@ async function print() {
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 class="text-xl font-semibold">Print product labels</h2>
-            <p v-if="job" class="mt-1 text-sm text-gray-500">{{ job.labels.length }} {{ job.labels.length === 1 ? 'label' : 'labels' }}</p>
+            <p v-if="job" class="mt-1 text-sm text-gray-500">{{ labelCount }} {{ labelCount === 1 ? 'label' : 'labels' }}</p>
           </div>
           <UButton
             type="button" color="gray" variant="ghost" icon="i-heroicons-x-mark-20-solid"
@@ -93,7 +98,10 @@ async function print() {
         <p role="alert" class="text-sm text-red-600">{{ error }}</p>
         <UButton type="button" color="gray" variant="soft" @click="retry++">Retry</UButton>
       </div>
-      <BarcodeComponent v-else-if="labels.length" :key="companyId" ref="preview" :barcodes="labels" :size="size" />
+      <BarcodeComponent
+        v-else-if="labels.length" :key="companyId" ref="preview" v-model:quantities="quantities"
+        :barcodes="labels" :size="size" :disabled="isPrinting"
+      />
       <template #footer>
         <div class="flex justify-end">
           <UButton type="button" icon="i-heroicons-printer" :disabled="!preview?.canPrint" :loading="isPrinting" @click="print">

@@ -9578,6 +9578,8 @@
         "apps/erp/pages/products.vue"
       ],
       "directDependencies": [
+        "apps/erp/features/products/index/components/ProductListPrintModal.vue",
+        "apps/erp/features/products/index/utils/product-label-jobs.ts",
         "apps/erp/features/products/shared/components/AddProductCreate.vue",
         "apps/erp/features/products/shared/components/AddProductLive.vue",
         "apps/erp/features/products/shared/components/AddProductMedia.vue",
@@ -9588,7 +9590,6 @@
         "composables/useCompanyScope.ts",
         "composables/useModelCache.ts",
         "composables/useOrganizationActions.ts",
-        "composables/usePrintBill.ts",
         "composables/useSizeLabel.ts"
       ],
       "frontendDependencies": [
@@ -9612,6 +9613,8 @@
         "apps/erp/features/print-design/shared/utils/print-template-renderer.client.ts",
         "apps/erp/features/print-design/shared/utils/print-templates.ts",
         "apps/erp/features/print-design/shared/utils/receipt-table.ts",
+        "apps/erp/features/products/index/components/ProductListPrintModal.vue",
+        "apps/erp/features/products/index/utils/product-label-jobs.ts",
         "apps/erp/features/products/shared/components/AddCategoryCreate.vue",
         "apps/erp/features/products/shared/components/AddProductCreate.vue",
         "apps/erp/features/products/shared/components/AddProductLive.vue",
@@ -9623,6 +9626,8 @@
         "apps/erp/features/products/shared/components/AddProductVariants.vue",
         "apps/erp/features/products/shared/components/AfterSalesProductSelector.vue",
         "apps/erp/features/products/shared/components/AfterSalesQuickCreatePlan.vue",
+        "apps/erp/features/products/shared/components/BarcodeComponent.vue",
+        "apps/erp/features/products/shared/components/PrintTemplateLabels.vue",
         "apps/erp/features/products/shared/composables/useProductCustomFields.ts",
         "apps/erp/stores/category.ts",
         "components/CompanyControlPlacement.vue",
@@ -47782,12 +47787,14 @@
     ],
     "apps/erp/features/products/shared/components/BarcodeComponent.vue": [
       "products/add",
+      "products/edit/[id]",
       "products/index",
       "products/purchase",
       "rentals/dresses/add"
     ],
     "apps/erp/features/products/shared/components/PrintTemplateLabels.vue": [
       "products/add",
+      "products/edit/[id]",
       "products/index",
       "products/purchase",
       "rentals/dresses/add"
@@ -48238,13 +48245,18 @@
     "apps/erp/pages/products/edit/[id].vue": [
       "products/edit/[id]"
     ],
+    "apps/erp/features/products/index/components/ProductListPrintModal.vue": [
+      "products/edit/[id]",
+      "products/index"
+    ],
+    "apps/erp/features/products/index/utils/product-label-jobs.ts": [
+      "products/edit/[id]",
+      "products/index"
+    ],
     "apps/erp/server/api/products/create.post.ts": [
       "products/edit/[id]"
     ],
     "apps/erp/pages/products/index.vue": [
-      "products/index"
-    ],
-    "apps/erp/features/products/index/components/ProductListPrintModal.vue": [
       "products/index"
     ],
     "apps/erp/features/products/index/components/ProductStockHistory.vue": [
@@ -48254,9 +48266,6 @@
       "products/index"
     ],
     "apps/erp/features/products/index/composables/useLocalStorageRef.ts": [
-      "products/index"
-    ],
-    "apps/erp/features/products/index/utils/product-label-jobs.ts": [
       "products/index"
     ],
     "apps/erp/features/products/index/utils/stock-movement-types.ts": [

@@ -379,9 +379,13 @@ and other source transitions. See [ARCH-pages-distributor.md](<../distributor/DI
 
 ### Product label print preview
 
-The label preview on All Products, Add Product and Purchase shows each page using the selected sheet design’s paper size, margins, and gaps. A Normal printer uses A4 when the label design has no sheet layout. Use **Start position** and **Number to skip** to leave a range blank on the current page. Start position defaults to the first available slot, with slots numbered left to right and top to bottom. Select any slot to skip or restore it, or clear all skips for the current page. Copies keep their order and continue onto the next page when needed. With **Fill one sheet per distinct label**, each label fills the available slots on its own page.
+On [Product Edit](../../../../apps/erp/pages/products/edit/%5Bid%5D.vue), select **Print** for a variant, enter the number of labels for each item or size, then select **Preview labels**. Set an item’s quantity to zero to leave it out. Select **Print** in the preview to send the job using the product’s store settings.
+
+The label preview on All Products, Product Edit, Add Product and Purchase shows each page using the selected sheet design’s paper size, margins, and gaps. A Normal printer uses A4 when the label design has no sheet layout. Use **Start position** and **Number to skip** to leave a range blank on the current page. Start position defaults to the first available slot, with slots numbered left to right and top to bottom. Select any slot to skip or restore it, or clear all skips for the current page. Copies keep their order and continue onto the next page when needed. With **Fill one sheet per distinct label**, each label fills the available slots on its own page.
 
 Preview and printing use the same artwork and positions. The browser remembers skips by company, design, and sheet layout on that device. Roll printing through a thermal printer has no sheet skip controls.
+
+Select **Edit label quantities** in the [product-label preview](../../../../apps/erp/features/products/shared/components/BarcodeComponent.vue). Reduce the copies per variant and size, or enter zero to omit that item. **Apply quantities** updates the preview and the sheet or thermal print job. Reduced counts take precedence over **Fill one sheet per distinct label** for that job. When switching stores, the open preview keeps each store’s edits. For individually barcoded rental pieces, reducing a quantity keeps the first pieces in the job’s existing order.
 
 ### Related variables on product labels
 

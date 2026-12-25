@@ -4,10 +4,11 @@ await companyScope.ready;
 const $fetch = companyScope.fetch;
 
 import AwsService from '~/composables/aws';
+import ProductListPrintModal from '~/apps/erp/features/products/index/components/ProductListPrintModal.vue';
+import { productLabelJobs, type ProductLabelJob, type ProductLabelRow } from '~/apps/erp/features/products/index/utils/product-label-jobs';
 import { v4 as uuidv4 } from 'uuid';
 const router = useRouter();
 const toast = useToast();
-const { printLabel } = usePrint();
 const useAuth = () => companyScope.auth;
 const { selectOwnerAndReload } = useOrganizationActions();
 
@@ -20,14 +21,6 @@ interface ImageData {
 }
 interface Item {
     name: string;
-}
-interface BarcodeItem {
-  barcode: string;
-  code: string;
-  productName: string;
-  name: string;
-  sprice: number;
-  size?: string | null;
 }
 
 
@@ -69,7 +62,10 @@ interface Product {
 }
 
 const isPrintModalOpen = ref(false)
-const selectedVariant = ref<any>(null)
+const isLabelPrintOpen = ref(false)
+const labelPrintJobs = ref<ProductLabelJob[]>([])
+type PrintVariant = NonNullable<ProductLabelRow['variants']>[number]
+const selectedVariant = ref<PrintVariant>()
 
 // qty entered by user
 // key = item.id, value = number of labels
@@ -106,8 +102,6 @@ const productIsService = ref(false);
 // Linked product-dimension ShippingBox (products.dimension_id). Mirrors the
 // select inside AddProductCreate so handleEdit can save what the user picked.
 const productDimensionId = ref<string | null>(null);
-
-const barcodes = ref<BarcodeItem[]>([]);
 
 const distributorId = ref('');
 const paymentType = ref('');
@@ -559,150 +553,47 @@ const handleSkip = () => {
 
 
 
-const printBarcodes = async() => {
-console.log(barcodes.value)
-  try{
- 
-    const response = await printLabel(barcodes.value, useAuth().session.value?.printerLabelSize);
-    console.log(response)
-    toast.add({
-        title: 'Printing success!',
-        color: 'green',
-      });
-    
-
-  }catch(err){
-    console.log(err)
-    toast.add({
-        title: 'Printing failed!',
-        description: err.message,
-        color: 'red',
-      });
-  }
-}
-
-const printBarcodesVariant = async (variant: any) => {
-  console.log(variant)
-  const auth = useAuth();
-
-  // Build barcodes with qty-based duplicates
-  barcodes.value = variant.items?.flatMap(item => {
-    const qty = Number(item.qty) || 1;   // default to 1 if missing
-
-    const base = {
-      itemId: item.id,
-      companyId: useAuth().session.value?.companyId,
-      barcode: item.barcode ?? "",
-      code: variant.code ?? "",
-      shopname: auth.session.value?.companyName,
-      productName: selectedProduct.value?.name || selectedProduct.value?.category?.name || '',
-      brand: selectedProduct.value?.brand?.name || selectedProduct.value?.subcategory?.name || '' ,
-      name: variant.name,
-      sprice: variant.sprice,
-      ...(variant.sprice !== variant.dprice && { dprice: variant.dprice }),
-      size: item.size,
-      sizeLabel: labelFor(variant),
-    };
-
-    // Duplicate barcode entries based on qty
-    return Array.from({ length: qty }, () => ({ ...base }));
-  }) ?? [];
-
-  console.log(barcodes.value);
-  console.log(variant);
-
-  try {
-    const response = await printLabel(barcodes.value, useAuth().session.value?.printerLabelSize);
-
-    console.log(response);
-
-    toast.add({
-      title: "Printing success!",
-      color: "green",
-    });
-  } catch (err: any) {
-    console.log(err);
-    toast.add({
-      title: "Printing failed!",
-      description: err.message,
-      color: "red",
-    });
-  }
-};
-
-const openPrintModal = (variant: any) => {
+const openPrintModal = (variant: PrintVariant) => {
   selectedVariant.value = variant
   printQtyMap.value = {}
 
-  variant.items?.forEach((item: any) => {
-    // default qty = item.qty or 1
-    printQtyMap.value[item.id] = Number(item.qty) || 1
+  variant.items?.forEach(item => {
+    printQtyMap.value[item.id] = Math.max(1, Math.floor(Number(item.qty) || 0))
   })
 
   isPrintModalOpen.value = true
 }
 
-const confirmPrint = async () => {
-  const auth = useAuth()
+const openLabelPreview = () => {
+  const product = selectedProduct.value
   const variant = selectedVariant.value
-  if (!variant) return
+  if (!product?.companyId || !variant) return
 
-  try {
-    barcodes.value = (variant.items ?? []).flatMap((item: any) => {
-      const qty = Number(printQtyMap.value[item.id]) || 0
-      if (qty <= 0) return []
-
-      const base = {
-        itemId: item.id,
-        companyId: useAuth().session.value?.companyId,
-        barcode: item.barcode ?? "",
-        code: variant.code ?? "",
-        shopname: auth.session.value?.companyName,
-        productName:
-          selectedProduct.value?.name ||
-          selectedProduct.value?.category?.name ||
-          "",
-        brand:
-          selectedProduct.value?.brand?.name ||
-          selectedProduct.value?.subcategory?.name ||
-          "",
-        name: variant.name,
-        sprice: variant.sprice,
-        ...(variant.sprice !== variant.dprice && {
-          dprice: variant.dprice,
-        }),
-        size: item.size,
-        sizeLabel: labelFor(variant),
-      }
-
-      return Array.from({ length: qty }, () => ({ ...base }))
-    })
-
-    if (!barcodes.value.length) {
-      toast.add({
-        title: "Nothing to print",
-        description: "Enter a quantity of at least 1.",
-        color: "orange",
-      })
-      return
-    }
-
-    isPrintModalOpen.value = false
-
-    await printLabel(barcodes.value, auth.session.value?.printerLabelSize)
-
-    toast.add({
-      title: "Printing success!",
-      color: "green",
-    })
-  } catch (err: any) {
-    isPrintModalOpen.value = false
-    toast.add({
-      title: "Printing failed!",
-      description: err?.message,
-      color: "red",
-    })
+  const items = (variant.items ?? []).map(item => ({
+    ...item,
+    qty: Number(printQtyMap.value[item.id] || 0),
+  }))
+  if (items.some(item => !Number.isSafeInteger(item.qty) || item.qty < 0)) {
+    toast.add({ title: "Enter a whole number of labels for each item.", color: "orange" })
+    return
   }
+
+  const jobs = productLabelJobs([{
+    ...product,
+    variants: [{ ...variant, items }],
+  }])
+  if (!jobs.length) {
+    toast.add({
+      title: "Nothing to print",
+      description: "Enter a quantity of at least 1.",
+      color: "orange",
+    })
+    return
+  }
+
+  labelPrintJobs.value = jobs
+  isPrintModalOpen.value = false
+  isLabelPrintOpen.value = true
 }
 
 
@@ -1004,13 +895,15 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
 
         <UButton
           color="primary"
-          @click="confirmPrint"
+          @click="openLabelPreview"
         >
-          Print
+          Preview labels
         </UButton>
       </div>
     </template>
   </UCard>
 </UModal>
+
+    <ProductListPrintModal v-if="isLabelPrintOpen" v-model="isLabelPrintOpen" :jobs="labelPrintJobs" />
 
   </template>

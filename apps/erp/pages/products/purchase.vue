@@ -736,11 +736,14 @@ const resetTopBar = () => {
 }
 
 const printBarcodes = async() => {
-  if (isPrint.value || !barcodePreview.value?.canPrint) return
+  const preview = barcodePreview.value
+  if (isPrint.value || !preview?.canPrint) return
+  const labels = preview.printItems
+  const labelSize = useAuth().session.value?.printerLabelSize
   isPrint.value = true
   try{
-    if (!(await barcodePreview.value.printSheet())) {
-      await printLabel(barcodes.value, useAuth().session.value?.printerLabelSize);
+    if (!(await preview.printSheet())) {
+      await printLabel(labels, labelSize);
     }
     toast.add({
         title: 'Printing success!',
@@ -1099,7 +1102,7 @@ watch(() => companyScope.auth.session.value?.variantInputs, value => { variantIn
             }
           }">
     
-        <BarcodeComponent ref="barcodePreview" :barcodes="barcodes" :size="useAuth().session.value?.printerLabelSize" />
+        <BarcodeComponent v-if="isOpen" ref="barcodePreview" :barcodes="barcodes" :size="useAuth().session.value?.printerLabelSize" :disabled="isPrint" />
 
       
           <template #header>

@@ -6,7 +6,7 @@ import { normalLabelSheet } from '~/utils/print-normal-printer.client';
 import { printLabelSheetPages, renderLabelImages } from '~/utils/print-sheet-labels.client';
 import { getSystemPrinters } from '~/utils/system-printer';
 
-const props = defineProps<{ items: any[]; size: string }>();
+const props = defineProps<{ items: any[]; size: string; useCopyCounts?: boolean }>();
 const emit = defineEmits<{ original: [] }>();
 const images = ref<string[]>([]);
 const width = ref(50);
@@ -120,7 +120,7 @@ async function render() {
       return;
     }
     width.value = template.width;
-    const settings = template.labelSheet;
+    const settings = template.labelSheet && (props.useCopyCounts ? { ...template.labelSheet, fill: false } : template.labelSheet);
     if (settings) {
       const layout = sheetLayout(settings, template);
       if (!layout.capacity) throw new Error('No label fits on the sheet.');
@@ -152,7 +152,7 @@ async function printSheet() {
 defineExpose({ canPrint, printSheet });
 onMounted(render);
 onBeforeUnmount(() => { generation++; });
-watch(() => [props.items, props.size], render, { deep: true });
+watch(() => [props.items, props.size, props.useCopyCounts], render, { deep: true });
 watch(pageIndex, resetRange);
 </script>
 
