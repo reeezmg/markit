@@ -99,7 +99,7 @@ Other workflows: [Bank statement upload/classification/execution](<apps/finance/
 | [Customer](<apps/storefront/customer/README.md>) | Customers, marketing, messages, feedback and product reviews |
 | [Commerce](<apps/storefront/commerce/README.md>) | Customer payment gateway and shipping integrations |
 | [Orders](<apps/storefront/orders/README.md>) | Ecommerce orders, pickup, failed deliveries/NDR, requests, returns and exchanges |
-| [AI](<apps/storefront/ai/README.md>) | Provider/model configuration, keys, usage and cost pages |
+| [AI](<apps/storefront/ai/README.md>) | Markit Bots preview, provider/model configuration, keys, usage and cost pages |
 | [Settings](<apps/storefront/settings/README.md>) | Delivery options and order request policies |
 
 ### Connect

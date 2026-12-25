@@ -2,9 +2,9 @@
   "version": 1,
   "description": "Static source dependency map. API references are candidates, not runtime coverage or permission grants. Shared modules can expose operations a particular screen never invokes. Dynamic URL construction and generated model endpoints require source inspection.",
   "counts": {
-    "pages": 218,
+    "pages": 219,
     "apiHandlers": 506,
-    "sourceFiles": 1410
+    "sourceFiles": 1413
   },
   "pages": [
     {
@@ -16490,6 +16490,27 @@
       "parentShells": [],
       "directDependencies": [],
       "frontendDependencies": [],
+      "apiReferences": [],
+      "apiHandlers": [],
+      "serverDependencies": []
+    },
+    {
+      "id": "ai/bots",
+      "app": "storefront",
+      "path": "/ai/bots",
+      "routeEntry": "apps/storefront/pages/ai/bots.vue",
+      "featureDirectory": "apps/storefront/features/ai/bots",
+      "shell": false,
+      "parentShells": [
+        "apps/storefront/pages/ai.vue"
+      ],
+      "directDependencies": [
+        "apps/storefront/features/ai/bots/components/MarkitBotsWorkspace.vue"
+      ],
+      "frontendDependencies": [
+        "apps/storefront/features/ai/bots/components/MarkitBotAvatar.vue",
+        "apps/storefront/features/ai/bots/components/MarkitBotsWorkspace.vue"
+      ],
       "apiReferences": [],
       "apiHandlers": [],
       "serverDependencies": []
@@ -49199,6 +49220,15 @@
     "apps/storefront/pages/ai.vue": [
       "ai/shell"
     ],
+    "apps/storefront/pages/ai/bots.vue": [
+      "ai/bots"
+    ],
+    "apps/storefront/features/ai/bots/components/MarkitBotAvatar.vue": [
+      "ai/bots"
+    ],
+    "apps/storefront/features/ai/bots/components/MarkitBotsWorkspace.vue": [
+      "ai/bots"
+    ],
     "apps/storefront/pages/ai/models.vue": [
       "ai/models"
     ],
@@ -51009,6 +51039,8 @@
     "apps/rentals/utils/rental-preferences.ts",
     "apps/rentals/utils/rental-table-settings.ts",
     "apps/rentals/utils/rentals-navigation.ts",
+    "apps/storefront/features/ai/bots/components/MarkitBotAvatar.vue",
+    "apps/storefront/features/ai/bots/components/MarkitBotsWorkspace.vue",
     "apps/storefront/features/ecommerce-cms/shipping/components/CourierLabelSettings.vue",
     "apps/storefront/features/order/ecomorders/components/ShipOrderModal.vue",
     "apps/storefront/features/order/ecomorders/composables/useShipmentActions.ts",
@@ -51030,6 +51062,7 @@
     "apps/storefront/features/storefront/editor/shared/components/StorefrontSettingsPanel.vue",
     "apps/storefront/features/storefront/settings/components/StorefrontRequestSettings.vue",
     "apps/storefront/pages/ai.vue",
+    "apps/storefront/pages/ai/bots.vue",
     "apps/storefront/pages/ai/models.vue",
     "apps/storefront/pages/ai/usage.vue",
     "apps/storefront/pages/checkout.vue",

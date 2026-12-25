@@ -116,6 +116,8 @@ const editorUrl = (useRuntimeConfig().public.storefrontEditorUrl as string || ''
 
 const input = ref('')
 const loading = ref(false)
+const savingInBackground = ref(false)
+const agentWorking = computed(() => loading.value && !savingInBackground.value)
 const messages = ref<Message[]>([])
 const scrollRef = ref<HTMLElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
@@ -169,6 +171,7 @@ const stageLabels: Record<string, string> = {
   working_files: 'Reading or updating storefront files...', code_failed: 'A workspace command failed; agent is recovering...',
   using_tool: 'Using an agent tool...', tool_failed: 'A tool failed; agent is recovering...',
   finalizing: 'Preparing the result...', saving_code: 'Saving storefront changes...',
+  saving_in_background: 'Saving in the background',
   saving_session: 'Saving the conversation...', deploying_preview: 'Deploying the updated preview...',
   publishing_live: 'Publishing your changes to the live store...',
   in_progress: 'The AI agent is working...',
@@ -267,6 +270,7 @@ async function queueMessage() {
   const content = input.value.trim()
   if ((!content && !pendingImages.value.length) || queueBusy.value) return
   queueBusy.value = true
+  let queued = false
   try {
     const localImages = pendingImages.value.filter(image => image.data)
     const existingImages = pendingImages.value.filter(image => !image.data)
@@ -280,7 +284,7 @@ async function queueMessage() {
       : { uploaded: [] }
     const images = [...existingImages.map(({ url, mimeType, name }) => ({ url, mimeType, name })), ...(uploaded.uploaded || [])]
     const draft = queueEditDraft.value
-    const message = await $fetch<QueuedMessage>('/api/ecommerce-cms/storefront-agent/queue', {
+    await $fetch<QueuedMessage>('/api/ecommerce-cms/storefront-agent/queue', {
       method: 'POST', body: {
         conversationId: conversationId.value, content: content || '(see attached image)', images,
         id: draft?.id, beforeId: draft?.beforeId, afterId: draft?.afterId,
@@ -291,7 +295,11 @@ async function queueMessage() {
     pendingImages.value.forEach(image => { if (image.data) URL.revokeObjectURL(image.url) })
     pendingImages.value = []
     queueEditDraft.value = null
-  } finally { queueBusy.value = false }
+    queued = true
+  } finally {
+    queueBusy.value = false
+    if (queued && !loading.value && !stopRequested.value) void runNextQueuedMessage()
+  }
 }
 
 async function steerMessage() {
@@ -374,7 +382,7 @@ async function queueDrop(target: QueuedMessage) {
 async function runNextQueuedMessage() {
   await loadQueuedMessages()
   const next = queuedMessages.value[0]
-  if (!next || loading.value || stopRequested.value) return
+  if (!next || loading.value || queueBusy.value || stopRequested.value) return
   await send(undefined, next.content, next.id, next.images)
 }
 
@@ -754,6 +762,16 @@ async function pollCurrentInteraction() {
     if (result.timingReport) timingReport.value = result.timingReport
     if (result.planState !== undefined) planState.value = result.planState?.phase === 'off' ? null : result.planState
 
+    if (result.stage === 'saving_in_background') {
+      savingInBackground.value = true
+      const reply = messages.value[streamingIdx.value]
+      if (reply && result.reply && reply.content !== result.reply) {
+        reply.content = result.reply
+        void scrollToBottom()
+      }
+      continue
+    }
+
     if (result.status === 'completed') {
       Object.assign(messages.value[streamingIdx.value], {
         content: result.reply || 'The storefront request finished.',
@@ -765,7 +783,6 @@ async function pollCurrentInteraction() {
         canUndo: result.canUndo === true,
         piLeafId: result.piLeafId || undefined,
       })
-      if (result.previewDeploymentStarted) await new Promise(resolve => setTimeout(resolve, 800))
       if (result.previewDeploymentStarted) emit('previewUpdated')
       return
     }
@@ -787,16 +804,16 @@ async function pollCurrentInteraction() {
 async function send(requestedMode?: StorefrontRunMode, actionText?: string, queuedMessageId?: string, queuedImages?: QueuedMessage['images']) {
   const runMode = requestedMode || (refineRequested.value ? 'refine-plan' : planRequested.value ? 'plan' : undefined)
   const text = actionText || input.value.trim()
-  const images = pendingImages.value.length ? [...pendingImages.value] : undefined
+  const images = !queuedMessageId && pendingImages.value.length ? [...pendingImages.value] : undefined
   const existingImages = queuedImages?.length ? queuedImages : undefined
   if ((!text && !images && !existingImages) || loading.value || modelConfigurationRequired.value) return
 
   const userMsg: Message = { role: 'user', content: text || '(see attached image)', images: existingImages || images }
   messages.value.push(userMsg)
-  input.value = ''
+  if (!queuedMessageId) input.value = ''
   planRequested.value = false
   refineRequested.value = false
-  pendingImages.value = []
+  if (!queuedMessageId) pendingImages.value = []
   loading.value = true
   stopRequested.value = false
   toolActivity.value = 'Starting storefront agent...'
@@ -844,6 +861,7 @@ async function send(requestedMode?: StorefrontRunMode, actionText?: string, queu
     messages.value[streamingIdx.value].content = `**Error:** ${message}`
   } finally {
     loading.value = false
+    savingInBackground.value = false
     toolActivity.value = ''
     streamingIdx.value = -1
     stopElapsed()
@@ -854,7 +872,7 @@ async function send(requestedMode?: StorefrontRunMode, actionText?: string, queu
 }
 
 async function stopTask() {
-  if (!loading.value || stopRequested.value) return
+  if (!agentWorking.value || stopRequested.value) return
   stopRequested.value = true
   toolActivity.value = stageLabels.stopping
   try {
@@ -1015,12 +1033,21 @@ async function openSession(item: AgentSessionSummary) {
   showSessions.value = false
   if (['queued', 'in_progress'].includes(session.status)) {
     loading.value = true
+    savingInBackground.value = session.stage === 'saving_in_background'
     messages.value.push({ role: 'assistant', content: '' })
     streamingIdx.value = messages.value.length - 1
     showStage(session.stage, session.status)
-    try { await pollCurrentInteraction() }
+    let pollFinished = false
+    try { await pollCurrentInteraction(); pollFinished = true }
     catch (err: any) { messages.value[streamingIdx.value].content = `**Error:** ${err?.message || 'Unable to resume session.'}` }
-    finally { loading.value = false; toolActivity.value = ''; streamingIdx.value = -1; loadSessions() }
+    finally {
+      loading.value = false
+      savingInBackground.value = false
+      toolActivity.value = ''
+      streamingIdx.value = -1
+      loadSessions()
+      if (pollFinished && !stopRequested.value) void runNextQueuedMessage()
+    }
   }
   await scrollToBottom()
 }
@@ -1226,14 +1253,14 @@ async function openSession(item: AgentSessionSummary) {
               </label>
             </div>
             <div class="composer-toolbar__right">
-              <UButton v-if="loading" icon="i-heroicons-stop" color="red" variant="soft" size="sm" :loading="stopRequested" title="Stop current task" @click="stopTask" />
+              <UButton v-if="agentWorking" icon="i-heroicons-stop" color="red" variant="soft" size="sm" :loading="stopRequested" title="Stop current task" @click="stopTask" />
               <UButton
-                :icon="queueEditDraft ? 'i-heroicons-check' : loading ? 'i-heroicons-arrow-turn-down-left' : 'i-heroicons-arrow-up'"
+                :icon="queueEditDraft ? 'i-heroicons-check' : agentWorking ? 'i-heroicons-arrow-turn-down-left' : 'i-heroicons-arrow-up'"
                 color="primary"
                 size="sm"
                 :loading="queueBusy"
                 :disabled="modelConfigurationRequired || (!input.trim() && !pendingImages.length)"
-                :title="queueEditDraft ? 'Save queued prompt' : loading ? 'Run after current task' : 'Send'"
+                :title="queueEditDraft ? 'Save queued prompt' : agentWorking ? 'Run after current task' : 'Send'"
                 @click="loading || queueEditDraft ? queueMessage() : send()"
               />
             </div>

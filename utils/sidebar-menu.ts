@@ -312,6 +312,12 @@ export function buildSidebarMenu(
       icon: 'i-heroicons-sparkles',
       children: [
         {
+          id: 'ai-bots',
+          label: 'Markit Bots',
+          to: '/ai/bots',
+          icon: 'i-heroicons-chat-bubble-left-right',
+        },
+        {
           id: 'ai-usage',
           label: 'Usage',
           to: '/ai/usage',
@@ -907,6 +913,13 @@ export function buildSidebarMenu(
             label: 'AI',
             icon: 'i-heroicons-sparkles',
             children: [
+                {
+                    id: 'ai-bots',
+                    label: 'Markit Bots',
+                    to: '/ai/bots',
+                    exact: true,
+                    icon: 'i-heroicons-chat-bubble-left-right',
+                },
                 {
                     id: 'ai-usage',
                     label: 'Usage',

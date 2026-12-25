@@ -13,7 +13,7 @@ For another app or an ambiguous feature, use [the app contents and keyword index
 | Customer | [customer/](<customer/README.md>) | Messages, Customers, Marketing, Feedback, Product Reviews |
 | Commerce | [commerce/](<commerce/README.md>) | Payment, Shipping |
 | Orders | [orders/](<orders/README.md>) | Orders, Pickup, Failed deliveries, Requests, Returns, Exchange |
-| AI | [ai/](<ai/README.md>) | Usage, Models |
+| AI | [ai/](<ai/README.md>) | Markit Bots, Usage, Models |
 | Settings | [settings/](<settings/README.md>) | Delivery options and order request policies |
 
 The table follows the full admin menu with invoicing, after-sales and staff tracking enabled. Visibility varies with plan, role, workflow, head-office capability and saved preferences. Simplified menus can flatten or omit these groups. All apps here are internal Nuxt layers, not mobile apps or separate deployments.

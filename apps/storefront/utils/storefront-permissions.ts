@@ -15,6 +15,7 @@ const sectionActions = {
   bookings: { view: 'View bookings and try before buying orders', edit: 'Update, pack and fulfill bookings' },
   settings: { view: 'View storefront settings', edit: 'Edit storefront request settings' },
   models: { view: 'View AI models', edit: 'Configure and test AI providers' },
+  bots: { view: 'Open the Markit Bots preview' },
   usage: { view: 'View AI usage and costs' },
   cleanup: { view: 'View storefront cleanup records', edit: 'Apply storefront cleanup changes' },
 } as const
@@ -48,6 +49,7 @@ const pageRules: Record<string, StorefrontPermission[]> = {
   '/order/pack': permissions('bookings', 'edit'),
   '/ai': permissions('usage'),
   '/ai/models': permissions('models'),
+  '/ai/bots': permissions('bots'),
   '/ai/usage': permissions('usage'),
   '/cleanup': permissions('cleanup'),
 }

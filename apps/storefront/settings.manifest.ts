@@ -17,7 +17,7 @@ export const storefrontSettings = defineAppSettings({
       'Storefront · Editor and content': storefrontPermissionKeys.filter(action => /^storefront\.(editor|faq|blogs|gallery|policies)\./.test(action)),
       'Storefront · Customers': storefrontPermissionKeys.filter(action => /^storefront\.(customers|marketing|messages|feedback|reviews)\./.test(action)),
       'Storefront · Commerce and fulfillment': storefrontPermissionKeys.filter(action => /^storefront\.(payment|shipping|orders|bookings|cleanup)\./.test(action)),
-      'Storefront · AI and settings': storefrontPermissionKeys.filter(action => /^storefront\.(models|usage|settings)\./.test(action)),
+      'Storefront · AI and settings': storefrontPermissionKeys.filter(action => /^storefront\.(bots|models|usage|settings)\./.test(action)),
     },
     roleDefaults: legacyStorefrontPermissions,
     presets: {

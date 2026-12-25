@@ -7,6 +7,7 @@ Read [the ownership guide](<README.md>) for behavior and boundaries. These are i
 | URL pattern | Page source | File guide | Kind |
 |---|---|---|---|
 | `/ai` | [apps/storefront/pages/ai.vue](<../../../apps/storefront/pages/ai.vue>) | [ai/shell](<../../../apps/storefront/features/ai/shell/README.md>) | Section shell |
+| `/ai/bots` | [apps/storefront/pages/ai/bots.vue](<../../../apps/storefront/pages/ai/bots.vue>) | [ai/bots](<../../../apps/storefront/features/ai/bots/README.md>) | Screen / redirect |
 | `/ai/models` | [apps/storefront/pages/ai/models.vue](<../../../apps/storefront/pages/ai/models.vue>) | [ai/models](<../../../apps/storefront/features/ai/models/README.md>) | Screen / redirect |
 | `/ai/usage` | [apps/storefront/pages/ai/usage.vue](<../../../apps/storefront/pages/ai/usage.vue>) | [ai/usage](<../../../apps/storefront/features/ai/usage/README.md>) | Screen / redirect |
 | `/checkout` | [apps/storefront/pages/checkout.vue](<../../../apps/storefront/pages/checkout.vue>) | [checkout/shell](<../../../apps/storefront/features/checkout/shell/README.md>) | Section shell |

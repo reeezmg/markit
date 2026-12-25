@@ -793,10 +793,11 @@ export async function getStorefrontInteraction(args: {
     `UPDATE storefront_agent_sessions
      SET status = $3, stage = $4, plan_state = $5::jsonb, reply=COALESCE($6,reply),
          runtime_result=CASE WHEN $7::jsonb IS NOT NULL THEN $7::jsonb ELSE runtime_result END, updated_at = NOW()
-     WHERE company_id = $1 AND conversation_id = $2`,
+     WHERE company_id = $1 AND conversation_id = $2 AND interaction_id = $8`,
     [args.companyId, args.conversationId, interaction.status, stage, JSON.stringify(interaction.planState || null),
       interaction.reply || interaction.error || null,
-      interaction.status === 'completed' && interaction.designValidation ? JSON.stringify(interaction) : null],
+      interaction.status === 'completed' && interaction.designValidation ? JSON.stringify(interaction) : null,
+      session.interactionId],
   )
 
   let previewDeploymentStarted = false
@@ -922,7 +923,7 @@ export async function getStorefrontInteraction(args: {
     stage: productionDeploymentStarted
       ? 'publishing_live'
       : previewDeploymentStarted ? 'deploying_preview' : stage,
-    reply: ['completed', 'incomplete', 'budget_exceeded'].includes(interaction.status)
+    reply: stage === 'saving_in_background' ? output || null : ['completed', 'incomplete', 'budget_exceeded'].includes(interaction.status)
       ? output || (interaction.status === 'completed' ? 'The storefront request finished.' : 'The agent stopped before completing the requested change.')
       : null,
     error: ['failed', 'cancelled', 'canceled'].includes(interaction.status) ? 'The storefront request failed.' : null,
