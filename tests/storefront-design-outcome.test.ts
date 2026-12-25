@@ -24,6 +24,16 @@ test('running and queued work waits; stopped/failed work is retryable', () => {
   for (const status of ['failed', 'cancelled', 'canceled', 'incomplete']) assert.equal(storefrontDesignOutcome({ status }), 'FAILED')
 })
 
+test('a saved budget draft can open only after both shopping checks pass', () => {
+  const result = verified()
+  const proof = { partial: true, reason: 'budget_limit', commerceChecks: [{ width: 390, passed: true }, { width: 1440, passed: true }] }
+  const run = { ...result, runtimeResult: { ...result.runtimeResult, designValidation: proof } }
+  assert.equal(storefrontDesignOutcome(run), 'DRAFT')
+  assert.equal(storefrontDesignOutcome({ ...run, runtimeResult: { ...run.runtimeResult, savedSha: 'starter' } }), 'FAILED')
+  proof.commerceChecks.pop()
+  assert.equal(storefrontDesignOutcome(run), 'FAILED')
+})
+
 
 test('v2 requires passing commerce and independent visual evidence', () => {
   const run: any = verified()

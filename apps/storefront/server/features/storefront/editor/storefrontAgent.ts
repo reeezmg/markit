@@ -719,6 +719,7 @@ export async function getStorefrontInteraction(args: {
     afterSha?: string | null
     codeChanged?: boolean
     designValidation?: any
+    budget?: { spentUsd: number; limitUsd: number } | null
     piLeafId?: string | null
     model?: string | null
     runMode?: StorefrontRunMode
@@ -930,6 +931,9 @@ export async function getStorefrontInteraction(args: {
     previewDeploymentStarted,
     productionDeploymentStarted,
     timingReport: interaction.timingReport || null,
+    budget: interaction.budget
+      ? { spentUsd: interaction.budget.spentUsd, limitUsd: interaction.budget.limitUsd }
+      : null,
     runMode: interaction.runMode || 'normal',
     planState: interaction.planState || null,
     interactionId: session.interactionId,

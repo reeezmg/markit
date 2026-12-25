@@ -1,21 +1,32 @@
 <script setup lang="ts">
 const props = defineProps<{ initialStatus: string }>()
-const emit = defineEmits<{ ready: []; skip: [] }>()
+const emit = defineEmits<{ ready: [isDraft: boolean]; skip: [] }>()
 const toast = useToast()
 
 const publicAgentText = (value: unknown) => String(value ?? '').replace(/\bpi\b/gi, 'AI agent')
 const status = ref(props.initialStatus)
 const stage = ref('preparing_design')
+const statusDelayed = ref(false)
+const failureMessage = ref('')
 const stageLabels: Record<string, string> = {
+  waiting_for_container: 'Waiting for a design workspace',
+  creating_environment: 'Starting the design workspace',
+  resuming_environment: 'Preparing your design workspace',
   generating_design_files: 'Creating your design skill, tokens and page plan',
-  applying_and_verifying_design: 'Applying the generated design across your storefront',
+  applying_and_verifying_design: 'Applying the design to your storefront pages',
   building_design: 'Building and checking the updated storefront',
   checking_design_in_browser: 'Testing the design on mobile and desktop',
   checking_commerce_contracts: 'Testing the shopping journey',
-  reviewing_design_visually: 'Reviewing screenshots for design quality and accessibility',
+  fixing_functional_checks: 'Fixing issues found in the shopping checks',
+  correcting_design: 'Fixing issues found in the design checks',
+  inspecting_design_screenshots: 'Reviewing mobile and desktop screenshots',
+  saving_code: 'Saving the verified design',
+  checking_available_draft: 'Checking the available draft',
   deploying_design_preview: 'Deploying your verified design preview',
 }
-const stageLabel = computed(() => stageLabels[stage.value] || 'Preparing your company storefront and design workspace')
+const stageLabel = computed(() => statusDelayed.value
+  ? 'Waiting for the latest update from the design workspace'
+  : stageLabels[stage.value] || 'Preparing your company storefront and design workspace')
 const submitting = ref(false)
 const skipping = ref(false)
 const references = ref<{ name: string; mimeType: string; data: string; url: string }[]>([])
@@ -33,18 +44,38 @@ watch(visionModels, models => {
   if (!models.some(model => model.key === form.model)) form.model = models[0]?.key || ''
 }, { immediate: true })
 let pollTimer: ReturnType<typeof setTimeout> | null = null
+let disposed = false
 
 async function poll() {
   try {
     const profile = await $fetch<any>('/api/ecommerce-cms/storefront-design')
+    if (disposed) return
     status.value = profile.status
     stage.value = profile.stage || 'preparing_design'
-    if (profile.status === 'READY') emit('ready')
+    statusDelayed.value = Boolean(profile.statusDelayed)
+    if (profile.status === 'FAILED') {
+      failureMessage.value = publicAgentText(profile.errorMessage)
+      if (!form.companyDescription && !form.designDirection) {
+        form.companyDescription = profile.companyDescription || ''
+        form.designDirection = profile.designDirection || ''
+        form.figmaUrl = profile.figmaUrl || ''
+        form.assetNotes = profile.assetNotes || ''
+        form.notes = profile.notes || ''
+        if (visionModels.value.some(model => model.key === profile.model)) form.model = profile.model
+      }
+    }
+    if (profile.status === 'READY') emit('ready', Boolean(profile.isDraft))
     else if (profile.status === 'GENERATING') pollTimer = setTimeout(poll, 3000)
-  } catch { pollTimer = setTimeout(poll, 5000) }
+  } catch {
+    statusDelayed.value = true
+    if (!disposed && status.value === 'GENERATING') pollTimer = setTimeout(poll, 5000)
+  }
 }
-if (status.value === 'GENERATING') onMounted(poll)
-onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer) })
+if (['GENERATING', 'FAILED'].includes(status.value)) onMounted(poll)
+onBeforeUnmount(() => {
+  disposed = true
+  if (pollTimer) clearTimeout(pollTimer)
+})
 
 async function addReferences(event: Event) {
   const files = [...((event.target as HTMLInputElement).files || [])].slice(0, 4 - references.value.length)
@@ -107,11 +138,14 @@ async function submit() {
         assets: assets.value,
       },
     })
+    stage.value = 'preparing_design'
+    statusDelayed.value = false
     status.value = 'GENERATING'
     poll()
   } catch (cause: any) {
     status.value = 'FAILED'
-    toast.add({ title: 'Could not start the design setup', description: publicAgentText(cause?.data?.message || cause?.message), color: 'red' })
+    failureMessage.value = publicAgentText(cause?.data?.message || cause?.message)
+    toast.add({ title: 'Could not start the design setup', description: failureMessage.value, color: 'red' })
   } finally { submitting.value = false }
 }
 
@@ -140,11 +174,15 @@ async function skip() {
       <div v-if="status === 'GENERATING'" class="py-14 text-center">
         <UIcon name="i-heroicons-arrow-path" class="mx-auto h-9 w-9 animate-spin text-primary-500" />
         <h3 class="mt-4 font-semibold">Designing your storefront</h3>
-        <p class="mx-auto mt-2 max-w-md text-sm text-gray-500">{{ stageLabel }}. This initial full-site run can take a while.</p>
+        <p class="mx-auto mt-2 max-w-md text-sm text-gray-500" role="status">{{ stageLabel }}.</p>
+        <div class="design-loader mx-auto mt-6 h-1.5 w-44 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" aria-hidden="true">
+          <span class="block h-full w-1/2 rounded-full bg-primary-500"></span>
+        </div>
       </div>
 
       <form v-else class="space-y-5" @submit.prevent="submit">
-        <UAlert v-if="status === 'FAILED'" color="red" variant="subtle" title="The previous design run did not finish" description="Review the details and retry. Previously committed changes are preserved." />
+        <UAlert v-if="status === 'FAILED'" color="red" variant="subtle" title="The previous design run did not finish"
+          :description="failureMessage || 'Review your design brief and retry.'" />
         <UFormGroup label="What does your company do and sell?" required>
           <UTextarea v-model="form.companyDescription" :rows="4" placeholder="Describe the company, customers, products, price position and what makes the brand different." />
         </UFormGroup>
@@ -190,3 +228,18 @@ async function skip() {
     </UCard>
   </div>
 </template>
+
+<style scoped>
+.design-loader span {
+  animation: design-progress 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes design-progress {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-loader span { animation: none; }
+}
+</style>

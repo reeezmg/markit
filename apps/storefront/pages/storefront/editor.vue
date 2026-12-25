@@ -180,7 +180,7 @@ async function loadSourceStatus() {
   }
 }
 
-async function handleDesignReady() {
+async function handleDesignReady(isDraft: boolean) {
   designStatus.value = 'READY'
   showDesignSetup.value = false
   const source = await $fetch<{ previewUrl: string | null; previewDeploymentId: string | null; productionUrl?: string | null }>('/api/ecommerce-cms/storefront-source')
@@ -189,7 +189,9 @@ async function handleDesignReady() {
   previewDeploymentId.value = source.previewDeploymentId
   await seedDefaults()
   await loadPage()
-  toast.add({ title: 'Your storefront design system is ready', color: 'green' })
+  toast.add(isDraft
+    ? { title: 'Your design draft is ready to preview', description: 'The draft passed shopping checks. You can refine it in the editor.', color: 'amber' }
+    : { title: 'Your storefront design system is ready', color: 'green' })
 }
 
 async function handleDesignSkip() {

@@ -1,10 +1,14 @@
-export function storefrontDesignOutcome(run: any): 'WAITING' | 'FAILED' | 'VERIFIED' {
+export function storefrontDesignOutcome(run: any): 'WAITING' | 'FAILED' | 'VERIFIED' | 'DRAFT' {
   if (['failed', 'cancelled', 'canceled', 'incomplete', 'budget_exceeded'].includes(run?.status)) return 'FAILED'
   if (run?.status !== 'completed') return 'WAITING'
   const result = run.runtimeResult
   const proof = result?.designValidation
   // Historical proofs remain readable; v3 replaces paid reviews with layout/coverage.
   const commercePassed = [390, 1440].every(width => proof?.commerceChecks?.some((check: any) => check.width === width && check.passed === true))
+  if (proof?.partial === true) {
+    return proof.reason === 'budget_limit' && commercePassed && result.codeChanged === true
+      && result.savedSha && result.savedSha !== result.beforeSha ? 'DRAFT' : 'FAILED'
+  }
   const visual = proof?.designChecks?.visualInspection
   const visualRoutes = ['/', '/login', '/cart', '/wishlist', '/checkout', '/account/profile']
   if (proof?.checks?.some((check: any) => check.route === '/register')) visualRoutes.push('/register')

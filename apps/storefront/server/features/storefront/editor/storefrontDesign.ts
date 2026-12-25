@@ -25,7 +25,7 @@ export async function getStorefrontDesignProfile(companyId: string) {
     )
     const outcome = storefrontDesignOutcome(run.rows[0])
     profile.stage = run.rows[0]?.stage || 'preparing_design'
-    if (outcome === 'VERIFIED') {
+    if (outcome === 'VERIFIED' || outcome === 'DRAFT') {
       if (await storefrontUsesAws(companyId)) {
         const deployment = await awsStorefrontRequest<{ previewStatus: string }>('status', companyId)
         if (deployment.previewStatus !== 'READY') {
@@ -38,6 +38,7 @@ export async function getStorefrontDesignProfile(companyId: string) {
         }
       }
       profile.status = 'READY'
+      profile.isDraft = outcome === 'DRAFT'
       if (originalStatus !== 'READY') await pool.query(`UPDATE storefront_design_profiles SET status='READY', error_message=NULL, updated_at=NOW() WHERE company_id=$1`, [companyId])
     } else if (outcome === 'FAILED') {
       profile.status = 'FAILED'
