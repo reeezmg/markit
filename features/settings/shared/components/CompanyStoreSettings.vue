@@ -1497,12 +1497,12 @@ const onAllDeliverySave = async () => {
           <UCheckbox v-model="isAiImage" @change="onAiImageChange" />
         </div>
 
-        <div v-if="area === 'payroll'" class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <div v-if="area === 'erp' || area === 'payroll'" class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
           <div class="mb-3">
             <div class="text-sm font-semibold text-gray-900 dark:text-white">Users Sales Track</div>
-            <div class="text-sm text-gray-500 dark:text-gray-400">Check if you want to track user sales.</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Enable user sales tracking to show User inputs on bills. Disable it to hide those inputs.</div>
           </div>
-          <UCheckbox v-model="isUserTrackInclude" @change="onUserTrackIncludeChange" />
+          <UCheckbox v-model="isUserTrackInclude" aria-label="Users Sales Track" @change="onUserTrackIncludeChange" />
         </div>
       </div>
     </div>

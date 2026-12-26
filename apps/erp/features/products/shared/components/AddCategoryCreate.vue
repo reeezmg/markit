@@ -25,7 +25,7 @@ onMounted(async () => {
   hsnData.value = await res.json();
 });
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   editName?: string | null;
   editHsn?: string | null;
   editShortCut?: string | null;
@@ -39,7 +39,7 @@ const props = defineProps<{
   margin?: number | null;
   targetAudience?: string | null;
   editLive?: boolean | null;
-}>();
+}>(), { editLive: true });
 
 const emit = defineEmits(['update']);
 

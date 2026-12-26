@@ -46,6 +46,7 @@ const form = reactive<{
   taxAboveThreshold: number
   margin: number
   targetAudience: string | null
+  live: boolean
 }>({
   name: '',
   hsn: '',
@@ -58,7 +59,8 @@ const form = reactive<{
   taxBelowThreshold: 0,
   taxAboveThreshold: 0,
   margin: 0,
-  targetAudience: null
+  targetAudience: null,
+  live: true
 })
 
 watch(
@@ -77,6 +79,7 @@ watch(
     form.taxAboveThreshold = 0
     form.margin = 0
     form.targetAudience = null
+    form.live = true
   }
 )
 
@@ -93,6 +96,7 @@ const updateForm = (data: any) => {
   form.taxAboveThreshold = data.taxAboveThreshold
   form.margin = data.margin
   form.targetAudience = data.targetAudience || null
+  form.live = data.live ?? true
 }
 
 const createCategory = async () => {
@@ -107,6 +111,7 @@ const createCategory = async () => {
         name: form.name.trim(),
         hsn: form.hsn || '',
         description: form.description || '',
+        status: form.live,
         ...(form.shortCut && { shortCut: form.shortCut }),
         image: form.file?.uuid,
         taxType: form.taxType || undefined,
