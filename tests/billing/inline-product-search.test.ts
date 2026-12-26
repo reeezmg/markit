@@ -17,7 +17,7 @@ function setup(fetch: (url: string, options: any) => Promise<any> = async () => 
     setTimeout: (callback: () => Promise<void>) => { timer = callback; return 1 },
     clearTimeout: () => { timer = undefined },
   })
-  const state = vm.runInContext('({ query, field, products, loading, error, selectProduct, clearSearch })', h.context)
+  const state = vm.runInContext('({ query, field, products, loading, error, open, activeProduct, moveProduct, selectActiveProduct, selectProduct, clearSearch })', h.context)
   return { ...h, ...state, props, companyId, selected, calls, search: () => { assert.ok(timer); const callback = timer; timer = undefined; return callback() }, hasTimer: () => Boolean(timer) }
 }
 
@@ -35,6 +35,22 @@ test('inline search restores the field preference, scopes suggestions and emits 
   await h.search()
   h.selectProduct(h.products.value[0])
   assert.equal(h.selected[0].barcode, 'selected'); assert.equal(h.query.value, ''); assert.equal(h.products.value.length, 0)
+})
+
+test('inline search arrows highlight matches, Enter selects and closes, and typing reopens', async t => {
+  const h = setup(async () => [product('first'), product('second')]); t.after(h.stop)
+  h.query.value = 'shirt'; await h.search()
+  h.moveProduct(1); assert.equal(h.activeProduct.value, 0)
+  h.moveProduct(1); assert.equal(h.activeProduct.value, 1)
+  h.moveProduct(1); assert.equal(h.activeProduct.value, 0)
+  h.moveProduct(-1); assert.equal(h.activeProduct.value, 1)
+  h.selectActiveProduct(); await nextTick()
+  assert.equal(h.selected[0].barcode, 'second')
+  assert.equal(h.open.value, false)
+  assert.equal(h.activeProduct.value, -1)
+  h.query.value = 'another'; await h.search()
+  assert.equal(h.open.value, true)
+  h.moveProduct(-1); assert.equal(h.activeProduct.value, 1)
 })
 
 test('changing field or company discards older in-flight suggestions', async t => {

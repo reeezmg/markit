@@ -27,16 +27,20 @@ export function useBillingClient(
   const selectedClientName = ref('')
   const searchTerm = computed(() => String(phoneNo.value || '').trim())
   const normalizedDigits = computed(() => searchTerm.value.replace(/\D/g, ''))
+  const showClientSuggestions = ref(false)
+  const activeClientSuggestion = ref(-1)
+  const canAddClient = computed(() => Boolean(searchTerm.value) && !isClientLoading.value && !clientMatches.value.length)
   let currentSearchRequestId = 0
 
   const fetchClientMatches = async (term: string) => {
     const trimmedTerm = String(term || '').trim()
+    const requestId = ++currentSearchRequestId
+    companyClients.value = []
     if (!trimmedTerm || !useAuth().session.value?.companyId) {
-      companyClients.value = []
+      isClientLoading.value = false
       return
     }
 
-    const requestId = ++currentSearchRequestId
     isClientLoading.value = true
 
     try {
@@ -74,6 +78,7 @@ export function useBillingClient(
   )
 
   const applySelectedClient = (match: { id: string; name: string; phone: string; points: number }) => {
+    closeClientSuggestions()
     isApplyingSelection.value = true
     clientName.value = match.name
     clientId.value = match.id
@@ -127,6 +132,7 @@ export function useBillingClient(
   }
 
   const handleClientAdded = (id: string, name: string, phone?: string) => {
+    closeClientSuggestions()
     isApplyingSelection.value = true
     clientName.value = name
     clientId.value = id
@@ -161,8 +167,50 @@ export function useBillingClient(
 
   watch(searchTerm, (value) => {
     if (isApplyingSelection.value) return
+    activeClientSuggestion.value = -1
+    showClientSuggestions.value = Boolean(value)
     fetchClientMatches(value)
   }, { immediate: true })
+
+  function closeClientSuggestions() {
+    showClientSuggestions.value = false
+    activeClientSuggestion.value = -1
+  }
+
+  function openClientSuggestions() {
+    showClientSuggestions.value = Boolean(searchTerm.value) && !clientId.value
+  }
+
+  function handleClientSuggestionSelect(match: typeof clientMatches.value[number]) {
+    applySelectedClient(match)
+  }
+
+  function addClientFromSearch() {
+    if (!canAddClient.value) return
+    closeClientSuggestions()
+    isClientAddModelOpen.value = true
+  }
+
+  async function handleClientSearchEnter() {
+    if (showClientSuggestions.value && activeClientSuggestion.value >= 0) {
+      const match = clientMatches.value[activeClientSuggestion.value]
+      if (match) return handleClientSuggestionSelect(match)
+      if (canAddClient.value) return addClientFromSearch()
+    }
+    const result = await handleEnterPhone()
+    showClientSuggestions.value = result === 'ambiguous' || result === 'loading'
+    activeClientSuggestion.value = -1
+  }
+
+  function moveClientSuggestion(direction: number, event: KeyboardEvent) {
+    openClientSuggestions()
+    const count = clientMatches.value.length + Number(canAddClient.value)
+    if (!showClientSuggestions.value || !count) return
+    const current = activeClientSuggestion.value
+    activeClientSuggestion.value = current < 0 ? (direction > 0 ? 0 : count - 1) : (current + direction + count) % count
+    const root = (event.target as HTMLElement)?.closest('[data-client-search]')
+    nextTick(() => root?.querySelectorAll('[role="option"]')[activeClientSuggestion.value]?.scrollIntoView?.({ block: 'nearest' }))
+  }
 
   const handleRedeemPoints = async () => {
     redeeming.value = true
@@ -201,5 +249,8 @@ export function useBillingClient(
     handleEnterPhone,
     handleClientAdded,
     handleRedeemPoints,
+    showClientSuggestions, activeClientSuggestion, canAddClient,
+    openClientSuggestions, closeClientSuggestions, handleClientSearchEnter,
+    handleClientSuggestionSelect, addClientFromSearch, moveClientSuggestion,
   }
 }

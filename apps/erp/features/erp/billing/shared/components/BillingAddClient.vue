@@ -256,7 +256,7 @@ const linkClientToCompany = async (existingClient: any) => {
 }
 
 const login = async () => {
-  if (isSaving.value || !fixedCompanyReady.value || !isValidPhone.value || !form.name) return
+  if (isSaving.value || !fixedCompanyReady.value || !isValidPhone.value) return
 
   isSaving.value = true
   const phone = `+91${phoneDigits.value}`
@@ -363,7 +363,7 @@ const login = async () => {
             <UInput
               ref="nameRef"
               v-model="form.name"
-              placeholder="Enter name"
+              placeholder="Enter name (optional)"
             />
           </UFormGroup>
 
@@ -380,7 +380,7 @@ const login = async () => {
               ref="continueRef"
               type="submit"
               :loading="isSaving"
-              :disabled="!fixedCompanyReady || !form.name || !isValidPhone"
+              :disabled="!fixedCompanyReady || !isValidPhone"
             >
               Continue
             </UButton>

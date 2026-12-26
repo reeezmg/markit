@@ -92,6 +92,7 @@ Used in both the client page and the billing page to add or link a client.
 - Looks up client in real-time by phone using `useFindUniqueClient({ where: { phone: '+91{phone}' } })`
 - Phone numbers stored with `+91` prefix hardcoded — India-specific
 - **New client:** creates `Client` + `CompanyClient` in one Prisma nested write
+- Name and email are optional in the shared Add Client modal, including billing and the client directory. A valid 10-digit phone number is still required. A blank name is stored as an empty string using the existing Client string field; existing client linking also accepts an unnamed client.
 - **Existing client (from another store):** only creates a new `CompanyClient` link to current company — no duplicate `Client` created
 - Keyboard-driven enter flow: phone → name → email → continue button
 - `invalidateQueries: false` on create/update (manual cache control, caller refreshes as needed)

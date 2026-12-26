@@ -32,6 +32,32 @@ test('client search ignores older results', async t => {
   b.resolve([{ id: 'new' }]); await new Promise(resolve => setImmediate(resolve)); await nextTick(); assert.equal(h.result.clientMatches.value[0].id, 'new')
 })
 
+test('client suggestions stay closed after selection and arrows select the highlighted match', async t => {
+  const h = client(async () => [{ id: 'one', name: 'Alice', phone: '+919876543210' }, { id: 'two', name: 'Bob', phone: '+919876543211' }]); t.after(h.stop)
+  h.phone.value = '9876'; await nextTick(); await new Promise(resolve => setImmediate(resolve))
+  const event = { target: { closest: () => null } } as unknown as KeyboardEvent
+  h.result.moveClientSuggestion(1, event); assert.equal(h.result.activeClientSuggestion.value, 0)
+  h.result.moveClientSuggestion(-1, event); assert.equal(h.result.activeClientSuggestion.value, 1)
+  await h.result.handleClientSearchEnter(); await nextTick()
+  assert.equal(h.id.value, 'two'); assert.equal(h.phone.value, '9876543211')
+  assert.equal(h.result.showClientSuggestions.value, false)
+  h.result.openClientSuggestions(); assert.equal(h.result.showClientSuggestions.value, false)
+  h.phone.value = 'other'; await nextTick()
+  assert.equal(h.id.value, ''); assert.equal(h.result.showClientSuggestions.value, true)
+})
+
+test('unknown phone offers Add and opens the client modal with the entered number', async t => {
+  const h = client(); t.after(h.stop)
+  h.phone.value = '59595838'; await nextTick(); await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.result.canAddClient.value, true)
+  const event = { target: { closest: () => null } } as unknown as KeyboardEvent
+  h.result.moveClientSuggestion(-1, event)
+  assert.equal(h.result.activeClientSuggestion.value, 0)
+  await h.result.handleClientSearchEnter()
+  assert.equal(h.modal.value, true); assert.equal(h.phone.value, '59595838')
+  assert.equal(h.result.showClientSuggestions.value, false)
+})
+
 const coupon = (overrides = {}) => ({ id: 'coupon', code: 'SAVE', isActive: true, type: 'PERCENTAGE', discountValue: 10, startDate: '2000-01-01', endDate: '2099-12-31', usageLimit: null, perClientLimit: null, timesUsed: 0, audienceType: 'ALL', couponUsage: [], clients: [], ...overrides })
 function coupons(list: any[]) {
   const id = ref('client'), items = ref([row()]), redeemed = ref(0), value = ref(0), base = ref(200)

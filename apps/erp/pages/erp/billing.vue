@@ -250,6 +250,9 @@ const {
   handleEnterPhone,
   handleClientAdded,
   handleRedeemPoints,
+  showClientSuggestions, activeClientSuggestion, canAddClient,
+  openClientSuggestions, closeClientSuggestions, handleClientSearchEnter,
+  handleClientSuggestionSelect, addClientFromSearch, moveClientSuggestion,
 } =
   useBillingClient(
     phoneNo, clientId, clientName, points,
@@ -261,27 +264,6 @@ const {
       input?.select()
     }
   )
-
-const showClientSuggestions = ref(false)
-
-const openClientSuggestions = () => {
-  showClientSuggestions.value = Boolean(String(phoneNo.value || '').trim())
-}
-
-const handleClientSearchEnter = async () => {
-  const result = await handleEnterPhone()
-  showClientSuggestions.value = result === 'ambiguous' || result === 'loading'
-}
-
-const handleClientSuggestionSelect = (match) => {
-  applySelectedClient(match)
-  showClientSuggestions.value = false
-}
-
-watch(phoneNo, (newValue, oldValue) => {
-  if (newValue === oldValue) return
-  showClientSuggestions.value = Boolean(String(newValue || '').trim())
-})
 
 // ─── Coupons (fetch, eligibility, discount calc, watchers) ──────────────────
 const { allCoupons, selectedCouponId, eligibleCoupons, couponRefetch } = useBillingCoupons(
@@ -1868,7 +1850,7 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
 <div class="mb-4">
               <label class="block text-gray-700 font-medium">Phone</label>
               <div class="billing-client-input-row flex items-center gap-2">
-<div class="relative flex-1 min-w-0">
+<div class="relative flex-1 min-w-0" data-client-search>
                 <UInput
                   ref="phoneInputs"
                   v-model="phoneNo"
@@ -1876,18 +1858,30 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
                   icon="i-heroicons-magnifying-glass-20-solid"
                   @focus="openClientSuggestions"
                   @input="openClientSuggestions"
-                  @keydown.enter.prevent="handleClientSearchEnter"
+                  @blur="closeClientSuggestions"
+                  @keydown.down.prevent.stop="moveClientSuggestion(1, $event)"
+                  @keydown.up.prevent.stop="moveClientSuggestion(-1, $event)"
+                  @keydown.esc.prevent.stop="closeClientSuggestions"
+                  @keydown.enter.prevent.stop="handleClientSearchEnter"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  :aria-expanded="showClientSuggestions && !!phoneNo"
                 />
                 <div
                   v-if="showClientSuggestions && phoneNo"
+                  role="listbox" aria-label="Client matches"
                   class="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
                 >
                   <button
-                    v-for="client in clientMatches"
+                    v-for="(client, index) in clientMatches"
                     :key="client.id"
                     type="button"
                     class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-                    @mousedown.prevent="handleClientSuggestionSelect(client)"
+                    role="option"
+                    :aria-selected="activeClientSuggestion === index"
+                    :class="{ 'bg-gray-100 dark:bg-gray-800': activeClientSuggestion === index }"
+                    @mousedown.prevent
+                    @click="handleClientSuggestionSelect(client)"
                   >
                     <span>{{ client.name }}</span>
                     <span class="text-xs text-gray-500">{{ client.phone }}</span>
@@ -1898,12 +1892,16 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
                 >
                   Searching company clients...
                 </div>
-                <div
-                  v-if="!isClientLoading && !clientMatches.length"
-                  class="px-3 py-2 text-xs text-gray-500"
-                >
-                    No matching company client. Press Enter to create a new client.
-                  </div>
+                <button
+                  v-if="canAddClient"
+                  type="button"
+                  role="option"
+                  :aria-selected="activeClientSuggestion === clientMatches.length"
+                  :class="{ 'bg-gray-100 dark:bg-gray-800': activeClientSuggestion === clientMatches.length }"
+                  class="flex w-full items-center px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+                  @mousedown.prevent
+                  @click="addClientFromSearch"
+                >Add {{ phoneNo }}</button>
                 </div>
               </div>
 <UButton class="flex-shrink-0" icon="i-heroicons-user-plus" size="sm" variant="solid" square aria-label="Add client" title="Add client" @click="isClientAddModelOpen = true" />
@@ -1964,25 +1962,37 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
      <div class="flex flex-row gap-2 w-full">
   <div class="flex-1">
     <label class="block text-gray-700 font-medium">Cell No.</label>
-    <div class="relative">
+    <div class="relative" data-client-search>
       <UInput
         v-model="phoneNo"
         :loading="isClientLoading"
         icon="i-heroicons-magnifying-glass-20-solid"
         @focus="openClientSuggestions"
         @input="openClientSuggestions"
-        @keydown.enter.prevent="handleClientSearchEnter"
+        @blur="closeClientSuggestions"
+                  @keydown.down.prevent.stop="moveClientSuggestion(1, $event)"
+                  @keydown.up.prevent.stop="moveClientSuggestion(-1, $event)"
+                  @keydown.esc.prevent.stop="closeClientSuggestions"
+                  @keydown.enter.prevent.stop="handleClientSearchEnter"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  :aria-expanded="showClientSuggestions && !!phoneNo"
       />
       <div
         v-if="showClientSuggestions && phoneNo"
+                  role="listbox" aria-label="Client matches"
         class="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
       >
         <button
-          v-for="client in clientMatches"
+          v-for="(client, index) in clientMatches"
           :key="client.id"
           type="button"
           class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
-          @mousedown.prevent="handleClientSuggestionSelect(client)"
+          role="option"
+                    :aria-selected="activeClientSuggestion === index"
+                    :class="{ 'bg-gray-100 dark:bg-gray-800': activeClientSuggestion === index }"
+                    @mousedown.prevent
+                    @click="handleClientSuggestionSelect(client)"
         >
           <span>{{ client.name }}</span>
           <span class="text-xs text-gray-500">{{ client.phone }}</span>
@@ -1993,12 +2003,16 @@ watch(() => companyScope.auth.session.value?.isUserTrackIncluded, value => { isU
         >
           Searching company clients...
         </div>
-        <div
-          v-if="!isClientLoading && !clientMatches.length"
-          class="px-3 py-2 text-xs text-gray-500"
-        >
-          No matching company client. Press Enter to create a new client.
-        </div>
+        <button
+                  v-if="canAddClient"
+                  type="button"
+                  role="option"
+                  :aria-selected="activeClientSuggestion === clientMatches.length"
+                  :class="{ 'bg-gray-100 dark:bg-gray-800': activeClientSuggestion === clientMatches.length }"
+                  class="flex w-full items-center px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+                  @mousedown.prevent
+                  @click="addClientFromSearch"
+                >Add {{ phoneNo }}</button>
       </div>
     </div>
   </div>
